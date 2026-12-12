@@ -645,7 +645,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12s-ftin');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12t-onetime');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -976,7 +976,7 @@ function panel(){
     const t=total(it);const d=document.createElement('div');d.className='row'+(it.id===S.item&&S.tool===it.type?' act':'');
     d.innerHTML='<input type="color" class="cp" value="'+it.color+'" aria-label="Item color"><span class="grow"><span class="nm">'+esc(it.name)+'</span><span class="sub">'+esc(it.system)+' · '+({count:'count',linear:'linear',route:'conduit route',area:'area'})[it.type]+'</span></span><button class="x" aria-label="Delete item">'+(S.confirmDel===it.id?'Confirm':'×')+'</button>';
     d.onclick=ev=>{if(ev.target.closest('.x,.cp'))return;pickItem(it.id)};d.querySelector('.cp').oninput=e=>{it.color=e.target.value;draw()};d.querySelector('.cp').onchange=()=>{save();panel()};
-    d.querySelector('.x').onclick=()=>{if(S.confirmDel===it.id){S.items=S.items.filter(i=>i.id!==it.id);S.meas=S.meas.filter(m=>m.item!==it.id);if(S.item===it.id)S.item=S.items[0]?S.items[0].id:null;S.confirmDel=null;save();setTool('pan')}else{S.confirmDel=it.id}panel();draw()};
+    d.querySelector('.x').onclick=()=>{if(S.confirmDel===it.id){{const oa=A.list.find(x=>x.id===it.assemblyId);if(oa&&oa.once){A.list=A.list.filter(x=>x!==oa);aSave()}}S.items=S.items.filter(i=>i.id!==it.id);S.meas=S.meas.filter(m=>m.item!==it.id);if(S.item===it.id)S.item=S.items[0]?S.items[0].id:null;S.confirmDel=null;save();setTool('pan')}else{S.confirmDel=it.id}panel();draw()};
     items.appendChild(d);
   });
   const tt=$('#totals');tt.innerHTML='';const bySys={};S.items.forEach(it=>(bySys[it.system]=bySys[it.system]||[]).push(it));
@@ -2300,7 +2300,9 @@ function aLoad(){const r=store.get(AK);try{A.list=r?JSON.parse(r):[]}catch(e){A.
  A.list.forEach(x=>(x.comps||[]).forEach(c=>{if(!c.id)c.id=uid();const m=M[c.r];if(m){c.r=m[0];if(m[1]!==null)c.n=m[1]}}));A.sel=A.list[0]?A.list[0].id:null}
 function aSave(){store.set(AK,JSON.stringify(A.list));A.sv=Date.now();aFlash();clearTimeout(aSave.t);aSave.t=setTimeout(aFlash,1600)}
 function aFlash(){const e=document.getElementById('asSaved');if(!e)return;const on=A.sv&&Date.now()-A.sv<1500;e.textContent=on?'✓ Saved':'✓ Saves automatically';e.classList.toggle('flash',!!on)}
-function fillAsm(){$('#inAsm').innerHTML='<option value="">No assembly</option>'+A.list.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}
+/* one-time assemblies (a.once) belong to one takeoff item and stay out of My assemblies */
+const asmSaved=()=>A.list.filter(x=>!x.once);
+function fillAsm(){$('#inAsm').innerHTML='<option value="">No assembly</option>'+asmSaved().map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}
 function ev(src,vars){
  const t=[];const re=/\s*(?:(\d+\.?\d*|\.\d+)|([A-Za-z_]\w*)|([-+*/(),]))/y;let pos=0;
  while(pos<src.length){if(/^\s*$/.test(src.slice(pos)))break;re.lastIndex=pos;const m=re.exec(src);if(!m)throw new Error('unexpected character');t.push(m[1]!==undefined?{n:parseFloat(m[1])}:m[2]!==undefined?{id:m[2]}:{o:m[3]});pos=re.lastIndex}
@@ -2378,7 +2380,7 @@ function matHtml(){
  if(!S.items.length)h+='<div class="sub">No takeoff items yet. Add items on the Takeoff page.</div>';
  S.items.forEach(it=>{const a=A.list.find(x=>x.id===it.assemblyId),t=total(it);
   h+='<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="cursor:default"><span class="dot" style="background:'+it.color+'"></span><span class="grow"><span class="nm">'+esc(it.name)+'</span><span class="sub">'+qtyTxt(t.q,it.type)+(itemHrs(it)?' · '+hrsTxt(itemHrs(it)):'')+'</span></span>'+
-   '<select data-act="asel" data-id="'+it.id+'" style="max-width:55%"><option value="">No assembly</option>'+A.list.map(x=>'<option value="'+x.id+'"'+(x.id===it.assemblyId?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div>';
+   '<select data-act="asel" data-id="'+it.id+'" style="max-width:55%"><option value="">No assembly</option>'+asmSaved().map(x=>'<option value="'+x.id+'"'+(x.id===it.assemblyId?' selected':'')+'>'+esc(x.name)+'</option>').join('')+(a&&a.once?'<option value="'+a.id+'" selected>One-time: '+esc(a.name)+'</option>':'')+'<option value="__once">+ One-time, start blank</option>'+(a&&!a.once?'<option value="__oncecopy">+ One-time, copy of '+esc(a.name)+'</option>':'')+'</select></div>'+(a&&a.once?'<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="sub" style="flex:1">One-time assembly for this item only. It is not saved in My assemblies.</span><button data-act="oedit" data-id="'+a.id+'" class="on">Edit parts</button></div>':'');
   if(a){const fs=itemFields(a);if(fs.length)h+='<div class="form" style="margin-top:6px">'+fs.map(f=>'<label class="sub">'+f[1]+''+lenIn('data-act="ivar" data-id="'+it.id+'" data-n="'+f[0]+'"',(it.vars&&it.vars[f[0]]!==undefined&&it.vars[f[0]]!==null)?it.vars[f[0]]:f[2])+'</label>').join('')+'</div>'}
   h+='</div>'});
  {const ah=asmHrsAll();if(ah)h+='<div style="border-top:1px solid var(--line);padding:8px 0 0;font-weight:700">Install time: '+hrsTxt(ah)+'</div>'}
@@ -2463,9 +2465,9 @@ function libHtml(){
  const a=A.list.find(x=>x.id===A.sel);
  if(A.view!=='edit'||!a){
   let h='<div class="card"><h2>My assemblies</h2><p class="sub" style="margin:0 0 10px">An assembly is everything that goes with one device or one run: the box, pipe, wire, fittings and cover. Build it once, then pick it on any takeoff item.</p><button data-act="new" class="on big" style="width:100%;min-height:54px;font-size:17px;font-weight:700">+ New assembly</button></div>';
-  if(!A.list.length)return h+'<div class="card"><div class="sub">You have none yet. Tap New assembly and pick a ready-made one to start from.</div></div>';
-  return h+'<div class="asl">'+A.list.map(x=>'<button class="asc" data-act="open" data-id="'+x.id+'"><b>'+esc(x.name)+'</b><span>'+asmSummary(x)+'</span><i aria-hidden="true">›</i></button>').join('')+'</div>'}
- let h='<div class="card"><div class="asbar"><button data-act="back">‹ All assemblies</button><span class="saved" id="asSaved">'+(A.sv&&Date.now()-A.sv<1500?'✓ Saved':'✓ Saves automatically')+'</span></div><label class="sub" style="display:block;margin-top:8px">Name<input data-a="name" value="'+esc(a.name)+'" style="width:100%;font-size:17px;font-weight:600" placeholder="e.g. Duplex, 12 ft ceiling"></label></div>';
+  if(!asmSaved().length)return h+'<div class="card"><div class="sub">You have none yet. Tap New assembly and pick a ready-made one to start from.</div></div>';
+  return h+'<div class="asl">'+asmSaved().map(x=>'<button class="asc" data-act="open" data-id="'+x.id+'"><b>'+esc(x.name)+'</b><span>'+asmSummary(x)+'</span><i aria-hidden="true">›</i></button>').join('')+'</div>'}
+ let h='<div class="card"><div class="asbar"><button data-act="back">'+(a.once?'‹ Material list':'‹ All assemblies')+'</button><span class="saved" id="asSaved">'+(A.sv&&Date.now()-A.sv<1500?'✓ Saved':'✓ Saves automatically')+'</span></div><label class="sub" style="display:block;margin-top:8px">Name<input data-a="name" value="'+esc(a.name)+'" style="width:100%;font-size:17px;font-weight:600" placeholder="e.g. Duplex, 12 ft ceiling"></label>'+(a.once?'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 14%,transparent)"><span class="sub" style="flex:1;color:var(--ink)"><b>One-time assembly.</b> Used only by this takeoff item and not saved in My assemblies.</span><button data-act="okeep">Save to My assemblies</button></div>':'')+'</div>';
  h+='<div class="card"><h2>What does it count?</h2><div class="two"><button data-act="mode" data-v="each" class="'+(a.mode!=='ft'?'on':'')+'"><b>Each device</b><span>A receptacle, switch or light</span></button><button data-act="mode" data-v="ft" class="'+(a.mode==='ft'?'on':'')+'"><b>Feet of run</b><span>Conduit and wire by the foot</span></button></div>';
  if(a.mode!=='ft'){const P=a.pipe||(a.pipe={t:'none'});
   h+='<label class="sub" style="display:block;margin-top:10px">Does each one need pipe?<select data-a="pt" style="width:100%"><option value="drop"'+(P.t==='drop'?' selected':'')+'>Yes, it drops from the ceiling to the device</option><option value="fixed"'+(P.t==='fixed'?' selected':'')+'>Yes, a set length each</option><option value="none"'+(P.t==='none'?' selected':'')+'>No pipe</option></select></label>';
@@ -2589,15 +2591,20 @@ asmEl.addEventListener('change',e=>{const t=e.target,act=t.dataset.act,k=t.datas
  if(k==='pt'&&a){a.pipe.t=t.value;aSave();renderAsm();return}
  if(k==='comp'&&a&&t.tagName==='SELECT'){a.comps[+t.dataset.i][t.dataset.f]=t.value;aSave();renderAsm();return}
  if(k==='comp'&&a&&t.dataset.f==='p'){renderAsm();return}
- if(act==='asel'){const it=S.items.find(i=>i.id===t.dataset.id);it.assemblyId=t.value||null;save();renderAsm()}
+ if(act==='asel'){const it=S.items.find(i=>i.id===t.dataset.id);const old=A.list.find(x=>x.id===it.assemblyId);
+  if(t.value==='__once'||t.value==='__oncecopy'){let n;if(t.value==='__oncecopy'&&old){n=JSON.parse(JSON.stringify(old));n.name=it.name}else{n=newAsm();n.name=it.name;if(it.type!=='count')n.mode='ft'}
+   n.id=uid();(n.comps||[]).forEach(c=>c.id=c.id||uid());n.once=true;n.item=it.id;if(old&&old.once&&old!==n)A.list=A.list.filter(x=>x!==old);A.list.push(n);it.assemblyId=n.id;save();aSave();A.sel=n.id;A.view='edit';A.tab='lib';A.back='mat';renderAsm();$('#asm').scrollTop=0;return}
+  if(old&&old.once&&old.id!==t.value){A.list=A.list.filter(x=>x!==old);aSave()}it.assemblyId=t.value||null;save();renderAsm()}
  else if(act==='ivar'){const it=S.items.find(i=>i.id===t.dataset.id);it.vars=it.vars||{};it.vars[t.dataset.n]=t.value===''?null:(isNaN(parseLen(t.value))?null:parseLen(t.value));save();renderAsm()}
  else if(act==='lsel'){A.sel=t.value;A.confirm=null;renderAsm()}});
 asmEl.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;const act=b.dataset.act,i=+b.dataset.i;const a=A.list.find(x=>x.id===A.sel);
  if(act==='tab')A.tab=b.dataset.v;
  else if(act==='new'){nwOpen();return}
  else if(act==='open'){A.sel=b.dataset.id;A.view='edit';A.confirm=null}
- else if(act==='back'){A.view='list';A.confirm=null}
- else if(act==='dup'&&a){const n=JSON.parse(JSON.stringify(a));n.id=uid();n.name=a.name.replace(/^SAMPLE – /,'')+' (copy)';A.list.push(n);A.sel=n.id;A.view='edit'}
+ else if(act==='back'){const cur=A.list.find(x=>x.id===A.sel);if(cur&&cur.once){A.tab='mat';A.view='list'}else A.view='list';A.confirm=null}
+ else if(act==='oedit'){A.sel=b.dataset.id;A.view='edit';A.tab='lib';A.confirm=null}
+ else if(act==='okeep'&&a){delete a.once;delete a.item;aSave();fillAsm()}
+ else if(act==='dup'&&a){const n=JSON.parse(JSON.stringify(a));n.id=uid();delete n.once;delete n.item;n.name=a.name.replace(/^SAMPLE – /,'')+' (copy)';A.list.push(n);A.sel=n.id;A.view='edit'}
  else if(act==='del'&&a){if(A.confirm===a.id){A.list=A.list.filter(x=>x.id!==a.id);S.items.forEach(it=>{if(it.assemblyId===a.id)it.assemblyId=null});save();A.sel=A.list[0]?A.list[0].id:null;A.confirm=null;A.view='list'}else A.confirm=a.id}
  else if(act==='mode'&&a)a.mode=b.dataset.v;
  else if(act==='col'&&a){const c=a.comps[i];c.col=c.col||[];const j=c.col.findIndex(x=>x.c===b.dataset.c);if(j>=0)c.col.splice(j,1);else c.col.push({c:b.dataset.c,n:1})}
