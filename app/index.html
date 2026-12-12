@@ -448,7 +448,7 @@ dialog{border-radius:16px}
 </defs></svg>
 
 <div class="bar" id="top">
-  <span class="brand" id="brandB" title="App colors" style="cursor:pointer"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" style="fill:var(--acc)"/><path d="M21 48V22Q21 16 27 16H37Q43 16 43 22V28Q43 34 37 34H21" fill="none" style="stroke:var(--steel)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="48" r="5.2" fill="#fff" style="stroke:var(--steel)" stroke-width="3"/></svg><b>Pull<span>sheet</span></b></span>
+  <span class="brand" id="brandB" title="Project overview" style="cursor:pointer"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" style="fill:var(--acc)"/><path d="M21 48V22Q21 16 27 16H37Q43 16 43 22V28Q43 34 37 34H21" fill="none" style="stroke:var(--steel)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="48" r="5.2" fill="#fff" style="stroke:var(--steel)" stroke-width="3"/></svg><b>Pull<span>sheet</span></b></span>
   <button id="prjB" class="prjb" title="Switch project"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Project</span><i>▾</i></button>
   <div class="seg"><button id="vTake" class="on">Takeoff</button><button id="vAsm">Assemblies</button><button id="vPm">Project</button></div><button id="open">Open drawing</button><input id="file" type="file" accept="application/pdf,.pdf,image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
   <div class="seg"><button id="prev" aria-label="Previous page">‹</button><span id="pg" class="sub">–</span><button id="next" aria-label="Next page">›</button></div>
@@ -652,7 +652,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12w-openplans');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12x-home');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -1299,7 +1299,7 @@ function drawCol(){const d=$('#colDlg');if(!d)return;
  $('#colBar').value=COL.bar||'#0b1b2b';$('#colAcc').value=COL.acc||'#f0812f'}
 function openCol(){drawCol();$('#colDlg').showModal()}
 applyCol();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyCol)}catch(e){}
-document.addEventListener('click',e=>{if(e.target.closest('[data-colors]')||e.target.closest('#brandB'))openCol();
+document.addEventListener('click',e=>{if(e.target.closest('[data-colors]'))openCol();if(e.target.closest('#brandB')){PT='dash';showView('pm')}
  const m=e.target.closest('#colDlg .colMode button');if(m){COL.mode=m.dataset.m==='auto'?undefined:m.dataset.m;saveCol()}
  const c=e.target.closest('#colSets button');if(c){const k=COLSETS[+c.dataset.cs];if(+c.dataset.cs===0){delete COL.bar;delete COL.acc}else{COL.bar=k[1];COL.acc=k[2]}saveCol()}});
 $('#colBar').addEventListener('input',e=>{COL.bar=e.target.value;saveCol()});$('#colAcc').addEventListener('input',e=>{COL.acc=e.target.value;saveCol()});
