@@ -661,7 +661,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12z-pull');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12za-panels');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -2899,18 +2899,18 @@ const PMT={
  dir:{n:'Directory',one:'Contact',pre:'',st:null,title:'name',who:'',due:'',nonum:1,
   f:[F('name','Name','text'),F('co','Company'),F('role','Role / trade'),F('ph','Phone','tel'),F('em','Email','email'),F('notes','Notes','area',0,1)]}
 };
-const PMG=[['Documents',['plans','forms']],['Field',['task','sched','log','time','punch','insp','chk','safety','photos']],['Coordination',['rfi','sub','draw','meet','dir']],['Commercial',['co','tm','deliv','close']]];
+const PMG=[['Documents',['plans','forms','panels']],['Field',['task','sched','log','time','punch','insp','chk','safety','photos']],['Coordination',['rfi','sub','draw','meet','dir']],['Commercial',['co','tm','deliv','close']]];
 const pmTone={n:'chip',w:'chip w',g:'chip g',b:'chip b'};
 const isDone=(k,r)=>{const T=PMT[k];return T.st?T.done.includes(r.status):false};
 const isOver=(k,r)=>{const T=PMT[k];if(!T.st||isDone(k,r))return false;const d=T.due&&r[T.due];return !!d&&d<today()};
 function pmCount(k){const l=PM[k]||[];const T=PMT[k];const open=T&&T.st?l.filter(r=>!isDone(k,r)).length:l.length;return{open,over:T&&T.st?l.filter(r=>isOver(k,r)).length:0,all:l.length}}
-const NAV_IC={plans:'M4 5h16v14H4zM4 10h16M9 10v9',forms:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5',dash:'M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-5H4zM14 9h6V4h-6z',task:'M5 12l4 4 10-10',sched:'M4 6h10M4 12h14M4 18h8',log:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',time:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',punch:'M5 4v16M5 5h12l-2 4 2 4H5',insp:'M9 11l3 3 8-8M4 4h10v4M4 8v12h14v-6',chk:'M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8',safety:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v5M12 16h.01',photos:'M4 7h4l2-2h4l2 2h4v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',rfi:'M12 17h.01M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M4 4h16v12H9l-5 4z',sub:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',draw:'M3 5h18v14H3zM3 9h18M9 9v10',meet:'M4 20v-2a4 4 0 0 1 4-4h2M16 20v-2a4 4 0 0 0-4-4M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM15 10a3 3 0 1 0 0-6',dir:'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM8 15c1-2 5-2 6 0',co:'M4 12a8 8 0 0 1 14-5l2-2v6h-6l2-2a5 5 0 1 0 1 5',tm:'M4 6h16v12H4zM8 10h8M8 14h5',deliv:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',close:'M5 4h14v16H5zM9 12l2 2 4-4'};
-function pmTabs(){const nm=k=>k==='dash'?'Overview':k==='photos'?'Photos':k==='plans'?'Plan sets':k==='forms'?'Forms':PMT[k].n;
- const btn=k=>{const c=k==='dash'||k==='photos'||k==='plans'||k==='forms'?null:pmCount(k);const bd=k==='photos'?(PM.photos.length?'<i>'+PM.photos.length+'</i>':''):c&&c.open?'<i'+(c.over?' class="red"':'')+'>'+c.open+'</i>':'';return '<button data-pt="'+k+'" class="'+(PT===k?'on':'')+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+NAV_IC[k]+'"/></svg><span>'+nm(k)+'</span>'+bd+'</button>'};
+const NAV_IC={panels:'M5 3h14v18H5zM12 3v18M8 7h2M8 11h2M8 15h2M14 7h2M14 11h2M14 15h2',plans:'M4 5h16v14H4zM4 10h16M9 10v9',forms:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5',dash:'M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-5H4zM14 9h6V4h-6z',task:'M5 12l4 4 10-10',sched:'M4 6h10M4 12h14M4 18h8',log:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',time:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',punch:'M5 4v16M5 5h12l-2 4 2 4H5',insp:'M9 11l3 3 8-8M4 4h10v4M4 8v12h14v-6',chk:'M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8',safety:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v5M12 16h.01',photos:'M4 7h4l2-2h4l2 2h4v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',rfi:'M12 17h.01M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M4 4h16v12H9l-5 4z',sub:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',draw:'M3 5h18v14H3zM3 9h18M9 9v10',meet:'M4 20v-2a4 4 0 0 1 4-4h2M16 20v-2a4 4 0 0 0-4-4M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM15 10a3 3 0 1 0 0-6',dir:'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM8 15c1-2 5-2 6 0',co:'M4 12a8 8 0 0 1 14-5l2-2v6h-6l2-2a5 5 0 1 0 1 5',tm:'M4 6h16v12H4zM8 10h8M8 14h5',deliv:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',close:'M5 4h14v16H5zM9 12l2 2 4-4'};
+function pmTabs(){const nm=k=>k==='dash'?'Overview':k==='photos'?'Photos':k==='plans'?'Plan sets':k==='forms'?'Forms':k==='panels'?'Panel schedules':PMT[k].n;
+ const btn=k=>{const c=k==='dash'||k==='photos'||k==='plans'||k==='forms'||k==='panels'?null:pmCount(k);const bd=k==='photos'?(PM.photos.length?'<i>'+PM.photos.length+'</i>':''):c&&c.open?'<i'+(c.over?' class="red"':'')+'>'+c.open+'</i>':'';return '<button data-pt="'+k+'" class="'+(PT===k?'on':'')+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+NAV_IC[k]+'"/></svg><span>'+nm(k)+'</span>'+bd+'</button>'};
  return '<nav class="pmtabs">'+btn('dash')+PMG.map(([g,ks])=>'<span class="pgl">'+g+'</span>'+ks.map(btn).join('')).join('')+'</nav>'}
 function pmNames(){return [...new Set(PM.dir.map(d=>d.name).filter(Boolean))]}
 function pmRender(){const el=$('#pm');let h='<div class="pmwrap">'+pmTabs()+'<div class="pmmain"><div id="pmWarn" class="warn'+(pmOk?' hide':'')+'">Browser storage is full, so the last change was not saved. Export what you need and delete old photos.</div>';
- if(PT==='dash')h+=pmDash();else if(PT==='photos')h+=pmPhotos();else if(PT==='plans')h+=pmPlans();else if(PT==='forms')h+=pmForms();else h+=pmList(PT);
+ if(PT==='dash')h+=pmDash();else if(PT==='photos')h+=pmPhotos();else if(PT==='plans')h+=pmPlans();else if(PT==='forms')h+=pmForms();else if(PT==='panels')h+=pnHtml();else h+=pmList(PT);
  el.innerHTML=h+'</div></div><datalist id="dlWho">'+pmNames().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist><datalist id="dlLoc">'+(typeof rooms==='function'?rooms().map(z=>'<option value="'+esc(z.name)+'">').join(''):'')+'</datalist>';if(PT==='plans')pmPlansFill();else if(PT==='forms')pmFormsFill()}
 function pmDash(){const p=PM.proj;
  let h='<div class="card"><h2>Project</h2><div class="form">'+[['name','Project name'],['no','Job number'],['addr','Address'],['gc','General contractor'],['owner','Owner']].map(([k,l])=>'<label class="sub">'+l+'<input data-pj="'+k+'" value="'+esc(p[k]||'')+'"></label>').join('')+'</div></div>';
@@ -3039,6 +3039,73 @@ pmEl.addEventListener('input',e=>{const t=e.target;if(t.id==='pmQ'){PF.q=t.value
 pmEl.addEventListener('change',e=>{const t=e.target;if(t.id==='pmS'){PF.st=t.value;pmRender()}else if(t.id==='pmPhIn'){pmAddPhotos([...t.files])}else if(t.id==='fsPlanIn'){const f=[...t.files];t.value='';fsAddFiles(f,'plan')}else if(t.id==='fsTplIn'){const f=[...t.files];t.value='';fsAddFiles(f,'tpl')}});
 pmLoad();
 
+/* ---------- panel schedules (project level, PM.panels) ---------- */
+const PNV=[['208','120/208V 3-phase 4-wire',3,208,120],['240','120/240V 1-phase 3-wire',1,240,120],['480','277/480V 3-phase 4-wire',3,480,277]];
+let PNS=null,PNmsg='';
+const pnV=p=>PNV.find(v=>v[0]===p.v)||PNV[0];
+function pnList(){if(!Array.isArray(PM.panels))PM.panels=[];return PM.panels}
+function pnCur(){const l=pnList();return l.find(p=>p.id===PNS)||l[0]||null}
+function pnPhase(p,n){const r=Math.floor((n-1)/2);return pnV(p)[2]===3?'ABC'[r%3]:'AB'[r%2]}
+function pnOwner(p,n){for(const k of[n-2,n-4]){const c=p.ck[k];if(c&&+c.p>1&&(n-k)/2<+c.p)return k}return 0}
+function pnLoad(p){const ph={A:0,B:0,C:0};Object.keys(p.ck).forEach(k=>{const n=+k,c=p.ck[k],va=+c.va||0,P=Math.max(1,+c.p||1);if(!va||n>p.sp)return;for(let j=0;j<P;j++)ph[pnPhase(p,n+2*j)]+=va/P});
+ const V=pnV(p),tot=ph.A+ph.B+ph.C,amps=V[2]===3?tot/(V[3]*Math.sqrt(3)):tot/V[3];return{ph,tot,amps,ln:V[4],three:V[2]===3}}
+/* circuits typed on runs in the pull schedule, from every drawing in this project, like "LP1-1,3" */
+function pnRuns(){const out=[],seen={};const pre=prjCur().legacy?'takeoff:':'takeoff:@'+PRJ.cur+':';
+ const take=(d,key)=>{if(!d||!Array.isArray(d.items)||!Array.isArray(d.meas))return;d.meas.forEach(m=>{if(!m.ckt)return;const it=d.items.find(i=>i.id===m.item);out.push({ckt:m.ckt,name:it?it.name:'',to:m.to||'',a:it?A.list.find(x=>x.id===it.assemblyId):null})})};
+ take(S,S.key);if(S.key)seen[S.key]=1;
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||seen[k]||!k.startsWith(pre))continue;if(prjCur().legacy&&k.startsWith('takeoff:@'))continue;try{take(JSON.parse(localStorage.getItem(k)),k)}catch(e){}}return out}
+function pnParse(txt,pname){const m=String(txt).trim().match(/^(.+?)[\s\-:#]+(\d+(?:\s*[,\/&]\s*\d+)*)\s*$/);if(!m)return null;if(m[1].trim().toUpperCase()!==String(pname).trim().toUpperCase())return null;return m[2].split(/[,\/&]/).map(x=>+x.trim()).filter(x=>x>0).sort((a,b)=>a-b)}
+function pnFill(p){let n=0,f=0;pnRuns().forEach(r=>{const ns=pnParse(r.ckt,p.name);if(!ns||!ns.length)return;f++;const k=ns[0],c=p.ck[k]||(p.ck[k]={});if(!c.d){c.d=r.name+(r.to?' – '+r.to:'');n++}if(ns.length>1&&!(+c.p>1))c.p=Math.min(3,ns.length);c.tk=1});return[f,n]}
+function pnHtml(){const l=pnList(),p=pnCur(),e=esc;
+ let h='<div class="card"><div class="pmhead"><h2>Panel schedules</h2><span class="sp"></span><button data-pn="new" class="on">+ New panel</button></div>';
+ if(!l.length)return h+'<p class="sub">Add a panel, then fill in its circuits. If you type circuits like <b>LP1-1,3</b> in the Pull schedule, tap <b>Fill from takeoff</b> and they show up here.</p></div>';
+ h+='<div class="seg" style="flex-wrap:wrap;margin-bottom:10px">'+l.map(x=>'<button data-pn="pick" data-id="'+x.id+'" class="'+(x===p?'on':'')+'">'+e(x.name||'Panel')+'</button>').join('')+'</div>';
+ const V=pnV(p),L=pnLoad(p),f=(k,lbl,w)=>'<label class="sub" style="font-weight:700">'+lbl+'<input data-pf="'+k+'" value="'+e(p[k]||'')+'" style="display:block;width:'+w+'px;min-height:42px"></label>';
+ h+='<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">'+f('name','Panel name',110)+'<label class="sub" style="font-weight:700">Voltage<select data-pf="v" style="display:block;min-height:42px">'+PNV.map(v=>'<option value="'+v[0]+'"'+(v===V?' selected':'')+'>'+v[1]+'</option>').join('')+'</select></label>'+
+  '<label class="sub" style="font-weight:700">Spaces<select data-pf="sp" style="display:block;min-height:42px">'+[12,18,24,30,42,54,60,84].map(n=>'<option'+(n===+p.sp?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+f('main','Main (A or MLO)',110)+f('bus','Bus (A)',80)+f('loc','Location',140)+f('fed','Fed from',120)+'</div>';
+ h+='<div class="bar" style="padding:10px 0;border:0;background:none;flex-wrap:wrap;gap:8px"><button data-pn="fill">Fill from takeoff</button><button data-pn="print" class="on">Print</button><button data-pn="dl">Download to print</button><button data-pn="csv">Download spreadsheet</button><span class="sp"></span><button data-pn="del" class="danger">'+(PNS==='del:'+p.id?'Tap again to delete':'Delete panel')+'</button></div>'+(PNmsg?'<div class="sub" style="margin-bottom:8px">'+e(PNmsg)+'</div>':'');
+ const cell=(n,side)=>{if(n>p.sp)return'<td colspan="4"></td><td></td>';const own=pnOwner(p,n),c=p.ck[n]||{};
+  const num='<td class="pnN">'+n+'</td>';
+  if(own){const t='<td colspan="4" class="sub" style="text-align:center">same breaker as '+own+'</td>';return side?num+t:t+num}
+  const ins='<input data-pc="d" data-n="'+n+'" value="'+e(c.d||'')+'" placeholder="Spare" style="width:100%;min-width:120px;min-height:38px">'+(c.tk?'<div class="sub" style="font-size:11px">from takeoff</div>':''),
+   va='<input data-pc="va" data-n="'+n+'" type="number" inputmode="numeric" min="0" value="'+(c.va||'')+'" placeholder="VA" style="width:72px;min-height:38px">',
+   po='<select data-pc="p" data-n="'+n+'" style="min-height:38px">'+[1,2,3].filter(k=>k<=V[2]||k===1||(V[2]===1&&k===2)).map(k=>'<option'+(k===(+c.p||1)?' selected':'')+'>'+k+'</option>').join('')+'</select>',
+   am='<input data-pc="a" data-n="'+n+'" type="number" inputmode="numeric" min="0" value="'+(c.a||'')+'" placeholder="A" style="width:56px;min-height:38px">';
+  const tds=['<td>'+ins+'</td>','<td>'+va+'</td>','<td>'+po+'</td>','<td>'+am+'</td>'];return side?num+tds.reverse().join(''):tds.join('')+num};
+ h+='<div class="tbw"><table class="tb pnT" style="min-width:900px"><tr><th>Circuit</th><th>VA</th><th>Poles</th><th>Amps</th><th>#</th><th style="text-align:center">Phase</th><th>#</th><th>Amps</th><th>Poles</th><th>VA</th><th>Circuit</th></tr>';
+ for(let r=0;r<Math.ceil(p.sp/2);r++){const a=2*r+1,b=2*r+2;h+='<tr>'+cell(a,0)+'<td style="text-align:center;font-weight:800">'+pnPhase(p,a)+'</td>'+cell(b,1)+'</tr>'}
+ h+='</table></div>';
+ h+='<div class="pnLoad" style="margin-top:12px;display:flex;gap:18px;flex-wrap:wrap"><div><div class="sub">Phase A</div><b>'+fmt(L.ph.A,0)+' VA</b><div class="sub">'+fmt(L.ph.A/L.ln,1)+' A</div></div><div><div class="sub">Phase B</div><b>'+fmt(L.ph.B,0)+' VA</b><div class="sub">'+fmt(L.ph.B/L.ln,1)+' A</div></div>'+(L.three?'<div><div class="sub">Phase C</div><b>'+fmt(L.ph.C,0)+' VA</b><div class="sub">'+fmt(L.ph.C/L.ln,1)+' A</div></div>':'')+
+  '<div><div class="sub">Total connected load</div><b style="font-size:20px">'+fmt(L.tot,0)+' VA</b><div class="sub">'+fmt(L.amps,1)+' A at '+V[3]+'V'+(L.three?' 3-phase':'')+'</div></div></div><p class="sub">Connected load only, as typed. No demand factors are applied. Check your calculation against the NEC before sizing anything.</p>';
+ return h+'</div>'}
+function pnTsv(p){const L=[['Panel',p.name],['Voltage',pnV(p)[1]],['Main',p.main||''],['Bus',p.bus||''],['Location',p.loc||''],['Fed from',p.fed||''],[],['#','Phase','Circuit','VA','Poles','Amps']];
+ for(let n=1;n<=p.sp;n++){const own=pnOwner(p,n),c=p.ck[n]||{};L.push([n,pnPhase(p,n),own?'(same breaker as '+own+')':(c.d||''),own?'':(c.va||''),own?'':(c.p||(c.d?1:'')),own?'':(c.a||'')])}
+ const T=pnLoad(p);L.push([],['Phase A VA',Math.round(T.ph.A)],['Phase B VA',Math.round(T.ph.B)]);if(T.three)L.push(['Phase C VA',Math.round(T.ph.C)]);L.push(['Total VA',Math.round(T.tot)],['Total A',T.amps.toFixed(1)]);
+ return L.map(r=>r.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
+function pnDoc(p){const e=esc,V=pnV(p),T=pnLoad(p);const cell=(n,side)=>{if(n>p.sp)return side?'<td></td><td></td><td></td><td></td><td></td>':'<td></td><td></td><td></td><td></td><td></td>';const own=pnOwner(p,n),c=p.ck[n]||{};
+  const t=own?['<td colspan="4" style="text-align:center;color:#555">↳ '+own+'</td>']:['<td>'+e(c.d||'Spare')+'</td>','<td class="r">'+(c.va||'')+'</td>','<td class="c">'+(c.d||c.a?(c.p||1):'')+'</td>','<td class="c">'+(c.a||'')+'</td>'];return side?'<td class="c n">'+n+'</td>'+t.reverse().join(''):t.join('')+'<td class="c n">'+n+'</td>'};
+ let rows='';for(let r=0;r<Math.ceil(p.sp/2);r++){const a=2*r+1;rows+='<tr>'+cell(a,0)+'<td class="c"><b>'+pnPhase(p,a)+'</b></td>'+cell(a+1,1)+'</tr>'}
+ return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Panel '+e(p.name)+'</title><style>body{font:12px -apple-system,system-ui,Segoe UI,sans-serif;color:#000;margin:20px}h1{font-size:22px;margin:0}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #777;padding:4px 5px}th{background:#eee}.r{text-align:right}.c{text-align:center}.n{background:#f4f4f4;font-weight:700}.hd td{border:0;padding:2px 12px 2px 0}@page{margin:10mm}</style></head><body>'+
+ '<h1>Panel '+e(p.name)+'</h1><table class="hd" style="width:auto;margin-top:4px"><tr><td><b>Voltage:</b> '+e(V[1])+'</td><td><b>Main:</b> '+e(p.main||'')+'</td><td><b>Bus:</b> '+e(p.bus||'')+'</td></tr><tr><td><b>Location:</b> '+e(p.loc||'')+'</td><td><b>Fed from:</b> '+e(p.fed||'')+'</td><td><b>Spaces:</b> '+p.sp+'</td></tr></table>'+
+ '<table><tr><th>Circuit</th><th>VA</th><th>P</th><th>A</th><th>#</th><th>Ph</th><th>#</th><th>A</th><th>P</th><th>VA</th><th>Circuit</th></tr>'+rows+'</table>'+
+ '<table style="width:auto;margin-top:12px"><tr><th>Phase A</th><th>Phase B</th>'+(T.three?'<th>Phase C</th>':'')+'<th>Total connected</th></tr><tr><td class="r">'+fmt(T.ph.A,0)+' VA</td><td class="r">'+fmt(T.ph.B,0)+' VA</td>'+(T.three?'<td class="r">'+fmt(T.ph.C,0)+' VA</td>':'')+'<td class="r"><b>'+fmt(T.tot,0)+' VA, '+fmt(T.amps,1)+' A</b></td></tr></table><p style="color:#555">Connected load as entered. No demand factors applied.</p></body></html>'}
+async function printDoc(html){try{const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);fr.contentDocument.open();fr.contentDocument.write(html);fr.contentDocument.close();await new Promise(r=>setTimeout(r,250));fr.contentWindow.focus();fr.contentWindow.print();setTimeout(()=>fr.remove(),60000);return true}catch(e){return false}}
+pmEl.addEventListener('click',async e=>{const b=e.target.closest('[data-pn]');if(!b)return;e.stopPropagation();const k=b.dataset.pn,p=pnCur();PNmsg='';
+ if(k==='new'){const l=pnList(),id=uid();l.push({id,name:'LP'+(l.length+1),v:'208',sp:42,main:'',bus:'',loc:'',fed:'',ck:{}});PNS=id;pmSave();pmRender();return}
+ if(k==='pick'){PNS=b.dataset.id;pmRender();return}if(!p)return;
+ if(k==='del'){if(PNS==='del:'+p.id){PM.panels=pnList().filter(x=>x!==p);PNS=null;pmSave()}else PNS='del:'+p.id;pmRender();if(PNS&&PNS.startsWith('del:'))setTimeout(()=>{if(PNS==='del:'+p.id){PNS=p.id;if(PT==='panels')pmRender()}},4000);return}
+ if(k==='fill'){const[f,n]=pnFill(p);pmSave();PNmsg=f?'Found '+f+' run'+(f>1?'s':'')+' on panel '+p.name+'. Filled '+n+' empty circuit'+(n===1?'':'s')+'.':'No runs found for panel '+p.name+'. In the Pull schedule, type circuits like '+p.name+'-1 or '+p.name+'-2,4.';pmRender();return}
+ if(k==='print'){const ok=await printDoc(pnDoc(p));if(!ok){PNmsg='Printing is not available here. Use Download to print.';pmRender()}return}
+ if(k==='dl'){const ok=await dlSave('Panel '+(p.name||'')+'.html',pnDoc(p));PNmsg=ok?'Saved. Open the file and print it from there.':'Download is not available here.';pmRender();return}
+ if(k==='csv'){const ok=await dlSave('Panel '+(p.name||'')+'.csv','﻿'+toCsv(pnTsv(p)));if(!ok){PNmsg='Download is not available here.';pmRender()}return}},true);
+pmEl.addEventListener('input',e=>{const t=e.target,p=pnCur();if(!p)return;
+ if(t.dataset.pf&&t.tagName==='INPUT'){p[t.dataset.pf]=t.value;pmSave();if(t.dataset.pf==='name'){const btn=pmEl.querySelector('[data-pn=pick].on');if(btn)btn.textContent=t.value||'Panel'}return}
+ if(t.dataset.pc&&t.tagName==='INPUT'){const n=+t.dataset.n,c=p.ck[n]||(p.ck[n]={});c[t.dataset.pc]=t.dataset.pc==='d'?t.value:(+t.value||0);if(t.dataset.pc==='d')delete c.tk;pmSave()}});
+pmEl.addEventListener('change',e=>{const t=e.target,p=pnCur();if(!p)return;
+ if(t.dataset.pf&&t.tagName==='SELECT'){p[t.dataset.pf]=t.dataset.pf==='sp'?+t.value:t.value;pmSave();pmRender();return}
+ if(t.dataset.pc==='p'){const n=+t.dataset.n,c=p.ck[n]||(p.ck[n]={});c.p=+t.value;pmSave();pmRender();return}
+ if(t.dataset.pc==='va'){pmRender()}});
+
 $('#vPm').onclick=()=>showView('pm');$('#vTake').onclick=()=>showView('take');$('#vAsm').onclick=()=>showView('asm');
 addEventListener('hashchange',()=>showView(hashView()));
 aLoad();fillAsm();
@@ -3057,7 +3124,8 @@ const NEWS=[
  {b:'2026-12-12w',t:'Open drawing goes to Plan sets',x:'Open drawing now takes you to Plan sets, where you add plans and open them.',sel:'#open'},
  {b:'2026-12-12x',t:'Logo goes home',x:'Tap the Pullsheet logo any time to get back to the Project overview.',sel:'#brandB'},
  {b:'2026-12-12y',t:'App tour',x:'Replay this tour or see what\'s new any time from the buttons at the bottom of the menu.'},
- {b:'2026-12-12z',t:'Wire pull schedule',x:'Assemblies has a new Pull schedule tab. Every conduit run gets a line with its circuit, from and to, wires and pull length with makeup. Check off pulls as you go, and print it for the crew.',v:'asm',sel:'#vAsm'}
+ {b:'2026-12-12z',t:'Wire pull schedule',x:'Assemblies has a new Pull schedule tab. Every conduit run gets a line with its circuit, from and to, wires and pull length with makeup. Check off pulls as you go, and print it for the crew.',v:'asm',sel:'#vAsm'},
+ {b:'2026-12-12za',t:'Panel schedules',x:'Project has a new Panel schedules page. Add a panel, fill in circuits, VA and breakers, and see the load on each phase. Tap Fill from takeoff to bring in circuits you typed in the Pull schedule, like LP1-1,3.',v:'pm',sel:'#vPm'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
