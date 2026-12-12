@@ -661,7 +661,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12y-tour');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12z-pull');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -700,8 +700,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const ppf=()=>S.scales[S.page]||0;
 const fmt=(n,d=1)=>n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 function msg(h,warn){$('#msg').innerHTML=warn?'<span class="w">'+h+'</span>':h}
-function save(){if(S.key)store.set(S.key,JSON.stringify({items:S.items,meas:S.meas,zones:S.zones,notes:S.notes,marks:S.marks||[],scales:S.scales}))}
-function load(){const r=store.get(S.key);if(r){try{const d=JSON.parse(r);S.items=d.items||[];S.meas=d.meas||[];S.zones=d.zones||[];S.notes=d.notes||[];S.marks=d.marks||[];S.scales=d.scales||{}}catch(e){}}S.item=S.items[0]?S.items[0].id:null}
+function save(){if(S.key)store.set(S.key,JSON.stringify({items:S.items,meas:S.meas,zones:S.zones,notes:S.notes,marks:S.marks||[],scales:S.scales,pull:S.pull||{}}))}
+function load(){const r=store.get(S.key);if(r){try{const d=JSON.parse(r);S.items=d.items||[];S.meas=d.meas||[];S.zones=d.zones||[];S.notes=d.notes||[];S.marks=d.marks||[];S.scales=d.scales||{};S.pull=d.pull||{}}catch(e){}}S.item=S.items[0]?S.items[0].id:null}
 
 /* ---------- file handling ---------- */
 $('#open').onclick=()=>{dbg('Open drawing tapped: going to Plan sets');PT='plans';showView('pm')};
@@ -2601,9 +2601,55 @@ function estTsv(){const rows=estRows(),t=estTot(rows),f=n=>+(+n).toFixed(2),L=[]
  L.push([],['Summary'],['Material','','','','','','','','','',f(t.mat)],['Sales tax ('+(+ES.tax||0)+'%)','','','','','','','','','',f(t.tax)],['Assembly install time (hrs)','','','','','','','','','',f(t.ahrs)],['Extra part labor (hrs)','','','','','','','','','',f(t.phrs)],['Labor ('+f(t.hrs)+' hrs at '+f(ES.rate)+'/hr)','','','','','','','','','',f(t.lab)],['Direct cost','','','','','','','','','',f(t.direct)],['Overhead ('+(+ES.oh||0)+'%)','','','','','','','','','',f(t.oh)],['Profit ('+(+ES.pr||0)+'%)','','','','','','','','','',f(t.pr)],['Bid total','','','','','','','','','',f(t.bid)]);
  return L.map(r=>r.map(c=>String(c).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n')}
 function renderAsm(){const sc=$('#asm').scrollTop;
- $('#asm').innerHTML='<div class="seg"><button data-act="tab" data-v="mat" class="'+(A.tab==='mat'?'on':'')+'">Material list</button><button data-act="tab" data-v="lib" class="'+(A.tab==='lib'?'on':'')+'">My assemblies</button><button data-act="tab" data-v="est" class="'+(A.tab==='est'?'on':'')+'">Estimate</button><button data-act="tab" data-v="pr" class="'+(A.tab==='pr'?'on':'')+'">Prices</button></div>'+(A.tab==='mat'?matHtml():A.tab==='est'?estHtml():A.tab==='pr'?pbHtml():libHtml());
+ $('#asm').innerHTML='<div class="seg"><button data-act="tab" data-v="mat" class="'+(A.tab==='mat'?'on':'')+'">Material list</button><button data-act="tab" data-v="lib" class="'+(A.tab==='lib'?'on':'')+'">My assemblies</button><button data-act="tab" data-v="est" class="'+(A.tab==='est'?'on':'')+'">Estimate</button><button data-act="tab" data-v="pr" class="'+(A.tab==='pr'?'on':'')+'">Prices</button><button data-act="tab" data-v="pull" class="'+(A.tab==='pull'?'on':'')+'">Pull schedule</button></div>'+(A.tab==='pull'?pullHtml():A.tab==='mat'?matHtml():A.tab==='est'?estHtml():A.tab==='pr'?pbHtml():libHtml());
  if(A.tab==='lib')aprev();$('#asm').scrollTop=sc}
 const asmEl=$('#asm');
+
+/* ---------- wire pull schedule: one row per conduit run / linear run ---------- */
+function pullMk(){return +((S.pull||{}).mk)||0}
+function pullCond(a){const out=[];if(!a)return out;(a.comps||[]).forEach(c=>{if(c.r!=='perft')return;const w=sizeKind(c)===2||partCat(c)==='Wire and cable';if(!w||String(c.u).toUpperCase()!=='FT')return;
+ const lbl=[c.s,c.d].filter(Boolean).join(' ');
+ if(c.col&&c.col.length)c.col.forEach(k=>{if(+k.n>0)out.push({lbl,cl:k.c||'',n:+k.n})});else if(+c.n>0)out.push({lbl,cl:c.cl||'',n:+c.n})});return out}
+function pullCondTxt(l){const g={};l.forEach(x=>{const e=g[x.lbl]||(g[x.lbl]={n:0,cl:[]});e.n+=x.n;if(x.cl)e.cl.push(x.n>1?x.cl+' x'+x.n:x.cl)});
+ return Object.keys(g).map(k=>g[k].n+' × '+k+(g[k].cl.length?' ('+g[k].cl.join(', ')+')':''))}
+function pullPipe(a){if(!a)return'';const c=(a.comps||[]).find(c=>sizeKind(c)===1&&String(c.u).toUpperCase()==='FT');return c?[c.s,c.d].filter(Boolean).join(' '):''}
+function pullRoom(m,p){if(!p)return'';const id=zoneAt(m.page,p);const z=rooms().find(x=>x.id===id);return z?z.name:''}
+function pullRows(){const out=[];let n=0;const mk=pullMk();
+ S.items.forEach(it=>{if(it.type!=='route'&&it.type!=='linear')return;const a=A.list.find(x=>x.id===it.assemblyId);const cond=pullCond(a);
+  S.meas.filter(m=>m.item===it.id).sort((x,y)=>x.page-y.page).forEach(m=>{n++;const pts=m.pts||[];const len=+m.qty||0,pl=len+2*mk,wires=cond.reduce((t,x)=>t+x.n,0);
+   out.push({n,it,m,a,cond,ckt:m.ckt||'',from:m.from!==undefined?m.from:pullRoom(m,pts[0]),to:m.to!==undefined?m.to:pullRoom(m,pts[pts.length-1]),pipe:pullPipe(a),len,pl,wires,tot:pl*wires})})});return out}
+function pullTotals(rows){const g={};rows.forEach(r=>r.cond.forEach(x=>{const k=x.lbl+'|'+x.cl;const e=g[k]||(g[k]={lbl:x.lbl,cl:x.cl,ft:0});e.ft+=x.n*r.pl}));return Object.values(g).sort((a,b)=>a.lbl.localeCompare(b.lbl,'en',{numeric:true})||a.cl.localeCompare(b.cl))}
+function pullHtml(){const rows=pullRows(),mk=pullMk(),done=rows.filter(r=>r.m.pulled).length;
+ let h='<div class="card"><h2>Wire pull schedule</h2><p class="sub" style="margin:0 0 8px">One line for every conduit run or linear run on your plans. Type the circuit and where it goes, then print it for the crew. Wires come from the item\'s assembly.</p>';
+ h+='<div class="form" style="align-items:center"><label class="sub" style="font-weight:700">Makeup at each end '+lenIn('data-pl="mk"',mk)+'</label><span class="sub">Added to both ends of every pull.</span></div>';
+ if(!rows.length)return h+'<div class="sub" style="margin-top:10px">No runs yet. On the Takeoff page add a Conduit run (90°) or Linear item, give it an assembly with wire, and draw the runs on the plan.</div></div>';
+ h+='<div class="sub" style="margin:10px 0 6px"><b>'+done+' of '+rows.length+'</b> pulled</div><div class="tbw"><table class="tb pullT" style="min-width:980px"><tr><th>Pulled</th><th>#</th><th>Circuit</th><th>From</th><th>To</th><th>Conduit</th><th>Wires</th><th style="text-align:right">Run</th><th style="text-align:right">Pull length</th><th style="text-align:right">Total wire</th><th></th></tr>';
+ let last='';rows.forEach(r=>{if(r.it.id!==last){last=r.it.id;h+='<tr><td colspan="11" style="padding-top:10px"><span class="dot" style="background:'+r.it.color+';display:inline-block;vertical-align:middle;margin-right:6px"></span><b>'+esc(r.it.name)+'</b>'+(r.a?' <span class="sub">('+esc(r.a.once?'one-time: '+r.a.name:r.a.name)+')</span>':' <span class="sub" style="color:var(--warn)">no assembly picked, so no wires listed</span>')+'</td></tr>'}
+  const id=r.m.id,inp=(f,v,ph,w)=>'<input data-pl="'+f+'" data-id="'+id+'" value="'+esc(v)+'" placeholder="'+ph+'" style="width:'+w+'px;min-height:40px">';
+  h+='<tr'+(r.m.pulled?' style="opacity:.6"':'')+'><td><input type="checkbox" data-pl="pulled" data-id="'+id+'"'+(r.m.pulled?' checked':'')+' aria-label="Pulled" style="width:26px;height:26px"></td><td>'+r.n+'<div class="sub">p'+r.m.page+'</div></td><td>'+inp('ckt',r.ckt,'Circuit',90)+'</td><td>'+inp('from',r.from,'From',120)+'</td><td>'+inp('to',r.to,'To',120)+'</td><td>'+esc(r.pipe||'')+'</td><td>'+(pullCondTxt(r.cond).map(esc).join('<br>')||'<span class="sub">none</span>')+'</td><td style="text-align:right">'+fiTxt(r.len)+'</td><td style="text-align:right"><b>'+fiTxt(r.pl)+'</b></td><td style="text-align:right">'+(r.wires?fiTxt(r.tot):'')+'</td><td><button data-pl="show" data-id="'+id+'">Show</button></td></tr>'});
+ h+='</table></div>';
+ const T=pullTotals(rows);if(T.length)h+='<h3 style="margin:14px 0 6px">Wire to pull, by size and color</h3><div class="tbw"><table class="tb" style="min-width:360px"><tr><th>Wire</th><th>Color</th><th style="text-align:right">Feet</th></tr>'+T.map(t=>'<tr><td>'+esc(t.lbl)+'</td><td>'+(t.cl?'<span class="sw" style="background:'+colHex(t.cl)+'"></span>'+esc(t.cl):'')+'</td><td style="text-align:right">'+fmt(t.ft,0)+'</td></tr>').join('')+'</table></div><p class="sub">Pull lengths include makeup. For ordering, use the Material list.</p>';
+ h+='<div class="bar" style="padding:10px 0 0;border:0;background:none;flex-wrap:wrap;gap:8px"><button data-pl="print" class="on">Print</button><button data-pl="dlhtml">Download to print</button><button data-pl="csv">Download spreadsheet</button></div><div id="plMsg" class="sub"></div>';
+ return h+'</div>'}
+function pullTsv(){const L=[['#','Page','Item','Circuit','From','To','Conduit','Wires','Run (ft)','Pull length (ft)','Total wire (ft)','Pulled']];const f=n=>String(+(+n).toFixed(2));
+ pullRows().forEach(r=>L.push([r.n,r.m.page,r.it.name,r.ckt,r.from,r.to,r.pipe,pullCondTxt(r.cond).join('; '),f(r.len),f(r.pl),f(r.tot),r.m.pulled?'Yes':''].map(x=>String(x).replace(/[\t\n]/g,' '))));return L.map(l=>l.join('\t')).join('\n')}
+function pullPrintDoc(){const rows=pullRows(),T=pullTotals(rows),e=esc,pn=(typeof prjName==='function'?prjName():'')||($('#prjB')?$('#prjB').textContent.replace(/[▾▼]/g,'').trim():'');
+ return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Wire pull schedule</title><style>body{font:13px -apple-system,system-ui,Segoe UI,sans-serif;color:#000;margin:24px}h1{font-size:20px;margin:0}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #888;padding:5px 6px;text-align:left;vertical-align:top}th{background:#eee}td.r,th.r{text-align:right}.g td{background:#f6f6f6;font-weight:700}.box{display:inline-block;width:14px;height:14px;border:1.5px solid #000}@page{size:landscape;margin:12mm}</style></head><body>'+
+ '<h1>Wire pull schedule</h1><div>'+e(pn)+' &nbsp; Printed '+new Date().toLocaleDateString()+' &nbsp; Makeup each end: '+fiTxt(pullMk())+'</div>'+
+ '<table><tr><th>Pulled</th><th>#</th><th>Circuit</th><th>From</th><th>To</th><th>Conduit</th><th>Wires</th><th class="r">Run</th><th class="r">Pull length</th><th class="r">Total wire</th></tr>'+
+ (()=>{let last='',h='';rows.forEach(r=>{if(r.it.id!==last){last=r.it.id;h+='<tr class="g"><td colspan="10">'+e(r.it.name)+'</td></tr>'}h+='<tr><td>'+(r.m.pulled?'&#10003;':'<span class="box"></span>')+'</td><td>'+r.n+'</td><td>'+e(r.ckt)+'</td><td>'+e(r.from)+'</td><td>'+e(r.to)+'</td><td>'+e(r.pipe)+'</td><td>'+pullCondTxt(r.cond).map(e).join('<br>')+'</td><td class="r">'+fiTxt(r.len)+'</td><td class="r"><b>'+fiTxt(r.pl)+'</b></td><td class="r">'+(r.wires?fiTxt(r.tot):'')+'</td></tr>'});return h})()+'</table>'+
+ (T.length?'<h2 style="font-size:15px;margin-top:18px">Wire to pull, by size and color</h2><table style="width:auto"><tr><th>Wire</th><th>Color</th><th class="r">Feet</th></tr>'+T.map(t=>'<tr><td>'+e(t.lbl)+'</td><td>'+e(t.cl)+'</td><td class="r">'+fmt(t.ft,0)+'</td></tr>').join('')+'</table>':'')+'</body></html>'}
+asmEl.addEventListener('input',e=>{const t=e.target,f=t.dataset.pl;if(!f)return;
+ if(f==='mk'){const v=parseLen(t.value);if(!isNaN(v)){S.pull=S.pull||{};S.pull.mk=Math.max(0,v);save()}return}
+ const m=S.meas.find(x=>x.id===t.dataset.id);if(!m)return;if(f==='ckt'||f==='from'||f==='to'){m[f]=t.value;save()}});
+asmEl.addEventListener('change',e=>{const t=e.target,f=t.dataset.pl;if(!f)return;if(f==='mk'){renderAsm();return}const m=S.meas.find(x=>x.id===t.dataset.id);if(f==='pulled'&&m){m.pulled=t.checked;save();renderAsm()}});
+asmEl.addEventListener('click',async e=>{const b=e.target.closest('button[data-pl]');if(!b)return;const f=b.dataset.pl,msgEl=()=>document.getElementById('plMsg');
+ if(f==='show'){const m=S.meas.find(x=>x.id===b.dataset.id);if(!m)return;showView('take');if(m.page!==S.page&&typeof go==='function')await go(m.page);const p=(m.pts||[])[0];if(p)centerOn(p.x,p.y);const it=S.items.find(i=>i.id===m.item);if(it)msg('Run '+fiTxt(m.qty)+' of <b>'+esc(it.name)+'</b>'+(m.ckt?', circuit '+esc(m.ckt):'')+'.');return}
+ if(f==='csv'){const ok=await dlSave('Wire pull schedule.csv','﻿'+toCsv(pullTsv()));if(!ok&&msgEl())msgEl().textContent='Download is not available here.';return}
+ if(f==='dlhtml'){const ok=await dlSave('Wire pull schedule.html',pullPrintDoc());if(msgEl())msgEl().textContent=ok?'Saved. Open the file and print it from there.':'Download is not available here.';return}
+ if(f==='print'){let ok=false;try{const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);fr.contentDocument.open();fr.contentDocument.write(pullPrintDoc());fr.contentDocument.close();
+   await new Promise(r=>setTimeout(r,250));fr.contentWindow.focus();fr.contentWindow.print();ok=true;setTimeout(()=>fr.remove(),60000)}catch(err){}
+  if(msgEl())msgEl().textContent=ok?'If no print window opened, use Download to print.':'Printing is not available here. Use Download to print.'}});
 asmEl.addEventListener('input',e=>{const t=e.target,k=t.dataset.t;if(!k)return;const a=A.list.find(x=>x.id===A.sel);if(!a)return;const v=Math.max(0,parseFloat(t.value)||0);a.tm=k==='ft'?v/100:v/60;aSave();aprev()});
 asmEl.addEventListener('input',e=>{const t=e.target,k=t.dataset.e;if(!k)return;const v=Math.max(0,parseFloat(t.value)||0);
  if(k==='set'){ES[t.dataset.f]=v;esSave();estPaint();return}
@@ -3010,7 +3056,8 @@ const NEWS=[
  {b:'2026-12-12v',t:'Send everything',x:'Tap the cloud button, then Send everything from this device, to copy all your projects, prices and assemblies to your account.',sel:'#acctB'},
  {b:'2026-12-12w',t:'Open drawing goes to Plan sets',x:'Open drawing now takes you to Plan sets, where you add plans and open them.',sel:'#open'},
  {b:'2026-12-12x',t:'Logo goes home',x:'Tap the Pullsheet logo any time to get back to the Project overview.',sel:'#brandB'},
- {b:'2026-12-12y',t:'App tour',x:'Replay this tour or see what\'s new any time from the buttons at the bottom of the menu.'}
+ {b:'2026-12-12y',t:'App tour',x:'Replay this tour or see what\'s new any time from the buttons at the bottom of the menu.'},
+ {b:'2026-12-12z',t:'Wire pull schedule',x:'Assemblies has a new Pull schedule tab. Every conduit run gets a line with its circuit, from and to, wires and pull length with makeup. Check off pulls as you go, and print it for the crew.',v:'asm',sel:'#vAsm'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
