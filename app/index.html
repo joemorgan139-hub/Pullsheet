@@ -331,6 +331,8 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
  .tbw{-webkit-overflow-scrolling:touch}
  #tourCard{font-size:16px}
 }
+#sigDlg{width:min(720px,96vw)}#sigC{width:100%;height:220px;background:#fff;border:2px dashed var(--line);border-radius:12px;touch-action:none;display:block;cursor:crosshair}
+.tmSig{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.tmSig img{max-height:90px;max-width:100%;background:#fff;border-radius:6px}
 </style>
 </head>
 <body>
@@ -693,7 +695,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12zh-photopins');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12zi-tmsign');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3090,7 +3092,7 @@ function pmEdit(k,id,pre){const T=PMT[k];let r=id?PM[k].find(x=>x.id===id):null;
  pmCur={k,r,nw,items:(r.items||[]).map(x=>({t:x.t,d:!!x.d}))};const d=$('#pmDlg');
  d.innerHTML='<h2 style="margin:0 0 8px">'+(nw?'New ':'')+T.one+(!nw&&!T.nonum?' '+T.pre+'-'+String(r.no||0).padStart(3,'0'):'')+'</h2><div class="form" style="max-height:62vh;overflow:auto">'+
   (T.st?'<label class="sub full">Status<select data-f="status">'+T.st.map(s=>'<option'+(s[0]===r.status?' selected':'')+'>'+s[0]+'</option>').join('')+'</select></label>':'')+T.f.map(f=>pmField(f,r[f.k])).join('')+'</div>'+
-  '<div class="bar" style="padding:10px 0 0;border:0;background:none">'+(nw?'':'<button id="pmDel" class="danger">Delete</button>')+'<span class="sp"></span><button id="pmCancel">Cancel</button><button id="pmSaveB" class="on">Save</button></div>';
+  (k==='tm'&&window.tmExtraHtml?tmExtraHtml(r):'')+'<div class="bar" style="padding:10px 0 0;border:0;background:none">'+(nw?'':'<button id="pmDel" class="danger">Delete</button>')+'<span class="sp"></span><button id="pmCancel">Cancel</button><button id="pmSaveB" class="on">Save</button></div>';
  d.showModal();
  const ck=$('#pmCk');if(ck){const draw=()=>{ck.innerHTML=pmCkHtml(pmCur.items)};draw();
   ck.onclick=e=>{const x=e.target.closest('[data-cx]');if(x){pmCur.items.splice(+x.dataset.cx,1);draw();return}if(e.target.id==='ckAdd'){const i=$('#ckNew');if(i.value.trim()){pmCur.items.push({t:i.value.trim(),d:false});draw();$('#ckNew').focus()}}};
@@ -3342,7 +3344,8 @@ const NEWS=[
  {b:'2026-12-12ze',t:'Field calculators',x:'Project, Field calculators: voltage drop, EMT conduit fill and box fill, using the NEC tables. Each one tells you which table it used.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zf',t:'Budget vs actual hours',x:'Project, Budget vs actual: set the budget hours (or copy them from the Estimate) and see hours used from Timesheets and Daily logs, hours left, and where you will end up based on percent complete.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zg',t:'Works on iPhone',x:'On a phone the top bar is one row you can swipe sideways, and the menu slides up from the bottom so the drawing gets the whole screen. Tap Menu to open it, tap the drawing to tuck it away.'},
- {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'}
+ {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
+ {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
@@ -3489,6 +3492,49 @@ document.addEventListener('change',async e=>{if(e.target.id!=='phPinIn')return;c
 /* keep the side list current */
 const oP=window.panel;if(typeof oP==='function'){window.panel=function(){const r=oP.apply(this,arguments);phList();return r};try{panel=window.panel}catch(e){}}
 phList();
+})();
+</script>
+<script>/* ===== T&M tickets: customer signs on the screen, then print / PDF / email ===== */
+(function(){
+const e=x=>esc(x||'');
+const tmNo=r=>r.no?'TM-'+String(r.no).padStart(3,'0'):'T&M ticket';
+function cur(){const d=document.getElementById('pmDlg'),r=Object.assign({},pmCur&&pmCur.r||{});if(d)d.querySelectorAll('[data-f]').forEach(el=>{r[el.dataset.f]=el.value.trim()});return r}
+window.tmExtraHtml=function(r){return '<div class="tmSig" id="tmSig">'+(r.sig?'<div class="sub" style="font-weight:700">Customer signature</div><img src="'+r.sig+'" alt="Signature"><div class="sub">'+e(r.sign)+(r.signAt?' · '+e(new Date(r.signAt).toLocaleString()):'')+'</div>':'<div class="sub">Not signed yet. Hand the iPad to the customer and tap Customer signs.</div>')+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" data-tm="sign" class="'+(r.sig?'':'on')+'">'+(r.sig?'Sign again':'Customer signs')+'</button><button type="button" data-tm="print">Print or PDF</button><button type="button" data-tm="dl">Download</button><button type="button" data-tm="email">Email</button></div><div id="tmMsg" class="sub" style="margin-top:4px"></div></div>'};
+function tmDoc(r){const P=PM.proj||{},acc=(getComputedStyle(document.documentElement).getPropertyValue('--acc')||'#f2b705').trim(),pre=x=>e(x).replace(/\n/g,'<br>');
+ return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+tmNo(r)+'</title><style>@page{size:letter;margin:12mm}body{font:13px/1.45 -apple-system,system-ui,Segoe UI,Helvetica,Arial,sans-serif;color:#111;max-width:760px;margin:0 auto;padding:20px}.hd{display:flex;justify-content:space-between;gap:20px;border-bottom:4px solid '+acc+';padding-bottom:10px}.hd img{max-height:60px;max-width:200px}h1{font-size:22px;letter-spacing:.08em;margin:14px 0 6px}.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 18px;margin:8px 0 14px}.g span{display:block;font-size:10.5px;text-transform:uppercase;color:#666;letter-spacing:.05em}h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid #ccc;margin:14px 0 6px;padding-bottom:3px}.sig{margin-top:24px;display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:end}.sig img{max-height:90px;max-width:100%}.ln{border-top:1px solid #333;padding-top:3px;font-size:11.5px;color:#444}</style></head><body>'+
+ '<div class="hd"><div>'+(CO.logo?'<img src="'+CO.logo+'">':'<b style="font-size:18px">'+e(CO.name)+'</b>')+'</div><div style="text-align:right;font-size:12px"><b>'+e(CO.name)+'</b><br>'+pre(CO.addr)+(CO.phone?'<br>'+e(CO.phone):'')+(CO.lic?'<br>License '+e(CO.lic):'')+'</div></div>'+
+ '<h1>TIME AND MATERIAL TICKET</h1><div class="g"><div><span>Ticket</span>'+tmNo(r)+'</div><div><span>Date</span>'+e(r.date)+'</div><div><span>Status</span>'+e(r.status)+'</div><div><span>Job</span>'+e(P.name)+(P.no?' ('+e(P.no)+')':'')+'</div><div><span>Area</span>'+e(r.loc)+'</div><div><span>Foreman</span>'+e(r.who)+'</div>'+(P.gc?'<div><span>Customer / GC</span>'+e(P.gc)+'</div>':'')+(r.ref?'<div><span>Related to</span>'+e(r.ref)+'</div>':'')+'</div>'+
+ '<h2>Work performed</h2><div>'+pre(r.title)+'</div><h2>Labor</h2><div>'+(r.men?e(r.men)+' worker'+(+r.men===1?'':'s')+', ':'')+e(r.hrs||'0')+' total hours</div>'+
+ (r.mat?'<h2>Materials used</h2><div>'+pre(r.mat)+'</div>':'')+(r.eq?'<h2>Equipment used</h2><div>'+pre(r.eq)+'</div>':'')+
+ '<div class="sig"><div>'+(r.sig?'<img src="'+r.sig+'"><div class="ln">Customer signature</div>':'<div style="height:60px"></div><div class="ln">Customer signature</div>')+'</div><div><div style="min-height:20px">'+e(r.sign)+'</div><div class="ln">Printed name'+(r.signAt?' · Signed '+e(new Date(r.signAt).toLocaleString()):' · Date')+'</div></div></div>'+
+ '<p style="font-size:11px;color:#555;margin-top:18px">Signing confirms the labor, materials and equipment listed above were used for this work. Pricing, if any, is billed separately.</p></body></html>'}
+window.tmDoc=tmDoc;
+function tmText(r){const P=PM.proj||{};return tmNo(r)+' – '+(P.name||'')+'\nDate: '+(r.date||'')+(r.loc?'\nArea: '+r.loc:'')+'\n\nWork performed:\n'+(r.title||'')+'\n\nLabor: '+(r.men?r.men+' workers, ':'')+(r.hrs||0)+' hours'+(r.mat?'\n\nMaterials:\n'+r.mat:'')+(r.eq?'\n\nEquipment:\n'+r.eq:'')+(r.sig?'\n\nSigned by '+(r.sign||'')+(r.signAt?' on '+new Date(r.signAt).toLocaleString():''):'\n\nNot signed yet.')+'\n\n'+(CO.name||'')}
+function pad(r,done){let d=document.getElementById('sigDlg');if(!d){d=document.createElement('dialog');d.id='sigDlg';document.body.appendChild(d)}
+ d.innerHTML='<h2 style="margin:0 0 4px">Customer signature</h2><div class="sub" style="margin:0 0 8px;max-height:24vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"><b>'+tmNo(r)+'</b> · '+e(r.date)+'<br>'+e(r.title).replace(/\n/g,'<br>')+'<br><b>Labor:</b> '+(r.men?e(r.men)+' workers, ':'')+e(r.hrs||'0')+' hours'+(r.mat?'<br><b>Materials:</b> '+e(r.mat).replace(/\n/g,', '):'')+(r.eq?'<br><b>Equipment:</b> '+e(r.eq).replace(/\n/g,', '):'')+'</div>'+
+  '<canvas id="sigC"></canvas><label class="sub" style="font-weight:700;display:block;margin-top:8px">Printed name<input id="sigN" value="'+e(r.sign)+'" style="display:block;width:100%;min-height:46px;font-size:17px;margin-top:3px" autocomplete="name"></label><p class="sub" style="margin:6px 0 0">Sign with your finger in the box. By signing, you confirm the work, labor and materials above.</p>'+
+  '<div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px"><button id="sigX">Cancel</button><button id="sigClr">Clear</button><span class="sp"></span><button id="sigOk" class="on">Done</button></div><div id="sigM" class="sub" style="color:var(--warn)"></div>';
+ d.showModal();const c=d.querySelector('#sigC'),R=c.getBoundingClientRect(),k=2;c.width=Math.round(R.width*k);c.height=Math.round(R.height*k);const g=c.getContext('2d');g.lineWidth=2.4*k;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#0a1a40';let drew=false,last=null;
+ const pt=ev=>{const b=c.getBoundingClientRect();return{x:(ev.clientX-b.left)*k,y:(ev.clientY-b.top)*k}};
+ c.onpointerdown=ev=>{c.setPointerCapture(ev.pointerId);last=pt(ev);g.beginPath();g.arc(last.x,last.y,1.2*k,0,7);g.fillStyle='#0a1a40';g.fill();drew=true;ev.preventDefault()};
+ c.onpointermove=ev=>{if(!last)return;const p=pt(ev);g.beginPath();g.moveTo(last.x,last.y);g.lineTo(p.x,p.y);g.stroke();last=p;ev.preventDefault()};
+ c.onpointerup=c.onpointercancel=()=>{last=null};
+ d.querySelector('#sigClr').onclick=()=>{g.clearRect(0,0,c.width,c.height);drew=false};d.querySelector('#sigX').onclick=()=>d.close();
+ d.querySelector('#sigOk').onclick=()=>{const nm=d.querySelector('#sigN').value.trim();if(!drew){d.querySelector('#sigM').textContent='Please sign in the box.';return}if(!nm){d.querySelector('#sigM').textContent='Please print your name.';return}
+  /* trim to the ink and keep it small */
+  const im=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;for(let y=0;y<c.height;y+=2)for(let x=0;x<c.width;x+=2){if(im[(y*c.width+x)*4+3]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  const pd=12,w=Math.max(1,x1-x0+2*pd),h=Math.max(1,y1-y0+2*pd),sc=Math.min(1,500/w),o=document.createElement('canvas');o.width=Math.round(w*sc);o.height=Math.round(h*sc);o.getContext('2d').drawImage(c,x0-pd,y0-pd,w,h,0,0,o.width,o.height);
+  d.close();done(o.toDataURL('image/png'),nm)}}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-tm]');if(!b)return;const a=b.dataset.tm,m=document.getElementById('tmMsg'),say=t=>{if(m)m.textContent=t};const r=cur();
+ if(a==='sign'){if(!r.title){say('Fill in the work description first.');return}
+  const pd=document.getElementById('pmDlg');pad(r,(sig,nm)=>{const real=pmCur.r;real.sig=sig;real.sign=nm;real.signAt=Date.now();
+   const sn=pd.querySelector('[data-f=sign]');if(sn)sn.value=nm;const st=pd.querySelector('[data-f=status]');if(st)st.value='Signed';
+   const id=real.id;document.getElementById('pmSaveB').click();pmEdit('tm',id);const mm=document.getElementById('tmMsg');if(mm)mm.textContent='Signed and saved. Now print it, save it as a PDF, or email it.'});return}
+ if(a==='print'){const ok=await printDoc(tmDoc(r));if(!ok)say('Printing is not available here. Use Download.');return}
+ if(a==='dl'){const ok=await dlSave(safeName(tmNo(r)+' '+((PM.proj||{}).name||''))+'.html',tmDoc(r));say(ok?'Saved. Open it and print, or Save as PDF, then attach it to your email.':'Download is not available here.');return}
+ if(a==='email'){const P=PM.proj||{},sub=tmNo(r)+(P.name?' – '+P.name:'')+(r.date?' – '+r.date:''),l=document.createElement('a');l.href='mailto:?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(tmText(r)+'\n\n(Signed PDF attached.)');l.target='_blank';document.body.appendChild(l);l.click();l.remove();
+  say('Your email app should open. Attach the PDF: tap Print or PDF (or Download) first and save it.')}},true);
 })();
 </script>
 </body>
