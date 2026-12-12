@@ -652,7 +652,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12v-syncfix');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12w-openplans');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -695,7 +695,7 @@ function save(){if(S.key)store.set(S.key,JSON.stringify({items:S.items,meas:S.me
 function load(){const r=store.get(S.key);if(r){try{const d=JSON.parse(r);S.items=d.items||[];S.meas=d.meas||[];S.zones=d.zones||[];S.notes=d.notes||[];S.marks=d.marks||[];S.scales=d.scales||{}}catch(e){}}S.item=S.items[0]?S.items[0].id:null}
 
 /* ---------- file handling ---------- */
-$('#open').onclick=()=>{dbg('Open drawing tapped');$('#file').click()};
+$('#open').onclick=()=>{dbg('Open drawing tapped: going to Plan sets');PT='plans';showView('pm')};
 /* (file opening lives in openDrawing, further down) */
 
 /* ---------- rendering ---------- */
@@ -2929,7 +2929,7 @@ const fsRow=(r,acts)=>'<div class="pmr" style="cursor:default" data-fid="'+r.id+
 const fsNone='<div class="sub">File storage is not available in this browser, so files cannot be kept here.</div>';
 function pmPlans(){return '<div class="card"><div class="pmhead"><h2>Plan sets</h2><span class="sp"></span><label class="btnlike on">+ Add plans<input id="fsPlanIn" type="file" accept="application/pdf,image/*" multiple class="hide"></label></div><div class="sub" style="margin-bottom:6px">Drawings you open are kept here for this project, so you can reopen them in one tap. Takeoffs and markups are saved with each one.</div><div id="fsBox"></div><div id="fsCloud" style="margin-top:12px"></div></div>'}
 async function pmPlansFill(){const box=$('#fsBox');if(!box)return;const l=await fsAll(r=>r.kind==='plan'&&r.pid===PRJ.cur);if(!$('#fsBox'))return;cloudFill(l||[]);
- if(l===null){box.innerHTML=fsNone;return}l.sort((a,b)=>b.t-a.t);box.innerHTML=l.length?l.map(r=>fsRow(r,[['open','Open','on'],['del','Remove','danger']])).join(''):'<div class="sub" style="padding:10px 0">No plans yet. Add a PDF or image here, or use Open drawing.</div>'}
+ if(l===null){box.innerHTML=fsNone;return}l.sort((a,b)=>b.t-a.t);box.innerHTML=l.length?l.map(r=>fsRow(r,[['open','Open','on'],['del','Remove','danger']])).join(''):'<div class="sub" style="padding:10px 0">No plans yet. Tap + Add plans to add a PDF or image.</div>'}
 function pmForms(){return '<div class="card"><div class="pmhead"><h2>Company form templates</h2><span class="sp"></span><label class="btnlike on">+ Upload forms<input id="fsTplIn" type="file" accept="application/pdf,image/*" multiple class="hide"></label></div><div class="sub" style="margin-bottom:6px">Upload your T&amp;M ticket and other forms once. Every project in this browser can use them. Tap Fill out to make a copy for this project and type on it with the Text tool.</div><div id="fsTpl"></div></div><div class="card"><div class="pmhead"><h2>Filled forms</h2></div><div id="fsFilled"></div></div>'}
 async function pmFormsFill(){const a=await fsAll(r=>r.kind==='tpl'),b=await fsAll(r=>r.kind==='filled'&&r.pid===PRJ.cur);if(!$('#fsTpl'))return;
  if(a===null){$('#fsTpl').innerHTML=fsNone;$('#fsFilled').innerHTML='';return}
