@@ -543,6 +543,9 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
     <h3>Rooms</h3>
     <div class="form"><input id="zName" class="full" placeholder="Room name (e.g. Coach’s office)"><button id="zDraw">Draw room</button></div>
     <div id="zList"></div>
+    <h3>Photos</h3>
+    <div class="form"><label class="btnlike full" style="text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center">Add a photo to this page<input id="phPinIn" type="file" accept="image/*" style="position:fixed;left:-9999px"></label></div>
+    <div id="phList"></div>
     <h3>Notes</h3>
     <div class="form"><button id="nAdd" class="full">Add note</button><label class="fl full"><input type="checkbox" id="nTxt" checked> Show note text on plan</label></div>
     <div id="nList"></div>
@@ -690,7 +693,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12zg-phone');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12zh-photopins');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -810,7 +813,7 @@ function draw(){
   const col=id=>(S.items.find(i=>i.id===id)||{color:'#888'}).color;
   drawZones(c);
   S.meas.filter(m=>m.page===S.page).forEach(m=>shape(c,m.type,m.pts,col(m.item),m.segs,false,lw));
-  drawMarks(c);drawNotes(c);
+  drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);
   if(S.tool==='zone')zonePrev(c);else if(S.pts.length){const it=S.items.find(i=>i.id===S.item);if(it){let p=S.pts.slice();if(S.hover)p.push(S.hover);shape(c,it.type,p,it.color,null,true,lw)}}
   if(S.hover&&!S.pts.length&&(S.tool==='route'||S.tool==='linear')){c.strokeStyle='#2a9d4a';c.lineWidth=2/S.zoom;c.beginPath();c.arc(S.hover.x,S.hover.y,8/S.zoom,0,7);c.stroke()}
   if(S.cal.length){c.strokeStyle='#e08a00';c.fillStyle='#e08a00';const p=S.cal.concat(S.hover&&S.cal.length<2?[S.hover]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.stroke();p.forEach(q=>{c.beginPath();c.arc(q.x,q.y,4/S.zoom,0,7);c.fill()})}
@@ -963,6 +966,7 @@ ov.addEventListener('pointermove',e=>{if(S.tool==='pan'||e.pointerType==='touch'
 ov.addEventListener('click',e=>{
   if(Date.now()-lastG<350)return;
   if(S.moveNote){const n=S.notes.find(x=>x.id===S.moveNote);S.moveNote=null;if(n){const q=ptr(e),pin=notePin(n,S.page);if(pin){pin.u=q.x/S.base.w;pin.v=q.y/S.base.h}save();draw();msg('Pin moved.');openNote(n.id,false)}return}
+  if(window.phClick&&phClick(e))return;
   if(S.tool==='pan'||S.tool==='note'){const h=notePinAt(ptr(e));if(h){openNote(h.id,false);return}}
   if(S.tool==='mu'){muClick(ptr(e));return}
   if(S.tool==='pan')return;const p0=ptr(e);
@@ -3147,11 +3151,11 @@ async function fsAct(a,id,btn){
 /* photos */
 function pmPhotos(){const sz=(JSON.stringify(PM).length/1048576).toFixed(1);
  let h='<div class="card"><div class="pmhead"><h2>Photos</h2><span class="sp"></span><label class="btnlike on">+ Add photos<input id="pmPhIn" type="file" accept="image/*" multiple class="hide"></label></div><div class="sub">Photos are shrunk to save space. Project storage used: about '+sz+' MB of roughly 5 MB.</div>';
- h+=PM.photos.length?'<div class="phgrid">'+PM.photos.slice().reverse().map(p=>'<button class="ph" data-ph="'+p.id+'"><img src="'+p.src+'" alt=""><span>'+esc(p.cap||p.loc||p.date||'')+'</span></button>').join('')+'</div>':'<div class="sub" style="padding:14px 4px">No photos yet.</div>';return h+'</div>'}
+ h+=PM.photos.length?'<div class="phgrid">'+PM.photos.slice().reverse().map(p=>'<button class="ph" data-ph="'+p.id+'"><img src="'+p.src+'" alt=""><span>'+(p.pin?'📍 ':'')+esc(p.cap||p.loc||p.date||'')+'</span></button>').join('')+'</div>':'<div class="sub" style="padding:14px 4px">No photos yet.</div>';return h+'</div>'}
 function pmShrink(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=1000,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.7))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
 async function pmAddPhotos(files){for(const f of files){const src=await pmShrink(f);if(!src)continue;PM.seq.photos=(PM.seq.photos||0)+1;PM.photos.push({id:uid(),no:PM.seq.photos,src,cap:'',loc:'',date:today()});if(!pmSave()){PM.photos.pop();break}}pmRender()}
 function pmPhotoView(id){const p=PM.photos.find(x=>x.id===id);if(!p)return;const d=$('#pmDlg');
- d.innerHTML='<img src="'+p.src+'" alt="" style="width:100%;max-height:50vh;object-fit:contain;border-radius:10px;background:#000"><div class="form" style="margin-top:8px">'+pmField(F('cap','Caption','text',0,1),p.cap)+pmField(F('loc','Location / room','loc'),p.loc)+pmField(F('date','Date','date'),p.date)+'</div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="pmDel" class="danger">Delete</button><span class="sp"></span><button id="pmCancel">Close</button><button id="pmSaveB" class="on">Save</button></div>';
+ d.innerHTML='<img src="'+p.src+'" alt="" style="width:100%;max-height:50vh;object-fit:contain;border-radius:10px;background:#000">'+(window.phPinBar?phPinBar(p):'')+'<div class="form" style="margin-top:8px">'+pmField(F('cap','Caption','text',0,1),p.cap)+pmField(F('loc','Location / room','loc'),p.loc)+pmField(F('date','Date','date'),p.date)+'</div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="pmDel" class="danger">Delete</button><span class="sp"></span><button id="pmCancel">Close</button><button id="pmSaveB" class="on">Save</button></div>';
  d.showModal();$('#pmCancel').onclick=()=>d.close();
  $('#pmDel').onclick=()=>{if($('#pmDel').dataset.s){PM.photos=PM.photos.filter(x=>x.id!==id);pmSave();d.close();pmRender()}else{$('#pmDel').dataset.s=1;$('#pmDel').textContent='Tap again to delete'}};
  $('#pmSaveB').onclick=()=>{d.querySelectorAll('[data-f]').forEach(el=>{p[el.dataset.f]=el.value.trim()});pmSave();d.close();pmRender()}}
@@ -3337,7 +3341,8 @@ const NEWS=[
  {b:'2026-12-12zd',t:'Compare revisions',x:'Open the old drawing, then tap Compare with another revision in the menu and pick the new one. Red is what was taken out, blue is what was added. It lines the sheets up for you, and the arrows fine-tune it.',v:'take',sel:'#cmpB'},
  {b:'2026-12-12ze',t:'Field calculators',x:'Project, Field calculators: voltage drop, EMT conduit fill and box fill, using the NEC tables. Each one tells you which table it used.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zf',t:'Budget vs actual hours',x:'Project, Budget vs actual: set the budget hours (or copy them from the Estimate) and see hours used from Timesheets and Daily logs, hours left, and where you will end up based on percent complete.',v:'pm',sel:'#vPm'},
- {b:'2026-12-12zg',t:'Works on iPhone',x:'On a phone the top bar is one row you can swipe sideways, and the menu slides up from the bottom so the drawing gets the whole screen. Tap Menu to open it, tap the drawing to tuck it away.'}
+ {b:'2026-12-12zg',t:'Works on iPhone',x:'On a phone the top bar is one row you can swipe sideways, and the menu slides up from the bottom so the drawing gets the whole screen. Tap Menu to open it, tap the drawing to tuck it away.'},
+ {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
@@ -3455,6 +3460,35 @@ window.psCompare={open,C};
  if(matchMedia('(max-width:600px)').matches&&typeof menu==='function')menu(false);
  /* tap the drawing area to tuck the menu away on a phone */
  document.getElementById('view').addEventListener('pointerdown',()=>{if(matchMedia('(max-width:600px)').matches&&!document.getElementById('side').classList.contains('hide')&&typeof menu==='function')menu(false)},true);
+})();
+</script>
+<script>/* ===== photos pinned to drawings: PM.photos[i].pin = {k: drawing key, page, u, v} ===== */
+(function(){
+let placing=null;
+const onPage=()=>(PM.photos||[]).filter(p=>p.pin&&p.pin.k===S.key&&p.pin.page===S.page);
+window.drawPhotoPins=function(c){if(!S.key)return;const z=S.zoom;onPage().forEach(p=>{const x=p.pin.u*S.base.w,y=p.pin.v*S.base.h,r=12/z;
+ c.save();c.fillStyle='#0b6e99';c.strokeStyle='#fff';c.lineWidth=2/z;c.beginPath();if(c.roundRect)c.roundRect(x-r,y-r,2*r,2*r,4/z);else c.rect(x-r,y-r,2*r,2*r);c.fill();c.stroke();
+ c.fillStyle='#fff';c.beginPath();c.rect(x-7/z,y-4/z,14/z,10/z);c.fill();c.fillStyle='#0b6e99';c.beginPath();c.arc(x,y+1/z,3/z,0,7);c.fill();c.fillStyle='#fff';c.fillRect(x-3/z,y-6.5/z,6/z,3/z);c.restore()});
+ if(placing){}};
+window.phClick=function(e){const q=ptr(e);
+ if(placing){const p=(PM.photos||[]).find(x=>x.id===placing);placing=null;if(p){p.pin={k:S.key,page:S.page,u:q.x/S.base.w,v:q.y/S.base.h};pmSave();draw();phList();msg('Photo pinned. Tap the camera mark any time to see it.')}return true}
+ if(S.tool!=='pan'&&S.tool!=='note')return false;let best=null,bd=1e9;onPage().forEach(p=>{const d=Math.hypot(p.pin.u*S.base.w-q.x,p.pin.v*S.base.h-q.y)*S.zoom;if(d<24&&d<bd){bd=d;best=p}});
+ if(best){pmPhotoView(best.id);return true}return false};
+function phList(){const el=document.getElementById('phList');if(!el)return;const l=S.key?onPage():[];
+ el.innerHTML=l.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+l.map(p=>'<button data-phgo="'+p.id+'" style="padding:0;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)" title="'+esc(p.cap||'')+'"><img src="'+p.src+'" alt="" style="width:100%;height:100%;object-fit:cover"></button>').join('')+'</div>':'<div class="sub" style="margin-top:4px">'+(S.key?'No photos on this page yet.':'Open a drawing first.')+'</div>'}
+window.phPinBar=function(p){const here=p.pin&&p.pin.k===S.key;return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(p.pin?(here?'<button data-phact="show" data-id="'+p.id+'">Show on plan</button>':'<span class="sub" style="align-self:center">Pinned on another drawing.</span>')+'<button data-phact="move" data-id="'+p.id+'">Move pin</button><button data-phact="unpin" data-id="'+p.id+'">Take off plan</button>':(S.key?'<button data-phact="move" data-id="'+p.id+'" class="on">Pin on the open drawing</button>':''))+'</div>'};
+async function place(id){const d=document.getElementById('pmDlg');if(d&&d.open)d.close();showView('take');if(typeof setTool==='function')setTool('pan');placing=id;msg('Tap the plan where this photo was taken.')}
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-phact]');if(a){const p=(PM.photos||[]).find(x=>x.id===a.dataset.id);if(!p)return;const act=a.dataset.phact;
+  if(act==='move'){place(p.id);return}
+  if(act==='unpin'){delete p.pin;pmSave();const d=document.getElementById('pmDlg');if(d&&d.open)d.close();draw();phList();if(!$('#pm').classList.contains('hide'))pmRender();return}
+  if(act==='show'){const d=document.getElementById('pmDlg');if(d&&d.open)d.close();showView('take');if(p.pin.page!==S.page)await go(p.pin.page);centerOn(p.pin.u*S.base.w,p.pin.v*S.base.h);return}}
+ const g=e.target.closest('[data-phgo]');if(g){const p=PM.photos.find(x=>x.id===g.dataset.phgo);if(p){centerOn(p.pin.u*S.base.w,p.pin.v*S.base.h);pmPhotoView(p.id)}}});
+document.addEventListener('change',async e=>{if(e.target.id!=='phPinIn')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!S.key){msg('Open a drawing first.',true);return}
+ const src=await pmShrink(f);if(!src){msg('Could not read that photo.',true);return}PM.seq.photos=(PM.seq.photos||0)+1;const p={id:uid(),no:PM.seq.photos,src,cap:'',loc:'',date:today()};PM.photos.push(p);if(!pmSave()){PM.photos.pop();msg('Storage is full, so the photo was not saved. Delete old photos in Project, Photos.',true);return}
+ place(p.id)});
+/* keep the side list current */
+const oP=window.panel;if(typeof oP==='function'){window.panel=function(){const r=oP.apply(this,arguments);phList();return r};try{panel=window.panel}catch(e){}}
+phList();
 })();
 </script>
 </body>
