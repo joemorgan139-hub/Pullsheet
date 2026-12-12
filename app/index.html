@@ -552,7 +552,7 @@ const SB_URL='https://dnhnljtwvsjsmipkujxv.supabase.co', SB_KEY='sb_publishable_
 const LS=window.localStorage, SKIP=/^(takeoff:(log|rend|idb|noidb2)|pullsheet:sync)/, MINE=/^(takeoff:|pullsheet:)/;
 const g=k=>{try{return Storage.prototype.getItem.call(LS,k)}catch(e){return null}}, s=(k,v)=>{try{Storage.prototype.setItem.call(LS,k,v)}catch(e){}};
 const J=(k,d)=>{try{return JSON.parse(g(k))||d}catch(e){return d}};
-const SY={on:!!(SB_URL&&SB_KEY),ses:J('pullsheet:sync:ses',null),meta:J('pullsheet:sync:meta',{}),last:g('pullsheet:sync:last')||'',busy:false,err:'',inbox:{},since:'',at:+g('pullsheet:sync:at')||0,applying:false,pending:0};
+const SY={on:!!(SB_URL&&SB_KEY),ses:J('pullsheet:sync:ses',null),meta:J('pullsheet:sync:meta',{}),last:g('pullsheet:sync:last')||'',busy:false,err:'',inbox:{},since:'',init:g('pullsheet:sync:init')==='1',n:null,at:+g('pullsheet:sync:at')||0,applying:false,pending:0};
 let dev=g('pullsheet:sync:dev');if(!dev){dev=Math.random().toString(36).slice(2,10);s('pullsheet:sync:dev',dev)}
 const saveMeta=()=>s('pullsheet:sync:meta',JSON.stringify(SY.meta));
 /* note every change the app makes, so it can be sent up */
@@ -567,7 +567,7 @@ function keep(d){SY.ses={access_token:d.access_token,refresh_token:d.refresh_tok
 async function fresh(){if(!SY.ses)return false;if(Date.now()<SY.ses.exp)return true;
  try{keep(await api('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:SY.ses.refresh_token},auth:false}));return true}catch(e){if(e.status===400||e.status===401){out(true);SY.err='Please sign in again.'}else SY.err='Offline. Will try again.';return false}}
 function changed(){SY.pending=1;window.dispatchEvent(new Event('pullsheet-sync'))}
-async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;if(!navigator.onLine){SY.err='Offline. Will sync when back online.';ui();return}
+async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;first=!!first||!SY.init;if(!navigator.onLine){SY.err='Offline. Will sync when back online.';ui();return}
  SY.busy=true;SY.err='';ui();let got=0;
  try{if(!await fresh())return;
   /* 1. bring down what changed on other devices */
@@ -587,9 +587,10 @@ async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;if(!navigator.onLi
   for(let i=0;i<ks.length;i+=25){const part=ks.slice(i,i+25).map(k=>{const m=SY.meta[k],v=g(k);return{user_id:SY.ses.uid,k,v:m.x||v===null?null:v,deleted:!!(m.x||v===null),cmod:m.t,device:dev}});
    await api('/rest/v1/pullsheet_kv?on_conflict=user_id,k',{m:'POST',b:part,h:{Prefer:'resolution=merge-duplicates,return=minimal'}});
    part.forEach(p=>{if(SY.meta[p.k]&&SY.meta[p.k].t===p.cmod)delete SY.meta[p.k]});saveMeta()}
-  SY.at=Date.now();s('pullsheet:sync:at',String(SY.at));
+  SY.at=Date.now();s('pullsheet:sync:at',String(SY.at));if(first){SY.init=true;s('pullsheet:sync:init','1')}
+  try{const r=await api('/rest/v1/pullsheet_kv?select=k&deleted=eq.false');SY.n=r.length}catch(e){}
  }catch(e){SY.err=/fetch|network|load/i.test(e.message)?'Could not reach the server. Will try again.':e.message}
- finally{SY.busy=false;ui();if(got)changed()}}
+ finally{SY.busy=false;ui();if(got){if(first&&!SY.signing&&!SY.err){sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));location.reload()}else changed()}}}
 /* first sign-in on a device: keep both sides' entries in lists and price books */
 function mergeV(a,b){try{const A=JSON.parse(a),B=JSON.parse(b);
  if(A&&B&&typeof A==='object'&&typeof B==='object'&&!Array.isArray(A)&&!Array.isArray(B))return JSON.stringify(Object.assign({},A,B));
@@ -598,11 +599,11 @@ function mergeV(a,b){try{const A=JSON.parse(a),B=JSON.parse(b);
 /* changes from other devices wait here until the page reloads, so nothing the app holds in memory is overwritten */
 function applyInbox(){SY.applying=true;try{Object.values(SY.inbox).forEach(r=>{const m=SY.meta[r.k];if(m&&m.d&&m.t>(+r.cmod||0))return;if(r.deleted)oDel.call(LS,r.k);else oSet.call(LS,r.k,r.v);delete SY.meta[r.k]})}finally{SY.applying=false}
  SY.inbox={};if(SY.since){SY.last=SY.since;s('pullsheet:sync:last',SY.since)}saveMeta()}
-function out(keepData){SY.ses=null;try{oDel.call(LS,'pullsheet:sync:ses');oDel.call(LS,'pullsheet:sync:last');oDel.call(LS,'pullsheet:sync:meta')}catch(e){}SY.meta={};SY.last='';ui()}
+function out(keepData){SY.ses=null;try{['ses','last','meta','init'].forEach(x=>oDel.call(LS,'pullsheet:sync:'+x))}catch(e){}SY.meta={};SY.last='';SY.init=false;SY.n=null;ui()}
 async function signIn(email,pw,create){if(!SY.on)throw new Error('Sign-in is not set up yet.');
  if(create){const d=await api('/auth/v1/signup',{m:'POST',b:{email,password:pw},auth:false});if(!d.access_token)return'Check your email and tap the link to confirm, then sign in here.';keep(d)}
  else keep(await api('/auth/v1/token?grant_type=password',{m:'POST',b:{email,password:pw},auth:false}));
- SY.meta={};SY.last='';saveMeta();await sync(true);sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));location.reload();return''}
+ SY.meta={};SY.last='';SY.init=false;saveMeta();SY.signing=1;try{await sync(true)}finally{SY.signing=0}if(SY.err)return'Signed in, but the first sync failed: '+SY.err;sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));location.reload();return''}
 /* ---- screen ---- */
 function ago(t){if(!t)return'not yet';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' hr ago'}
 function ui(){const b=document.getElementById('acctB');if(b){b.classList.toggle('on',!!SY.ses);b.title=SY.ses?'Signed in: '+SY.ses.email:'Sign in to save across devices';const d=b.querySelector('i');if(d)d.style.background=!SY.ses?'#8a949d':SY.err?'#e0393e':SY.busy?'#f2b705':'#2f9e5b'}
@@ -614,12 +615,13 @@ function draw(){const d=document.getElementById('acctDlg'),e=x=>String(x).replac
   '<label class="sub" style="display:block;font-weight:700;margin-top:8px">Password<input id="acP" type="password" autocomplete="current-password" style="width:100%;font-size:17px;min-height:46px;margin-top:4px"></label>'+
   '<div id="acM" class="sub" style="margin-top:8px;color:var(--warn)"></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acNew">Create account</button><span class="sp"></span><button id="acIn" class="on">Sign in</button></div>';
  else h+='<p style="margin:0 0 6px">Signed in as <b>'+e(SY.ses.email)+'</b></p><p class="sub" style="margin:0 0 6px">Last synced: '+ago(SY.at)+(SY.busy?' (syncing…)':'')+'</p>'+(SY.err?'<p class="sub" style="color:var(--warn)">'+e(SY.err)+'</p>':'')+
-  '<p class="sub">Changes save to your account by themselves a few seconds after you make them. Drawings you open are saved to your account too. Find them on any device under Project, Plan sets.</p><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acOut">Sign out</button><span class="sp"></span><button id="acNow" class="on">Sync now</button></div>';
+  (SY.n!=null?'<p class="sub" style="margin:0 0 6px">Saved in your account: '+SY.n+' items (projects, takeoffs, prices, assemblies, settings).</p>':'')+'<p class="sub">Changes save to your account by themselves a few seconds after you make them. Drawings you open are saved to your account too. Find them on any device under Project, Plan sets.</p><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acOut">Sign out</button><span class="sp"></span><button id="acNow" class="on">Sync now</button></div><div class="bar" style="padding:8px 0 0;border:0;background:none"><button id="acAll">Send everything from this device</button></div><p class="sub" style="margin:4px 0 0">Use Send everything on the device with your best data. It copies all of its projects, prices and assemblies to your account, replacing what is there.</p>';
  h+='<div class="bar" style="padding:8px 0 0;border:0;background:none"><span class="sp"></span><button id="acX">Close</button></div>';d.innerHTML=h}
 document.addEventListener('click',async ev=>{const t=ev.target;
  if(t.closest('#acctB,[data-acct]')){const d=document.getElementById('acctDlg');draw();d.showModal();return}
  if(t.closest('#acX'))document.getElementById('acctDlg').close();
  if(t.closest('#acNow'))sync(false);
+ if(t.closest('#acAll')){const b=t.closest('#acAll');if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to send everything';return}const now=Date.now();for(let i=0;i<LS.length;i++){const k=LS.key(i);if(MINE.test(k)&&!SKIP.test(k))SY.meta[k]={t:now,d:1}}saveMeta();SY.inbox={};await sync(false);draw()}
  if(t.closest('#acOut')){out(true);ui();draw()}
  const inB=t.closest('#acIn'),nwB=t.closest('#acNew');if(inB||nwB){const em=document.getElementById('acE').value.trim(),pw=document.getElementById('acP').value,m=document.getElementById('acM');
   if(!em||pw.length<6){m.textContent='Type your email and a password of at least 6 characters.';return}m.style.color='var(--mute)';m.textContent=nwB?'Creating your account…':'Signing in…';
@@ -650,7 +652,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12u-bolts');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12v-syncfix');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
