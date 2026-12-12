@@ -401,6 +401,11 @@ dialog{border-radius:16px}
 <!-- strut channel -->
 <symbol id="j-strut" viewBox="0 0 48 48"><path d="M3 16l8-6h34l-8 6z" fill="#e3e8ec" stroke="#2b3a48" stroke-width="1.2"/><path d="M3 16h34v20H3z" fill="url(#gZn)" stroke="#2b3a48" stroke-width="1.2"/><path d="M37 16l8-6v20l-8 6z" fill="#8d9aa6" stroke="#2b3a48" stroke-width="1.2"/><path d="M15 13h24" stroke="#2b3a48" stroke-width="2.2"/><g fill="#56636f"><rect x="6" y="22" width="5" height="8" rx="2.4"/><rect x="15" y="22" width="5" height="8" rx="2.4"/><rect x="24" y="22" width="5" height="8" rx="2.4"/></g></symbol>
 <!-- threaded rod -->
+<symbol id="j-bolt" viewBox="0 0 48 48"><path d="M18 19h28v10H18z" fill="url(#gStX)" stroke="#2b3a48" stroke-width="1.3"/><g stroke="#4f5c68" stroke-width="1.1"><path d="M22 19l2 10M26.5 19l2 10M31 19l2 10M35.5 19l2 10M40 19l2 10"/></g><path d="M2 24l5-11h11l5 11-5 11H7z" fill="url(#gZn)" stroke="#2b3a48" stroke-width="1.4"/><path d="M7 13h11" stroke="#fff" stroke-width="1.2" opacity=".7"/><path d="M7 35l3-11-3-11M18 13l-3 11 3 11" fill="none" stroke="#5d6a76" stroke-width="1" opacity=".7"/></symbol>
+<symbol id="j-nut2" viewBox="0 0 48 48"><path d="M24 5l16.5 9.5v19L24 43 7.5 33.5v-19z" fill="url(#gZn)" stroke="#2b3a48" stroke-width="1.4"/><path d="M24 5l16.5 9.5" stroke="#fff" stroke-width="1.2" opacity=".6"/><circle cx="24" cy="24" r="8.5" fill="#eef2f5" stroke="#2b3a48" stroke-width="1.4"/><circle cx="24" cy="24" r="6" fill="none" stroke="#8a949d" stroke-width="1" stroke-dasharray="2 1.6"/></symbol>
+<symbol id="j-washer" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="url(#gZn)" stroke="#2b3a48" stroke-width="1.4"/><circle cx="24" cy="24" r="14" fill="none" stroke="#fff" stroke-width="1" opacity=".5"/><circle cx="24" cy="24" r="7" fill="#eef2f5" stroke="#2b3a48" stroke-width="1.4"/></symbol>
+<symbol id="j-lockw" viewBox="0 0 48 48"><path d="M24 7a17 17 0 1 1-4 .5" fill="none" stroke="#2b3a48" stroke-width="10" stroke-linecap="butt"/><path d="M24 7a17 17 0 1 1-4 .5" fill="none" stroke="#b9c3cb" stroke-width="7.4"/><path d="M20 3l4 8" stroke="#2b3a48" stroke-width="1.4"/></symbol>
+<symbol id="j-sqw" viewBox="0 0 48 48"><rect x="7" y="7" width="34" height="34" rx="3" fill="url(#gZn)" stroke="#2b3a48" stroke-width="1.4"/><circle cx="24" cy="24" r="7" fill="#eef2f5" stroke="#2b3a48" stroke-width="1.4"/></symbol>
 <symbol id="j-rod" viewBox="0 0 48 48"><path d="M20 2h8v44h-8z" fill="url(#gStX)" stroke="#2b3a48" stroke-width="1.2"/><g stroke="#4f5c68" stroke-width="1"><path d="M20 6l8 1.6M20 10l8 1.6M20 14l8 1.6M20 18l8 1.6M20 22l8 1.6M20 26l8 1.6M20 30l8 1.6M20 34l8 1.6M20 38l8 1.6M20 42l8 1.6"/></g></symbol>
 <!-- sliding bracket -->
 <symbol id="j-bracket" viewBox="0 0 48 48"><path d="M2 8h5v34H2zM41 8h5v34h-5z" fill="#c9a36b" stroke="#2b3a48" stroke-width="1.1"/><path d="M7 20h20v8H7z" fill="url(#gZn)" stroke="#2b3a48" stroke-width="1.2"/><path d="M21 21h20v6H21z" fill="#b9c4ce" stroke="#2b3a48" stroke-width="1.2"/><g fill="#56636f"><circle cx="11" cy="24" r="1.3"/><circle cx="17" cy="24" r="1.3"/><circle cx="31" cy="24" r="1.3"/><circle cx="37" cy="24" r="1.3"/></g><path d="M13 29h14v12H13z" fill="#e1e6ea" stroke="#2b3a48" stroke-width="1.1" opacity=".9"/></symbol>
@@ -645,7 +650,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12t-onetime');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12u-bolts');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -1374,6 +1379,10 @@ window.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)retur
 const A={list:[],sel:null,view:'list',tab:'mat',confirm:null,tq:1,waste:+(store.get('takeoff:waste')||0)||0};const AK='takeoff:assemblies2';
 const mk=(d,u,r,n,w,p,pu,sz,k,ic)=>({id:uid(),d,u,r,n,w:0,p,pu,s:sz||'',k:k||0,ic:ic||''});
 const JSIZES=['4x4','6x6','8x8','10x10','12x12','16x16','24x24'];
+/* bolts: thread x length; nuts and washers: thread only; lag bolts: diameter x length */
+const FSIZES=['1/4"-20 x 3/4"','1/4"-20 x 1"','1/4"-20 x 1-1/4"','1/4"-20 x 1-1/2"','1/4"-20 x 2"','5/16"-18 x 1"','5/16"-18 x 1-1/2"','5/16"-18 x 2"','3/8"-16 x 3/4"','3/8"-16 x 1"','3/8"-16 x 1-1/4"','3/8"-16 x 1-1/2"','3/8"-16 x 2"','3/8"-16 x 2-1/2"','3/8"-16 x 3"','3/8"-16 x 4"','1/2"-13 x 1"','1/2"-13 x 1-1/2"','1/2"-13 x 2"','1/2"-13 x 3"','1/2"-13 x 4"','5/8"-11 x 2"','5/8"-11 x 3"'];
+const TSIZES=['#10-24','1/4"-20','5/16"-18','3/8"-16','1/2"-13','5/8"-11','3/4"-10'];
+const LSIZES=['1/4" x 1-1/2"','1/4" x 2"','1/4" x 3"','5/16" x 2"','5/16" x 3"','3/8" x 2"','3/8" x 3"','3/8" x 4"','1/2" x 4"','1/2" x 6"'];
 const CSIZES=['1/2"','3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"'];
 const WSIZES=['#14','#12','#10','#8','#6','#4','#3','#2','#1','1/0','2/0','3/0','4/0','250 kcmil','300 kcmil','350 kcmil','400 kcmil','500 kcmil'];
 const BSIZES=['1-gang','2-gang','3-gang','4" square','4-11/16" square','4" octagon','Round'];
@@ -1648,6 +1657,15 @@ g('Supports and fasteners','strap',0,'EA','per',1,'exact',[
  ['Concrete insert (strut)','Cast into concrete to hang strut from.','strut'],
  ['Drywall anchor (self-drilling)','Screws straight into drywall.','screw'],
  ['Hanger wire (12 gauge)','Wire that hangs fixtures and conduit from the deck.','wire','perft',1,'exact','FT'],
+ ['Hex bolt','Hex head bolt. Pick thread and length, e.g. 3/8"-16 x 1-1/4".','screw','per',1,'exact','EA',5],
+ ['Carriage bolt','Round head bolt with a square neck.','screw','per',1,'exact','EA',5],
+ ['Strut hex bolt','Hex bolt for strut and spring nuts.','screw','per',1,'exact','EA',5],
+ ['Lag bolt','Hex head lag screw for wood.','screw','per',1,'exact','EA',7],
+ ['Hex nut','Plain hex nut.','hex','per',1,'exact','EA',6],
+ ['Flat washer','Plain flat washer.','hex','per',1,'exact','EA',6],
+ ['Fender washer','Large-diameter flat washer.','hex','per',1,'exact','EA',6],
+ ['Lock washer','Split lock washer.','hex','per',1,'exact','EA',6],
+ ['Square strut washer','Square washer for strut and rod.','hex','per',1,'exact','EA',6],
  ['Bridle ring (D-ring)','Ring that holds low-voltage cable up.'],
  ['Velcro cable wrap','Reusable hook-and-loop cable tie.','tape'],
  ['Cable tie mount','Adhesive or screw base for a cable tie.'],
@@ -1939,6 +1957,15 @@ Nut and washer::hardware, nuts, fender washer, flat washer, hex nut
 Concrete screw (Tapcon)::Tapcon, Tap-con, tapcons, Hilti, concrete screw, blue screw, Titen
 Drop-in anchor::Redhead, Red Head, drop in, dropin, expansion anchor, internal thread
 Wedge anchor::Red Head wedge, Wedge-All, Powers, wedge bolt, stud anchor
+Hex bolt::bolt, bolts, hex head, tap bolt, machine bolt, cap screw, HHCS, 1/4-20, 3/8-16, 1/2-13
+Carriage bolt::bolt, bolts, carriage, round head bolt
+Strut hex bolt::bolt, bolts, strut bolt, unistrut bolt, channel bolt
+Lag bolt::bolt, bolts, lag, lag screw, wood lag
+Hex nut::nut, nuts, hex nut, 3/8 nut, rod nut
+Flat washer::washer, washers, flat washer, SAE, USS
+Fender washer::washer, washers, fender
+Lock washer::washer, washers, lock washer, split washer
+Square strut washer::washer, square washer, strut washer, unistrut washer
 Toggle bolt::toggler, wing toggle, Molly, spring toggle, SnapToggle, hollow wall
 Self-drilling screw (TEK)::Tek screw, Teks, Buildex, self-driller, self drill, zip screw
 Wood screw::wood, lag, deck screw, #10 wood screw
@@ -2396,13 +2423,13 @@ function matHtml(){
  return h+'</div>'}
 function sizeKind(c){if(c.k===-1)return -1;if(c.k>0)return c.k;const n=c.d||'';if(/junction|pull box/i.test(n))return 4;if(/box|ring|cover|plate/i.test(n))return 3;if(/wire|thhn|thwn|xhhw/i.test(n)&&!/nut/i.test(n))return 2;if(/conduit|emt|pvc|rigid|imc|flex|connector|coupling|elbow|strap|locknut|bushing|nipple|hub|clamp/i.test(n))return 1;return 0}
 function optList(list,cur){const l=cur&&!list.includes(cur)?list.concat([cur]):list;return l.map(z=>'<option'+(z===cur?' selected':'')+'>'+esc(z)+'</option>').join('')}
-function sizeSel(D,c){const k=sizeKind(c);if(!k&&!c.s)return'';const G={1:CSIZES,2:WSIZES,3:BSIZES,4:JSIZES};let body;
+function sizeSel(D,c){const k=sizeKind(c);if(!k&&!c.s)return'';const G={1:CSIZES,2:WSIZES,3:BSIZES,4:JSIZES,5:FSIZES,6:TSIZES,7:LSIZES};let body;
  if(k>0)body=optList(G[k],c.s);else body='<optgroup label="Conduit">'+optList(CSIZES,c.s)+'</optgroup><optgroup label="Box / cover">'+optList(BSIZES,'')+'</optgroup><optgroup label="Junction box">'+optList(JSIZES,'')+'</optgroup><optgroup label="Wire">'+optList(WSIZES,'')+'</optgroup>';
  return '<select '+D+' data-f="s" aria-label="Size" style="flex:1;min-width:110px"><option value="">Size</option>'+body+'</select>'}
 function depthSel(D,c){if(sizeKind(c)!==3)return'';return '<select '+D+' data-f="dp" aria-label="Depth" style="flex:1;min-width:110px"><option value="">Depth</option>'+optList(DEPTHS,c.dp||'')+'</select>'}
 function iconFor(n){n=n||'';const t=[[/nut\b|wire connector|lug/i,'nut'],[/connector|hub|adapter|end bell|cap\b/i,'conn'],[/coupling/i,'coupling'],[/elbow/i,'elbow'],[/strap|clamp|hanger|hook|staple|clip/i,'strap'],[/junction|pull box|enclosure/i,'jbox'],[/ring|raised/i,'ring'],[/octagon/i,'boxoct'],[/square|floor box/i,'boxsq'],[/gang|device box|handy|old-work|masonry|bracket/i,'boxgang'],[/cover|plate/i,'plate'],[/receptacle|outlet/i,'receptacle'],[/dimmer/i,'dimmer'],[/switch/i,'switch'],[/mc cable|nm-b|romex|cat6|coax|cable\b/i,'cable'],[/wire|thhn|xhhw/i,'wire'],[/panel|load center/i,'panel'],[/breaker|fuse|relay|contactor/i,'breaker'],[/strut|channel|tray|wireway/i,'strut'],[/screw|anchor|bolt/i,'screw'],[/rod/i,'rod'],[/flex|whip|ent\b/i,'flex'],[/emt|conduit|pvc|rigid|imc|sleeve/i,'stick'],[/light|troffer|fixture|downlight|pendant/i,'light'],[/sensor|photocell/i,'sensor'],[/ground/i,'ground'],[/fire|firestop/i,'fire'],[/label|tag/i,'label'],[/tape|tie|shrink/i,'tape'],[/caulk|cement|paste|seal|lube/i,'can'],[/box|can\b|enclosure/i,'boxsq']];
  for(const x of t)if(x[0].test(n))return x[1];return 'gen'}
-const ICX=[[/wire nut|twist connector|push-in wire/i,'nut'],[/connector \(compression\)/i,'conncomp'],[/connector \(insulated\)/i,'connins'],[/^EMT (connector|swivel)/i,'connss'],
+const ICX=[[/^(Hex bolt|Carriage bolt|Strut hex bolt|Lag bolt|Split bolt)/i,'bolt'],[/^Hex nut/i,'nut2'],[/^Lock washer/i,'lockw'],[/^Square strut washer/i,'sqw'],[/^(Flat|Fender) washer/i,'washer'],[/wire nut|twist connector|push-in wire/i,'nut'],[/connector \(compression\)/i,'conncomp'],[/connector \(insulated\)/i,'connins'],[/^EMT (connector|swivel)/i,'connss'],
  [/coupling \(compression\)/i,'cplcomp'],[/^(EMT coupling|EMT combination|Rigid coupling|Threadless)/i,'cplss'],[/^PVC coupling/i,'pvccpl'],[/^PVC (terminal|female) adapter/i,'pvcta'],
  [/^PVC (90|45) elbow/i,'pvcelbow'],[/^(EMT|Rigid) (90|45) elbow/i,'elbow'],[/locknut/i,'locknut'],[/bushing/i,'bushing'],
  [/bang-on strap \(90\)/i,'bangon90'],[/bang-on/i,'bangon'],[/batwing/i,'kx'],[/^beam clamp/i,'beamclamp'],[/conduit clamp/i,'strutclamp'],[/^(one-hole strap|EMT strap)/i,'strap1'],[/^two-hole strap/i,'strap2'],
@@ -2513,7 +2540,7 @@ function pbImport(text){const R=csvParse(text).filter(r=>r.some(c=>String(c).tri
  let n=0;R.slice(1).forEach(r=>{const g=n2=>{const i=ix(n2);return i<0?'':String(r[i]||'').trim()};const d=g('part');if(!d)return;const pr=parseFloat(g('price').replace(/[$,]/g,''));if(isNaN(pr))return;
   const k=[d,g('size'),g('depth'),(g('unit')||'EA').toUpperCase()].join('|');const p=PB[k]||(PB[k]={});p.m=Math.max(0,pr);const per=parseFloat(g('per'));if(per>0)p.per=per;const lb=parseFloat(g('extra labor hrs'));if(!isNaN(lb))p.l=Math.max(0,lb);p.at=Date.now();n++});
  pbSave();return n?'Updated '+n+' price'+(n===1?'':'s')+'.':'No rows with a part and a price were found.'}
-function pbFind(q){q=String(q||'').trim().toLowerCase();if(q.length<2)return [];const G={1:CSIZES,2:WSIZES,3:BSIZES,4:JSIZES},w=q.split(/\s+/),out=[];
+function pbFind(q){q=String(q||'').trim().toLowerCase();if(q.length<2)return [];const G={1:CSIZES,2:WSIZES,3:BSIZES,4:JSIZES,5:FSIZES,6:TSIZES,7:LSIZES},w=q.split(/\s+/),out=[];
  const hid=hidList();for(const c of CAT){if(hid.includes(c.d))continue;const hay=(c.d+' '+(c.a||'')+' '+c.c).toLowerCase();const k=sizeKind(c),u=String(c.u||'EA').toUpperCase();const sz=k>0?[''].concat(G[k]):[''];
   for(const s of sz){const sl=s.toLowerCase();if(!w.every(x=>hay.includes(x)||(sl&&sl.replace(/"/g,'').startsWith(x.replace(/"/g,'')))))continue;out.push({k:[c.d,s,'',u].join('|'),c:{d:c.d,s,u}});if(out.length>=40)return out}}return out}
 function pbJobHtml(){let r=[];try{r=estRows().filter(x=>!x.m)}catch(e){return''}if(!r.length)return'';
