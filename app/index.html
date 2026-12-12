@@ -547,6 +547,7 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
     </div>
     <h3>Markups</h3>
     <div id="muList"></div>
+    <div style="display:flex;gap:6px;margin-top:6px"><button id="abRed" style="flex:1;min-height:44px">Redline</button><button id="abSet" style="flex:1;min-height:44px">As-built set</button></div>
     <h3>Rooms</h3>
     <div class="form"><input id="zName" class="full" placeholder="Room name (e.g. Coach’s office)"><button id="zDraw">Draw room</button></div>
     <div id="zList"></div>
@@ -700,7 +701,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12zj-autocount');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12zk-asbuilt');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3352,7 +3353,8 @@ const NEWS=[
  {b:'2026-12-12zg',t:'Works on iPhone',x:'On a phone the top bar is one row you can swipe sideways, and the menu slides up from the bottom so the drawing gets the whole screen. Tap Menu to open it, tap the drawing to tuck it away.'},
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
- {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'}
+ {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-12zk',t:'As-built sets',x:'Tap Redline in the Markups part of the menu and draw your field changes. Then tap As-built set to make a clean, stamped copy of the drawings with just your redlines, ready to print or save as a PDF.',v:'take',sel:'#abSet'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
@@ -3605,6 +3607,43 @@ function startBox(){const x=it();if(!x||x.type!=='count'){msg('Pick a Count item
 document.addEventListener('click',e=>{if(e.target.closest('#acB'))startBox()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&(AC.cands.length||$$('acSel')))end()});
 showBtn();window.psAuto={AC,find,startBox,end};
+})();
+</script>
+<script>/* ===== As-built: redline with markups, then export a clean stamped set (drawing + markups only) ===== */
+(function(){
+const e=x=>esc(x||'');let AB={stamp:'AS-BUILT',date:'',by:'',pages:'all',tk:false,note:''};try{Object.assign(AB,JSON.parse(localStorage.getItem('pullsheet:asbuilt')||'{}'))}catch(err){}
+const sv=()=>{try{localStorage.setItem('pullsheet:asbuilt',JSON.stringify({stamp:AB.stamp,by:AB.by,tk:AB.tk}))}catch(err){}};
+function pagesList(){if(AB.pages==='this')return[S.page];if(AB.pages==='marked'){const set=[...new Set(S.marks.map(m=>m.page))].sort((a,b)=>a-b);return set.length?set:[S.page]}const n=S.pages||1;return Array.from({length:n},(_,i)=>i+1)}
+function stamp(g,W,H,i,n){const sc=W/2400,bw=560*sc,bh=150*sc,x=W-bw-30*sc,y=30*sc;g.save();g.fillStyle='rgba(255,255,255,.92)';g.strokeStyle='#c1121f';g.lineWidth=5*sc;g.fillRect(x,y,bw,bh);g.strokeRect(x,y,bw,bh);
+ g.fillStyle='#c1121f';g.font='800 '+(48*sc)+'px system-ui,Segoe UI,Arial';g.textBaseline='top';g.fillText((AB.stamp||'AS-BUILT').toUpperCase(),x+18*sc,y+14*sc);
+ g.fillStyle='#222';g.font='600 '+(22*sc)+'px system-ui,Segoe UI,Arial';g.fillText((AB.date||today())+(AB.by?'   '+AB.by:''),x+18*sc,y+74*sc);g.font=(20*sc)+'px system-ui,Segoe UI,Arial';g.fillText(((PM.proj||{}).name||'')+'   Sheet '+i+' of '+n,x+18*sc,y+106*sc);g.restore()}
+async function renderPage(p,kk){if(AB.tk){await go(p);const b=await pageBlob(kk);const u=URL.createObjectURL(b);const im=new Image();await new Promise(r=>{im.onload=r;im.src=u});const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);return c}
+ let bw,bh;if(S.doc){const pg=await S.doc.getPage(p),v=pg.getViewport({scale:1});bw=v.width;bh=v.height;const c=document.createElement('canvas');c.width=Math.round(bw*kk);c.height=Math.round(bh*kk);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:pg.getViewport({scale:kk})}).promise;
+   const sp=S.page,sb=S.base;S.page=p;S.base={w:bw,h:bh};muZ=kk/2;g.setTransform(kk,0,0,kk,0,0);try{S.marks.filter(m=>m.page===p).forEach(m=>muShape(g,m,false))}finally{muZ=null;S.page=sp;S.base=sb}g.setTransform(1,0,0,1,0,0);return c}
+ const c=document.createElement('canvas');bw=S.base.w;bh=S.base.h;c.width=Math.round(bw*kk);c.height=Math.round(bh*kk);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(S.img,0,0,c.width,c.height);muZ=kk/2;g.setTransform(kk,0,0,kk,0,0);try{S.marks.filter(m=>m.page===p).forEach(m=>muShape(g,m,false))}finally{muZ=null}g.setTransform(1,0,0,1,0,0);return c}
+async function build(say){const L=pagesList(),sp=S.page,out=[];for(let i=0;i<L.length;i++){say('Making sheet '+(i+1)+' of '+L.length+'…');const p=L[i];
+  let bw=S.base.w;if(S.doc){const pg=await S.doc.getPage(p);bw=pg.getViewport({scale:1}).width}const kk=Math.min(3,2400/bw);const c=await renderPage(p,kk);stamp(c.getContext('2d'),c.width,c.height,i+1,L.length);out.push(c.toDataURL('image/jpeg',.85));await new Promise(r=>setTimeout(r,0))}
+ if(AB.tk&&S.page!==sp)await go(sp);
+ const title=(AB.stamp||'As-built')+' – '+((PM.proj||{}).name||S.formName||'');
+ return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+e(title)+'</title><style>@page{size:landscape;margin:6mm}body{margin:0;background:#fff}img{display:block;width:100%;height:auto;page-break-after:always;break-after:page}img:last-child{page-break-after:auto;break-after:auto}'+(AB.note?'.n{font:13px system-ui;padding:10px}':'')+'</style></head><body>'+(AB.note?'<div class="n"><b>'+e(AB.stamp)+' notes:</b> '+e(AB.note)+'</div>':'')+out.map(u=>'<img src="'+u+'">').join('')+'</body></html>'}
+function dlgOpen(){if(!S.doc&&!S.img){msg('Open a drawing first.',true);return}let d=document.getElementById('abDlg2');if(!d){d=document.createElement('dialog');d.id='abDlg2';d.style.width='min(620px,96vw)';document.body.appendChild(d);
+  d.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.ab){AB[t.dataset.ab]=t.type==='checkbox'?t.checked:t.value;sv()}});d.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.ab){AB[t.dataset.ab]=t.type==='checkbox'?t.checked:t.value;sv()}});
+  d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-aba]');if(!b)return;const m=d.querySelector('#abM'),say=x=>{m.textContent=x};const a=b.dataset.aba;if(a==='x'){d.close();return}
+   d.querySelectorAll('[data-aba]').forEach(x=>x.disabled=true);try{const html=await build(say);
+    if(a==='print'){const ok=await printDoc(html);say(ok?'Ready. Pick Save as PDF in the print window to keep it.':'Printing is not available here. Use Download.')}
+    if(a==='dl'){const ok=await dlSave(safeName((AB.stamp||'As-built')+' '+((PM.proj||{}).name||S.formName||''))+'.html',html);say(ok?'Saved. Open it and print, or Save as PDF.':'Download is not available here.')}}
+   catch(err){say('Could not make the set: '+(err.message||err))}finally{d.querySelectorAll('[data-aba]').forEach(x=>x.disabled=false)}})}
+ if(!AB.by&&window.CO&&CO.name)AB.by=CO.name;try{if(!AB.by&&typeof CO!=='undefined'&&CO.name)AB.by=CO.name}catch(err){}
+ const nm=S.marks.length,mk=new Set(S.marks.map(m=>m.page)).size;
+ d.innerHTML='<h2 style="margin:0 0 4px">As-built set</h2><p class="sub" style="margin:0 0 8px">Makes a clean copy of the drawings with your redline markups and an as-built stamp on every sheet. Takeoff counts, runs and rooms are left off unless you include them. This drawing has '+nm+' markup'+(nm===1?'':'s')+' on '+mk+' sheet'+(mk===1?'':'s')+'.</p>'+
+  '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="sub" style="font-weight:700">Stamp<input data-ab="stamp" value="'+e(AB.stamp)+'" style="display:block;width:170px;min-height:44px;font-size:16px;margin-top:3px"></label><label class="sub" style="font-weight:700">Date<input type="date" data-ab="date" value="'+e(AB.date||today())+'" style="display:block;min-height:44px;font-size:16px;margin-top:3px"></label><label class="sub" style="font-weight:700">By<input data-ab="by" value="'+e(AB.by)+'" style="display:block;width:220px;min-height:44px;font-size:16px;margin-top:3px"></label></div>'+
+  '<label class="sub" style="font-weight:700;display:block;margin-top:8px">Sheets<select data-ab="pages" style="display:block;min-height:44px;font-size:16px;margin-top:3px"><option value="all"'+(AB.pages==='all'?' selected':'')+'>All sheets ('+(S.pages||1)+')</option><option value="marked"'+(AB.pages==='marked'?' selected':'')+'>Only sheets with markups</option><option value="this"'+(AB.pages==='this'?' selected':'')+'>Only this sheet (page '+S.page+')</option></select></label>'+
+  '<label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-ab="tk"'+(AB.tk?' checked':'')+' style="width:22px;height:22px"> Also show takeoff counts, runs and rooms</label>'+
+  '<label class="sub" style="font-weight:700;display:block;margin-top:8px">Notes for the cover (optional)<input data-ab="note" value="'+e(AB.note)+'" style="display:block;width:100%;min-height:44px;font-size:16px;margin-top:3px"></label>'+
+  '<div id="abM" class="sub" style="margin-top:8px"></div><div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px"><button data-aba="x">Close</button><span class="sp"></span><button data-aba="dl">Download</button><button data-aba="print" class="on">Print or PDF</button></div>';
+ d.showModal()}
+document.addEventListener('click',ev=>{if(ev.target.closest('#abSet'))dlgOpen();if(ev.target.closest('#abRed')){if(!S.doc&&!S.img){msg('Open a drawing first.',true);return}MU.c='#e03131';if(typeof setTool==='function')setTool('mu');try{muSync()}catch(err){}msg('Redline: draw your field changes in red with the Markup tools (pen, cloud, text, symbols). When you are done, tap As-built set.')}});
+window.psAsBuilt={build,AB,open:dlgOpen};
 })();
 </script>
 </body>
