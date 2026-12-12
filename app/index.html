@@ -310,6 +310,27 @@ dialog{border-radius:16px}
 #cmpV canvas{display:block;transform-origin:0 0}
 #cmpV .leg{display:flex;gap:14px;align-items:center;font-size:14px}#cmpV .leg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 #cmpV .nud button{min-width:44px;padding:0}
+
+/* ===== phone layout (iPhone and other narrow screens) ===== */
+body.v-asm #showP,body.v-pm #showP{display:none!important}
+@media(max-width:600px){
+ #top{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px 8px!important;gap:6px!important}
+ #top::-webkit-scrollbar{display:none}
+ #top>*{flex:0 0 auto}
+ #top button,#top .seg button{min-height:40px;padding:4px 10px;font-size:14px;white-space:nowrap}
+ #brandB{display:none!important}
+ #top .prjb{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body.v-asm #top .tkOnly,body.v-pm #top .tkOnly{display:none!important}
+ aside#side{position:fixed;left:0;right:0;bottom:0;max-height:64vh;z-index:35;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px))}
+ aside#side::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+ #showP{min-height:48px;padding:0 20px;font-size:16px;border-radius:24px}
+ #zp button{min-width:48px;min-height:48px}
+ .msg{font-size:13px;padding:5px 10px}
+ #pm .card,#asm .card{padding:12px}
+ #pm .pmmain{min-width:0}
+ .tbw{-webkit-overflow-scrolling:touch}
+ #tourCard{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -468,11 +489,11 @@ dialog{border-radius:16px}
   <span class="brand" id="brandB" title="Project overview" style="cursor:pointer"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" style="fill:var(--acc)"/><path d="M21 48V22Q21 16 27 16H37Q43 16 43 22V28Q43 34 37 34H21" fill="none" style="stroke:var(--steel)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="48" r="5.2" fill="#fff" style="stroke:var(--steel)" stroke-width="3"/></svg><b>Pull<span>sheet</span></b></span>
   <button id="prjB" class="prjb" title="Switch project"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Project</span><i>▾</i></button>
   <div class="seg"><button id="vTake" class="on">Takeoff</button><button id="vAsm">Assemblies</button><button id="vPm">Project</button></div><button id="open">Open drawing</button><input id="file" type="file" accept="application/pdf,.pdf,image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
-  <div class="seg"><button id="prev" aria-label="Previous page">‹</button><span id="pg" class="sub">–</span><button id="next" aria-label="Next page">›</button></div>
-  <div class="seg"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+  <div class="seg tkOnly"><button id="prev" aria-label="Previous page">‹</button><span id="pg" class="sub">–</span><button id="next" aria-label="Next page">›</button></div>
+  <div class="seg tkOnly"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
   <span class="sp"></span>
-  <div class="seg"><button id="tPan" class="on">Pan</button><button id="tMu">Markup</button><button id="tCal">Set scale</button></div>
-  <button id="undo">Undo</button><button id="done">Done</button><button id="exp">Export</button><button id="acctB" class="acctb" aria-label="Account and sync"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/></svg><i></i></button>
+  <div class="seg tkOnly"><button id="tPan" class="on">Pan</button><button id="tMu">Markup</button><button id="tCal">Set scale</button></div>
+  <button id="undo" class="tkOnly">Undo</button><button id="done" class="tkOnly">Done</button><button id="exp">Export</button><button id="acctB" class="acctb" aria-label="Account and sync"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/></svg><i></i></button>
 </div>
 <div class="msg" id="msg"></div>
 <div class="bar hide" id="markbar"><button id="mkDone" class="on">Finish run</button><button id="mkClear">Clear run</button><button id="undo2">Undo</button><button id="mkStop">Stop marking</button></div>
@@ -669,7 +690,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12zf-budget');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12zg-phone');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3315,7 +3336,8 @@ const NEWS=[
  {b:'2026-12-12zc',t:'Material orders',x:'In Material list, tap Make order. Pick what to order and how many, then print it, email it from your own email, or download it. Add to Deliveries puts every line in Project, Deliveries so you can check them off as they arrive.',v:'asm',sel:'#vAsm'},
  {b:'2026-12-12zd',t:'Compare revisions',x:'Open the old drawing, then tap Compare with another revision in the menu and pick the new one. Red is what was taken out, blue is what was added. It lines the sheets up for you, and the arrows fine-tune it.',v:'take',sel:'#cmpB'},
  {b:'2026-12-12ze',t:'Field calculators',x:'Project, Field calculators: voltage drop, EMT conduit fill and box fill, using the NEC tables. Each one tells you which table it used.',v:'pm',sel:'#vPm'},
- {b:'2026-12-12zf',t:'Budget vs actual hours',x:'Project, Budget vs actual: set the budget hours (or copy them from the Estimate) and see hours used from Timesheets and Daily logs, hours left, and where you will end up based on percent complete.',v:'pm',sel:'#vPm'}
+ {b:'2026-12-12zf',t:'Budget vs actual hours',x:'Project, Budget vs actual: set the budget hours (or copy them from the Estimate) and see hours used from Timesheets and Daily logs, hours left, and where you will end up based on percent complete.',v:'pm',sel:'#vPm'},
+ {b:'2026-12-12zg',t:'Works on iPhone',x:'On a phone the top bar is one row you can swipe sideways, and the menu slides up from the bottom so the drawing gets the whole screen. Tap Menu to open it, tap the drawing to tuck it away.'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
@@ -3423,6 +3445,16 @@ function wire(v){
  addEventListener('keydown',e=>{if(v.classList.contains('hide')||!C.neu)return;const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(e.key==='Escape'){v.classList.add('hide');return}if(!m||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;e.preventDefault();const st=e.shiftKey?10:2;C.dx+=m[0]*st;C.dy+=m[1]*st;compose();say('Moved '+C.dx+', '+C.dy)})}
 document.addEventListener('click',e=>{if(e.target.closest('#cmpB'))open()});
 window.psCompare={open,C};
+})();
+</script>
+<script>/* phone: remember which screen is showing (for the top bar) and start with the menu tucked away */
+(function(){const set=()=>{const v=!document.getElementById('asm').classList.contains('hide')?'asm':!document.getElementById('pm').classList.contains('hide')?'pm':'take';document.body.classList.remove('v-take','v-asm','v-pm');document.body.classList.add('v-'+v)};
+ const o=window.showView;if(typeof o==='function'){window.showView=function(v){const r=o.apply(this,arguments);set();return r}}
+ try{showView=window.showView}catch(e){}
+ set();new MutationObserver(set).observe(document.getElementById('pm'),{attributes:true,attributeFilter:['class']});new MutationObserver(set).observe(document.getElementById('asm'),{attributes:true,attributeFilter:['class']});
+ if(matchMedia('(max-width:600px)').matches&&typeof menu==='function')menu(false);
+ /* tap the drawing area to tuck the menu away on a phone */
+ document.getElementById('view').addEventListener('pointerdown',()=>{if(matchMedia('(max-width:600px)').matches&&!document.getElementById('side').classList.contains('hide')&&typeof menu==='function')menu(false)},true);
 })();
 </script>
 </body>
