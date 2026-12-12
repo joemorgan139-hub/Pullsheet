@@ -645,7 +645,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12r-update');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12s-ftin');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -742,6 +742,9 @@ function parseLen(s){s=String(s).trim().replace(/[”″]/g,'"').replace(/[’�
  if(m)return parseFloat(m[1])+(m[2]?fr(m[2],m[3],m[4])/12:0);return NaN}
 function fmtLen(v){v=+v||0;const neg=v<0;v=Math.abs(v);let f=Math.floor(v+1e-9),i=Math.round((v-f)*12*16)/16;if(i>=12){f++;i=0}
  const r=!i?String(f):f+"' "+(+i.toFixed(2))+'"';return neg?'-'+r:r}
+/* run and linear lengths shown as feet and inches, e.g. 10'4" */
+const fiTxt=v=>{v=Math.max(0,+v||0);let f=Math.floor(v),i=Math.round((v-f)*12);if(i>=12){f++;i=0}return f.toLocaleString('en-US')+"'"+i+'"'};
+const qtyTxt=(q,t)=>(t==='linear'||t==='route')?fiTxt(q):fmt(q,t==='count'?0:1)+' '+UNIT[t];
 const lenVal=sel=>Math.max(0,parseLen($(sel).value)||0);
 const splitLen=v=>{v=Math.max(0,+v||0);let f=Math.floor(v+1e-9),i=+((v-f)*12).toFixed(2);if(i>=12){f++;i=0}return[f,i]};
 const lenIn=(attrs,v,st)=>{const[f,i]=splitLen(v);return '<span class="fi2" style="display:flex;align-items:center;gap:4px;'+(st&&/width:100%/.test(st)||!st?'':'')+'"><input type="hidden" data-len="1" '+attrs+' value="'+(+v||0)+'"><input type="number" inputmode="numeric" min="0" step="1" data-fi="ft" aria-label="Feet" placeholder="0" value="'+f+'" style="width:64px"><span class="nd">ft</span><input type="number" inputmode="decimal" min="0" step="any" data-fi="in" aria-label="Inches" placeholder="0" value="'+i+'" style="width:64px"><span class="nd">in</span></span>'};
@@ -779,7 +782,7 @@ function shape(c,type,pts,color,segs,live,lw){
   c.setLineDash(live?[6/S.zoom,4/S.zoom]:[]);c.stroke();c.setLineDash([]);
   pts.forEach(q=>{c.beginPath();c.arc(q.x,q.y,2.5/S.zoom,0,7);c.fill()});
   if(k&&$('#lbl').checked){
-    if(type==='linear'||type==='route'){const sg=type==='route'?(segs||routeSegs(pts,k)):pts.slice(1).map((b,i)=>({a:pts[i],b,ft:dist(pts[i],b)/k}));sg.forEach(s=>{if(s.ft>0.05)label(c,(s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2,fmt(s.ft)+"'",color)})}
+    if(type==='linear'||type==='route'){const sg=type==='route'?(segs||routeSegs(pts,k)):pts.slice(1).map((b,i)=>({a:pts[i],b,ft:dist(pts[i],b)/k}));sg.forEach(s=>{if(s.ft>0.05)label(c,(s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2,fiTxt(s.ft),color)})}
     else if(type==='area'&&pts.length>2){const cx=pts.reduce((a,q)=>a+q.x,0)/pts.length,cy=pts.reduce((a,q)=>a+q.y,0)/pts.length;label(c,cx,cy,fmt(areaSf(pts,k),0)+' sf',color)}}
   if((type==='linear'||type==='route')&&pts.length){c.fillStyle='#2a9d4a';c.strokeStyle='#fff';c.lineWidth=lw*.7;c.beginPath();c.arc(pts[0].x,pts[0].y,5/S.zoom,0,7);c.fill();c.stroke()}
 }
@@ -837,7 +840,7 @@ function zpanel(){const L=$('#zList');L.innerHTML=S.zones.length?'':'<div class=
 function roomTotals(tt){const rr=rooms().map(z=>({id:z.id,name:z.name,color:z.color})).concat([{id:'',name:'Not in any room',color:'#888'}]);
  rr.forEach(r=>{const rows=[];S.items.forEach(it=>{const e=zsplit(it)[r.id];if(e&&e.n)rows.push([it,e])});if(!rows.length)return;
   const h=document.createElement('div');h.className='sys';h.innerHTML='<span class="dot" style="background:'+r.color+'"></span> '+esc(r.name);tt.appendChild(h);
-  rows.forEach(([it,e])=>{const d=document.createElement('div');d.className='row';d.style.cursor='default';d.innerHTML='<span class="dot" style="background:'+it.color+'"></span><span class="grow nm">'+esc(it.name)+'</span><span class="num">'+fmt(e.q,it.type==='count'?0:1)+' '+UNIT[it.type]+'</span>';tt.appendChild(d)})})}
+  rows.forEach(([it,e])=>{const d=document.createElement('div');d.className='row';d.style.cursor='default';d.innerHTML='<span class="dot" style="background:'+it.color+'"></span><span class="grow nm">'+esc(it.name)+'</span><span class="num">'+qtyTxt(e.q,it.type)+'</span>';tt.appendChild(d)})})}
 $('#zDraw').onclick=()=>startZone();$('#grp').onchange=e=>{S.group=e.target.value;panel()};
 ov.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||S.tool!=='zone'||e.button)return;zd={a:ptr(e),b:null,x:e.clientX,y:e.clientY}});
 ov.addEventListener('pointermove',e=>{if(!zd)return;if(Math.hypot(e.clientX-zd.x,e.clientY-zd.y)>8){zd.b=ptr(e);draw()}});
@@ -928,8 +931,8 @@ ov.addEventListener('click',e=>{
   S.pts.push(p);S.hover=null;draw();liveInfo();
 });
 function liveInfo(h){if(S.tool==='zone')return;const it=S.items.find(i=>i.id===S.item),k=ppf();if(!it||!k)return;let t='';const P=h?S.pts.concat([h]):S.pts;
-  if(it.type==='linear')t=fmt(polyFt(P,k))+' ft';
-  if(it.type==='route'){const s=routeSegs(P,k);t=fmt(s.reduce((a,b)=>a+b.ft,0))+' ft (+ '+fmtLen(lenVal('#extra'))+' extra)'}
+  if(it.type==='linear')t=fiTxt(polyFt(P,k));
+  if(it.type==='route'){const s=routeSegs(P,k);t=fiTxt(s.reduce((a,b)=>a+b.ft,0))+' (+ '+fiTxt(lenVal('#extra'))+' extra)'}
   if(it.type==='area'&&P.length>2)t=fmt(areaSf(P,k))+' sf';
   msg('<b>'+esc(it.name)+'</b> – '+S.pts.length+' points'+(t?', '+t:'')+'. Tap Done to finish.')}
 function commit(){
@@ -941,7 +944,7 @@ function commit(){
   if(it.type==='linear')m.qty=polyFt(m.pts,k);
   if(it.type==='route'){m.segs=routeSegs(m.pts,k);m.extra=lenVal('#extra');m.qty=m.segs.reduce((a,b)=>a+b.ft,0)+m.extra;}
   if(it.type==='area'){m.qty=areaSf(m.pts,k);m.perim=perimFt(m.pts,k)}
-  S.meas.push(m);S.pts=[];S.hover=null;save();panel();draw();msg('Added '+fmt(m.qty)+' '+UNIT[it.type]+' to <b>'+esc(it.name)+'</b>.');
+  S.meas.push(m);S.pts=[];S.hover=null;save();panel();draw();msg('Added '+qtyTxt(m.qty,it.type)+' to <b>'+esc(it.name)+'</b>.');
 }
 $('#done').onclick=commit;
 
@@ -981,7 +984,7 @@ function panel(){
   if(S.group==='room'){roomTotals(tt);return}
   Object.keys(bySys).forEach(s=>{const h=document.createElement('div');h.className='sys';h.textContent=s;tt.appendChild(h);
     bySys[s].forEach(it=>{const t=total(it);if(!t.n)return;const r=document.createElement('div');r.className='row';r.style.cursor='default';
-      r.innerHTML='<span class="dot" style="background:'+it.color+'"></span><span class="grow nm">'+esc(it.name)+'</span><span class="num">'+fmt(t.q,it.type==='count'?0:1)+' '+UNIT[it.type]+'</span>';tt.appendChild(r)})});
+      r.innerHTML='<span class="dot" style="background:'+it.color+'"></span><span class="grow nm">'+esc(it.name)+'</span><span class="num">'+qtyTxt(t.q,it.type)+'</span>';tt.appendChild(r)})});
 }
 
 /* ---------- navigation ---------- */
@@ -2374,7 +2377,7 @@ function matHtml(){
  let h='<div class="card"><h2>Takeoff items</h2>';
  if(!S.items.length)h+='<div class="sub">No takeoff items yet. Add items on the Takeoff page.</div>';
  S.items.forEach(it=>{const a=A.list.find(x=>x.id===it.assemblyId),t=total(it);
-  h+='<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="cursor:default"><span class="dot" style="background:'+it.color+'"></span><span class="grow"><span class="nm">'+esc(it.name)+'</span><span class="sub">'+fmt(t.q,it.type==='count'?0:1)+' '+UNIT[it.type]+(itemHrs(it)?' · '+hrsTxt(itemHrs(it)):'')+'</span></span>'+
+  h+='<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="cursor:default"><span class="dot" style="background:'+it.color+'"></span><span class="grow"><span class="nm">'+esc(it.name)+'</span><span class="sub">'+qtyTxt(t.q,it.type)+(itemHrs(it)?' · '+hrsTxt(itemHrs(it)):'')+'</span></span>'+
    '<select data-act="asel" data-id="'+it.id+'" style="max-width:55%"><option value="">No assembly</option>'+A.list.map(x=>'<option value="'+x.id+'"'+(x.id===it.assemblyId?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div>';
   if(a){const fs=itemFields(a);if(fs.length)h+='<div class="form" style="margin-top:6px">'+fs.map(f=>'<label class="sub">'+f[1]+''+lenIn('data-act="ivar" data-id="'+it.id+'" data-n="'+f[0]+'"',(it.vars&&it.vars[f[0]]!==undefined&&it.vars[f[0]]!==null)?it.vars[f[0]]:f[2])+'</label>').join('')+'</div>'}
   h+='</div>'});
@@ -2538,7 +2541,7 @@ function estHtml(){const rows=estRows(),t=estTot(rows);
  {const its=S.items.filter(it=>A.list.some(x=>x.id===it.assemblyId));
   h+='<div class="card"><h2>Install time</h2>';
   if(!its.length)h+='<div class="sub">Pick an assembly for your takeoff items in Material list.</div>';
-  else h+='<div class="tbw"><table class="tb" style="min-width:0"><tr><th>Item</th><th>Assembly</th><th style="text-align:right">Qty</th><th style="text-align:right">Time</th></tr>'+its.map(it=>{const a=A.list.find(x=>x.id===it.assemblyId),q=total(it).q;return '<tr><td>'+esc(it.name)+'</td><td>'+esc(a.name)+'<div class="sub">'+(asmTimeTxt(a)||'No time set')+'</div></td><td style="text-align:right">'+fmt(q,it.type==='count'?0:1)+' '+UNIT[it.type]+'</td><td style="text-align:right">'+(+a.tm>0?hrsTxt(itemHrs(it)):'—')+'</td></tr>'}).join('')+'</table></div><div class="sub" style="margin-top:6px">Set the time on each assembly in My assemblies.</div>';
+  else h+='<div class="tbw"><table class="tb" style="min-width:0"><tr><th>Item</th><th>Assembly</th><th style="text-align:right">Qty</th><th style="text-align:right">Time</th></tr>'+its.map(it=>{const a=A.list.find(x=>x.id===it.assemblyId),q=total(it).q;return '<tr><td>'+esc(it.name)+'</td><td>'+esc(a.name)+'<div class="sub">'+(asmTimeTxt(a)||'No time set')+'</div></td><td style="text-align:right">'+qtyTxt(q,it.type)+'</td><td style="text-align:right">'+(+a.tm>0?hrsTxt(itemHrs(it)):'—')+'</td></tr>'}).join('')+'</table></div><div class="sub" style="margin-top:6px">Set the time on each assembly in My assemblies.</div>';
   h+='</div>'}
  h+='<div class="card"><h2>Prices and labor</h2>';
  if(!rows.length)return h+'<div class="sub">No materials yet. Count items on the Takeoff page and pick an assembly for each one in Material list.</div></div>'+'<div class="sub" style="margin:4px 2px 10px">To change or look up prices, use the Prices tab.</div>';
