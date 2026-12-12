@@ -302,6 +302,7 @@ dialog{border-radius:16px}
 #tourCard .tourB{display:flex;gap:8px;align-items:center}#tourCard .tourR{margin-left:auto;display:flex;gap:8px}
 #tourCard button{min-height:46px;min-width:72px;font-size:16px;border-radius:10px}
 #tourCard .tdots{display:flex;gap:5px;margin:0 0 12px}#tourCard .tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}#tourCard .tdots i.on{background:var(--acc)}
+#pmCk.ck{width:auto;height:auto;line-height:normal;border-radius:0;background:none;font-size:inherit;font-weight:400;color:inherit;display:flex;flex-direction:column;gap:2px;text-align:left;flex:1 1 auto}#pmCk .ckr{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;text-align:left;padding:8px 10px;min-height:48px}#pmCk .ckr input{width:24px!important;height:24px!important;min-height:0!important;flex:0 0 auto;margin:0;padding:0}#pmCk .ckr span{flex:1;display:block;font-size:16px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:400}#pmCk .ckr .x{width:auto!important;flex:0 0 auto}#pmCk .ckadd input{width:auto!important;flex:1}
 </style>
 </head>
 <body>
@@ -661,7 +662,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12zb-proposal');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12zc-order');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -2429,7 +2430,7 @@ function matHtml(){
   body+=(nm?'<div class="sys" style="font-size:14px;color:var(--ink)">'+esc(nm)+'</div>':'')+'<div class="tbw"><table class="tb" style="min-width:420px"><tr><th>Material</th><th>Unit</th><th style="text-align:right">Qty</th>'+(w?'<th style="text-align:right">With waste</th>':'')+'<th style="text-align:right">Order</th></tr>'+m.rows.map(r=>'<tr><td>'+icon(r.c,'sm')+(r.c.cl?'<span class="sw" style="background:'+colHex(r.c.cl)+'"></span>':'')+esc(szName(r.c))+'</td><td>'+esc(r.c.u)+'</td><td style="text-align:right">'+fmt(r.q,2)+'</td>'+(w?'<td style="text-align:right">'+fmt(r.qw,2)+'</td>':'')+'<td style="text-align:right"><b>'+fmt(r.o,r.o%1?2:0)+'</b> '+esc(r.ou)+(+r.c.p>0?' <span class="sub">('+fmt(r.o*r.c.p,0)+' '+esc(r.c.u)+')</span>':'')+'</td></tr>').join('')+'</table></div>'});
  h+=errs.map(e=>'<div class="err">'+esc(e)+'</div>').join('');
  if(!any)h+='<div class="sub">'+(S.zones.length&&M.zone!=='all'?'Nothing marked in this room yet.':'Pick an assembly for an item with marks on the plan.')+'</div>';
- else h+=body+'<button data-act="mexp" style="margin-top:8px">Export list</button>';
+ else h+=body+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-act="mexp">Export list</button><button data-or="open" class="on">Make order</button></div>';
  h+='<details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Waste</summary><label class="sub" style="display:block;margin-top:6px">Waste % <input type="number" min="0" step="any" data-act="gw" value="'+(A.waste||0)+'" style="width:90px"></label></details>';
  return h+'</div>'}
 function sizeKind(c){if(c.k===-1)return -1;if(c.k>0)return c.k;const n=c.d||'';if(/junction|pull box/i.test(n))return 4;if(/box|ring|cover|plate/i.test(n))return 3;if(/wire|thhn|thwn|xhhw/i.test(n)&&!/nut/i.test(n))return 2;if(/conduit|emt|pvc|rigid|imc|flex|connector|coupling|elbow|strap|locknut|bushing|nipple|hub|clamp/i.test(n))return 1;return 0}
@@ -2607,6 +2608,50 @@ function renderAsm(){const sc=$('#asm').scrollTop;
 const asmEl=$('#asm');
 
 
+
+/* ---------- material order to a supplier (print / email / spreadsheet) + check-off in Deliveries ---------- */
+const SUPK='pullsheet:suppliers';
+let SUP={};try{SUP=JSON.parse(store.get(SUPK)||'{}')||{}}catch(e){SUP={}}
+const orKey=c=>c.d+'|'+(c.s||'')+'|'+(c.dp||'')+'|'+(c.cl||'')+'|'+c.u;
+function orDraft(){if(!PM.ordDraft||typeof PM.ordDraft!=='object')PM.ordDraft={ex:{},q:{}};const o=PM.ordDraft;o.ex=o.ex||{};o.q=o.q||{};return o}
+function orLines(){const o=orDraft();return mats('all').rows.map(r=>{const k=orKey(r.c),q=o.q[k]!==undefined?o.q[k]:r.o,pk=+r.c.p>0;return{k,r,name:szName(r.c),q:+q||0,u:r.ou,each:pk?(+q||0)*(+r.c.p):null,eu:r.c.u,on:!o.ex[k]}})}
+function orShip(){const o=orDraft(),P=PM.proj||{};return o.ship==='wc'?'Will call (pick up)':o.ship==='other'?(o.shipTx||''):('Job site'+(P.addr?': '+P.addr:''))}
+function orText(){const o=orDraft(),P=PM.proj||{},L=orLines().filter(l=>l.on&&l.q>0);
+ return 'Material order'+(o.po?' – PO '+o.po:'')+'\nJob: '+(P.name||'')+(P.addr?', '+P.addr:'')+'\nNeeded by: '+(o.need||'as soon as possible')+'\nDeliver to: '+orShip()+'\n\n'+L.map(l=>fmt(l.q,l.q%1?2:0)+' '+l.u+'  '+l.name+(l.each?' ('+fmt(l.each,0)+' '+l.eu+')':'')).join('\n')+(o.notes?'\n\nNotes: '+o.notes:'')+'\n\nThank you,\n'+(CO.who||'')+(CO.name?'\n'+CO.name:'')+(CO.phone?'\n'+CO.phone:'')}
+function orDoc(){const o=orDraft(),P=PM.proj||{},e=x=>esc(x||''),L=orLines().filter(l=>l.on&&l.q>0),acc=(getComputedStyle(document.documentElement).getPropertyValue('--acc')||'#f2b705').trim();
+ return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Material order '+e(o.po)+'</title><style>@page{size:letter;margin:12mm}body{font:13px/1.45 -apple-system,system-ui,Segoe UI,Helvetica,Arial,sans-serif;color:#111;max-width:760px;margin:0 auto;padding:20px}.hd{display:flex;justify-content:space-between;gap:20px;border-bottom:4px solid '+acc+';padding-bottom:10px}.hd img{max-height:60px;max-width:200px}h1{font-size:22px;letter-spacing:.1em;margin:14px 0 8px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}.meta span{display:block;font-size:10.5px;text-transform:uppercase;color:#666;letter-spacing:.05em}table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border:1px solid #999;padding:5px 7px;text-align:left}th{background:#eee}.r{text-align:right}</style></head><body>'+
+ '<div class="hd"><div>'+(CO.logo?'<img src="'+CO.logo+'">':'<b style="font-size:18px">'+e(CO.name)+'</b>')+'</div><div style="text-align:right;font-size:12px"><b>'+e(CO.name)+'</b><br>'+e(CO.addr).replace(/\n/g,'<br>')+(CO.phone?'<br>'+e(CO.phone):'')+(CO.email?'<br>'+e(CO.email):'')+'</div></div>'+
+ '<h1>MATERIAL ORDER</h1><div class="meta"><div><span>To</span>'+e(o.sup)+(o.email?'<br>'+e(o.email):'')+'</div><div><span>PO / order #</span>'+e(o.po)+'</div><div><span>Job</span>'+e(P.name)+(P.addr?'<br>'+e(P.addr):'')+'</div><div><span>Date</span>'+e(new Date().toLocaleDateString())+'</div><div><span>Deliver to</span>'+e(orShip())+'</div><div><span>Needed by</span>'+e(o.need||'As soon as possible')+'</div></div>'+
+ '<table><tr><th class="r">Qty</th><th>Unit</th><th>Description</th></tr>'+L.map(l=>'<tr><td class="r"><b>'+fmt(l.q,l.q%1?2:0)+'</b></td><td>'+e(l.u)+'</td><td>'+e(l.name)+(l.each?' <span style="color:#555">('+fmt(l.each,0)+' '+e(l.eu)+')</span>':'')+'</td></tr>').join('')+'</table>'+(o.notes?'<p><b>Notes:</b> '+e(o.notes)+'</p>':'')+'<p style="margin-top:20px">Ordered by: '+e(CO.who||'')+'</p></body></html>'}
+function orTsv(){const o=orDraft(),L=[['Qty','Unit','Description','Pieces/feet']];orLines().filter(l=>l.on&&l.q>0).forEach(l=>L.push([String(+(+l.q).toFixed(2)),l.u,l.name,l.each?String(l.each)+' '+l.eu:'']));return L.map(r=>r.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
+function orOpen(){let d=document.getElementById('orDlg');if(!d){d=document.createElement('dialog');d.id='orDlg';d.style.width='min(760px,96vw)';document.body.appendChild(d);
+ d.addEventListener('input',ev=>{const t=ev.target,o=orDraft();if(t.dataset.of){o[t.dataset.of]=t.value;if(t.dataset.of==='sup'&&SUP[t.value]&&!o.email){o.email=SUP[t.value];const em=d.querySelector('[data-of=email]');if(em)em.value=o.email}pmSave()}else if(t.dataset.oq){o.q[t.dataset.oq]=Math.max(0,+t.value||0);pmSave()}});
+ d.addEventListener('change',ev=>{const t=ev.target,o=orDraft();if(t.dataset.oc){if(t.checked)delete o.ex[t.dataset.oc];else o.ex[t.dataset.oc]=1;pmSave();orDraw()}if(t.dataset.of==='ship'){orDraw()}});
+ d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ora]');if(!b)return;const a=b.dataset.ora,o=orDraft(),m=document.getElementById('orMsg'),say=x=>{if(m)m.textContent=x};
+  if(a==='close'){d.close();return}
+  if(a==='reset'){o.q={};o.ex={};pmSave();orDraw();return}
+  const n=orLines().filter(l=>l.on&&l.q>0).length;if(!n){say('Nothing is checked to order.');return}
+  if(o.sup&&o.email){SUP[o.sup]=o.email;store.set(SUPK,JSON.stringify(SUP))}
+  if(a==='print'){const ok=await printDoc(orDoc());if(!ok)say('Printing is not available here. Use Download.')}
+  if(a==='dl'){const ok=await dlSave('Material order'+(o.po?' '+o.po:'')+'.html',orDoc());say(ok?'Saved. Open it and print, or Save as PDF.':'Download is not available here.')}
+  if(a==='csv'){const ok=await dlSave('Material order'+(o.po?' '+o.po:'')+'.csv','﻿'+toCsv(orTsv()));if(!ok)say('Download is not available here.')}
+  if(a==='email'){const P=PM.proj||{},sub='Material order'+(o.po?' PO '+o.po:'')+(P.name?' – '+P.name:'');let body=orText();if(body.length>1800)body=body.slice(0,1700)+'\n\n(List continues. Full order attached.)';
+   const href='mailto:'+encodeURIComponent(o.email||'')+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);const l=document.createElement('a');l.href=href;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();
+   say('Your email app should open with the order filled in. Check it, then send it yourself.'+(orText().length>1800?' The list is long, so attach the spreadsheet too.':''))}
+  if(a==='deliv'){const L=orLines().filter(l=>l.on&&l.q>0);d.close();
+   pmEdit('deliv',null,{status:'Ordered',title:'Material order'+(o.sup?' – '+o.sup:''),who:o.sup||'',po:o.po||'',qty:L.length+' line'+(L.length>1?'s':''),ord:today(),eta:o.need||'',loc:orShip(),notes:o.notes||'',items:L.map(l=>({t:fmt(l.q,l.q%1?2:0)+' '+l.u+' '+l.name,d:false}))});
+   msg('Check it over and tap Save. It goes in Project, Deliveries, where you can check off each line as it arrives.')}});}
+ orDraw();d.showModal()}
+function orDraw(){const d=document.getElementById('orDlg'),o=orDraft(),e=esc,L=orLines(),n=L.filter(l=>l.on&&l.q>0).length;
+ const fi=(k,lbl,ph,w,ty)=>'<label class="sub" style="font-weight:700;display:block;margin-top:8px">'+lbl+'<input data-of="'+k+'"'+(ty?' type="'+ty+'"':'')+(k==='sup'?' list="orSupL"':'')+' value="'+e(o[k]||'')+'" placeholder="'+e(ph||'')+'" style="display:block;width:'+(w||'100%')+';min-height:44px;font-size:16px;margin-top:3px"></label>';
+ d.innerHTML='<h2 style="margin:0 0 4px">Material order</h2><p class="sub" style="margin:0 0 6px">Uncheck anything you do not need now and change quantities. Pullsheet does not send it for you: print it, email it from your own email, or download it.</p><div style="max-height:62vh;overflow:auto;padding-right:4px">'+
+ '<datalist id="orSupL">'+Object.keys(SUP).map(x=>'<option value="'+e(x)+'">').join('')+(PM.dir||[]).filter(x=>x.co).map(x=>'<option value="'+e(x.co)+'">').join('')+'</datalist>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap">'+fi('sup','Supplier','Supply house name','260px')+fi('email','Supplier email','','260px','email')+fi('po','PO / order #','','140px')+fi('need','Needed by','','170px','date')+'</div>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="sub" style="font-weight:700;display:block;margin-top:8px">Deliver to<select data-of="ship" style="display:block;min-height:44px;font-size:16px;margin-top:3px"><option value="job"'+(!o.ship||o.ship==='job'?' selected':'')+'>Job site</option><option value="wc"'+(o.ship==='wc'?' selected':'')+'>Will call (pick up)</option><option value="other"'+(o.ship==='other'?' selected':'')+'>Somewhere else</option></select></label>'+(o.ship==='other'?fi('shipTx','Address','','320px'):'')+'</div>'+
+ fi('notes','Notes for the supplier','For example: call before delivery, gate code','100%')+
+ '<div class="tbw" style="margin-top:10px"><table class="tb" style="min-width:0"><tr><th></th><th style="text-align:right">Order</th><th>Unit</th><th>Material</th></tr>'+(L.length?L.map(l=>'<tr'+(l.on?'':' style="opacity:.45"')+'><td><input type="checkbox" data-oc="'+e(l.k)+'"'+(l.on?' checked':'')+' style="width:24px;height:24px" aria-label="Order this"></td><td style="text-align:right"><input type="number" min="0" step="any" inputmode="decimal" data-oq="'+e(l.k)+'" value="'+(+l.q.toFixed(2))+'" style="width:84px;min-height:40px"></td><td>'+e(l.u)+'</td><td>'+icon(l.r.c,'sm')+e(l.name)+(l.each?' <span class="sub">('+fmt(l.each,0)+' '+e(l.eu)+')</span>':'')+'</td></tr>').join(''):'<tr><td colspan="4" class="sub">No material yet. Pick assemblies for your takeoff items.</td></tr>')+'</table></div><div class="sub" style="margin-top:4px">'+n+' of '+L.length+' lines checked. <button data-ora="reset" style="min-height:32px;padding:2px 10px">Start over from the material list</button></div></div>'+
+ '<div id="orMsg" class="sub" style="margin-top:6px"></div><div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px;flex-wrap:wrap"><button data-ora="close">Close</button><span class="sp"></span><button data-ora="csv">Spreadsheet</button><button data-ora="dl">Download</button><button data-ora="print">Print or PDF</button><button data-ora="email">Email</button><button data-ora="deliv" class="on">Add to Deliveries</button></div>'}
+asmEl.addEventListener('click',e=>{const b=e.target.closest('[data-or]');if(b&&b.dataset.or==='open')orOpen()});
 /* ---------- bid proposal (printable / Save as PDF) ---------- */
 const COK='pullsheet:company';
 let CO={};try{CO=JSON.parse(store.get(COK)||'{}')||{}}catch(e){CO={}}
@@ -2944,7 +2989,7 @@ const PMT={
  tm:{n:'T&M tickets',one:'T&M ticket',pre:'TM',st:[['Draft','n'],['Submitted','w'],['Signed','g'],['Billed','n']],def:'Draft',done:['Signed','Billed'],title:'title',who:'who',due:'',
   f:[F('title','Work description','text',0,1),F('date','Date','date'),F('who','Foreman','who'),F('loc','Area','loc'),F('ref','Linked change request / RFI'),F('hrs','Labor hours','num'),F('men','Number of workers','num'),F('mat','Materials used','area',0,1),F('eq','Equipment used','area',0,1),F('sign','Signed by (name)')]},
  deliv:{n:'Deliveries',one:'Delivery',pre:'DEL',st:[['To order','n'],['Ordered','w'],['Shipped','w'],['Backordered','b'],['Delivered','g']],def:'To order',done:['Delivered'],title:'title',who:'who',due:'eta',
-  f:[F('title','Item / material','text',0,1),F('who','Vendor','who'),F('po','PO / order number'),F('qty','Quantity'),F('ord','Date ordered','date'),F('eta','Expected delivery','date'),F('loc','Deliver to','loc'),F('notes','Notes','area',0,1)]},
+  f:[F('title','Item / material','text',0,1),F('who','Vendor','who'),F('po','PO / order number'),F('qty','Quantity'),F('items','Items to check off when they arrive','checks'),F('ord','Date ordered','date'),F('eta','Expected delivery','date'),F('loc','Deliver to','loc'),F('notes','Notes','area',0,1)]},
  close:{n:'Closeout',one:'Closeout item',pre:'CLO',st:[['Not started','n'],['In progress','w'],['Submitted','w'],['Accepted','g']],def:'Not started',done:['Accepted'],title:'title',who:'who',due:'due',
   f:[F('title','Item','text',0,1),F('kind','Type','sel',['As-builts','O&M manuals','Warranty','Test reports','Attic stock','Owner training','Permit sign-off','Lien waiver','Other']),F('who','Responsible','who'),F('due','Due','date'),F('notes','Notes','area',0,1)]},
  dir:{n:'Directory',one:'Contact',pre:'',st:null,title:'name',who:'',due:'',nonum:1,
@@ -3019,11 +3064,11 @@ function pmEdit(k,id,pre){const T=PMT[k];let r=id?PM[k].find(x=>x.id===id):null;
   ck.onclick=e=>{const x=e.target.closest('[data-cx]');if(x){pmCur.items.splice(+x.dataset.cx,1);draw();return}if(e.target.id==='ckAdd'){const i=$('#ckNew');if(i.value.trim()){pmCur.items.push({t:i.value.trim(),d:false});draw();$('#ckNew').focus()}}};
   ck.onchange=e=>{const i=e.target.dataset.ci;if(i!==undefined)pmCur.items[+i].d=e.target.checked};
   ck.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='ckNew'){e.preventDefault();$('#ckAdd').click()}};
-  const tp=d.querySelector('[data-f=tpl]');tp.onchange=()=>{if(!pmCur.items.length&&CHK_TPL[tp.value]){pmCur.items=CHK_TPL[tp.value].map(t=>({t,d:false}));const ti=d.querySelector('[data-f=title]');if(!ti.value)ti.value=tp.value;draw()}}}
+  const tp=d.querySelector('[data-f=tpl]');if(tp)tp.onchange=()=>{if(!pmCur.items.length&&CHK_TPL[tp.value]){pmCur.items=CHK_TPL[tp.value].map(t=>({t,d:false}));const ti=d.querySelector('[data-f=title]');if(!ti.value)ti.value=tp.value;draw()}}}
  $('#pmCancel').onclick=()=>d.close();
  if(!nw)$('#pmDel').onclick=()=>{if($('#pmDel').dataset.s){PM[k]=PM[k].filter(x=>x.id!==r.id);pmSave();d.close();pmRender()}else{$('#pmDel').dataset.s=1;$('#pmDel').textContent='Tap again to delete'}};
  $('#pmSaveB').onclick=()=>{d.querySelectorAll('[data-f]').forEach(el=>{r[el.dataset.f]=el.value.trim()});if(ck)r.items=pmCur.items;
-  if(k==='chk'&&r.items&&r.items.length&&r.items.every(x=>x.d)&&r.status==='Open')r.status='Complete';
+  if(k==='chk'&&r.items&&r.items.length&&r.items.every(x=>x.d)&&r.status==='Open')r.status='Complete';if(k==='deliv'&&r.items&&r.items.length&&r.items.every(x=>x.d)&&r.status!=='Delivered')r.status='Delivered';
   if(nw){if(!T.nonum){PM.seq[k]=(PM.seq[k]||0)+1;r.no=PM.seq[k]}r.t=Date.now();PM[k].push(r)}pmSave();d.close();pmRender()}}
 function pmExport(k){const T=PMT[k];const cols=(T.nonum?[]:['No.']).concat(T.st?['Status']:[],T.f.map(f=>f.l));
  const cl=v=>String(v==null?'':v).replace(/[\t\r\n]+/g,' ');
@@ -3177,7 +3222,8 @@ const NEWS=[
  {b:'2026-12-12y',t:'App tour',x:'Replay this tour or see what\'s new any time from the buttons at the bottom of the menu.'},
  {b:'2026-12-12z',t:'Wire pull schedule',x:'Assemblies has a new Pull schedule tab. Every conduit run gets a line with its circuit, from and to, wires and pull length with makeup. Check off pulls as you go, and print it for the crew.',v:'asm',sel:'#vAsm'},
  {b:'2026-12-12za',t:'Panel schedules',x:'Project has a new Panel schedules page. Add a panel, fill in circuits, VA and breakers, and see the load on each phase. Tap Fill from takeoff to bring in circuits you typed in the Pull schedule, like LP1-1,3.',v:'pm',sel:'#vPm'},
- {b:'2026-12-12zb',t:'Bid proposals',x:'In Assemblies, Estimate, tap Make proposal. Add your logo and company details once, then the scope, what is and is not included, and the price. Print it or save it as a PDF to send.',v:'asm',sel:'#vAsm'}
+ {b:'2026-12-12zb',t:'Bid proposals',x:'In Assemblies, Estimate, tap Make proposal. Add your logo and company details once, then the scope, what is and is not included, and the price. Print it or save it as a PDF to send.',v:'asm',sel:'#vAsm'},
+ {b:'2026-12-12zc',t:'Material orders',x:'In Material list, tap Make order. Pick what to order and how many, then print it, email it from your own email, or download it. Add to Deliveries puts every line in Project, Deliveries so you can check them off as they arrive.',v:'asm',sel:'#vAsm'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
