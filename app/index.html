@@ -333,6 +333,10 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
 }
 #sigDlg{width:min(720px,96vw)}#sigC{width:100%;height:220px;background:#fff;border:2px dashed var(--line);border-radius:12px;touch-action:none;display:block;cursor:crosshair}
 .tmSig{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.tmSig img{max-height:90px;max-width:100%;background:#fff;border-radius:6px}
+#acSel{position:fixed;z-index:40;cursor:crosshair;touch-action:none;background:rgba(240,129,47,.05)}
+#acSel .bx{position:absolute;border:2px dashed #f0812f;background:rgba(240,129,47,.12)}
+#acBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:41;background:var(--panel);color:var(--ink);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 20px)}
+#acBar button{min-height:44px}#acBar input[type=range]{width:140px}
 </style>
 </head>
 <body>
@@ -528,6 +532,7 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
     <div class="form" style="margin-top:8px"><label class="fl"><input type="checkbox" id="lbl" checked> Show lengths</label><label class="fl"><input type="checkbox" id="esnap" checked> Snap to run ends</label><button id="cont" class="full hide">Start from last run’s end</button></div>
     <h3>Items</h3>
     <div id="items"></div>
+    <button id="acB" class="hide" style="width:100%;margin-top:6px;min-height:44px">Auto-count: find matching symbols</button>
     <div class="form" style="margin-top:6px">
       <input id="inName" class="full" placeholder="New item (e.g. Duplex receptacle)">
       <select id="inType"><option value="count">Count</option><option value="linear">Linear</option><option value="route">Conduit run (90°)</option><option value="area">Area</option></select>
@@ -695,7 +700,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12zi-tmsign');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12zj-autocount');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -815,7 +820,7 @@ function draw(){
   const col=id=>(S.items.find(i=>i.id===id)||{color:'#888'}).color;
   drawZones(c);
   S.meas.filter(m=>m.page===S.page).forEach(m=>shape(c,m.type,m.pts,col(m.item),m.segs,false,lw));
-  drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);
+  drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);if(window.acDraw)acDraw(c);
   if(S.tool==='zone')zonePrev(c);else if(S.pts.length){const it=S.items.find(i=>i.id===S.item);if(it){let p=S.pts.slice();if(S.hover)p.push(S.hover);shape(c,it.type,p,it.color,null,true,lw)}}
   if(S.hover&&!S.pts.length&&(S.tool==='route'||S.tool==='linear')){c.strokeStyle='#2a9d4a';c.lineWidth=2/S.zoom;c.beginPath();c.arc(S.hover.x,S.hover.y,8/S.zoom,0,7);c.stroke()}
   if(S.cal.length){c.strokeStyle='#e08a00';c.fillStyle='#e08a00';const p=S.cal.concat(S.hover&&S.cal.length<2?[S.hover]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.stroke();p.forEach(q=>{c.beginPath();c.arc(q.x,q.y,4/S.zoom,0,7);c.fill()})}
@@ -968,6 +973,7 @@ ov.addEventListener('pointermove',e=>{if(S.tool==='pan'||e.pointerType==='touch'
 ov.addEventListener('click',e=>{
   if(Date.now()-lastG<350)return;
   if(S.moveNote){const n=S.notes.find(x=>x.id===S.moveNote);S.moveNote=null;if(n){const q=ptr(e),pin=notePin(n,S.page);if(pin){pin.u=q.x/S.base.w;pin.v=q.y/S.base.h}save();draw();msg('Pin moved.');openNote(n.id,false)}return}
+  if(window.acClick&&acClick(e))return;
   if(window.phClick&&phClick(e))return;
   if(S.tool==='pan'||S.tool==='note'){const h=notePinAt(ptr(e));if(h){openNote(h.id,false);return}}
   if(S.tool==='mu'){muClick(ptr(e));return}
@@ -3345,7 +3351,8 @@ const NEWS=[
  {b:'2026-12-12zf',t:'Budget vs actual hours',x:'Project, Budget vs actual: set the budget hours (or copy them from the Estimate) and see hours used from Timesheets and Daily logs, hours left, and where you will end up based on percent complete.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zg',t:'Works on iPhone',x:'On a phone the top bar is one row you can swipe sideways, and the menu slides up from the bottom so the drawing gets the whole screen. Tap Menu to open it, tap the drawing to tuck it away.'},
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
- {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'}
+ {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
+ {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
@@ -3535,6 +3542,69 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-tm
  if(a==='dl'){const ok=await dlSave(safeName(tmNo(r)+' '+((PM.proj||{}).name||''))+'.html',tmDoc(r));say(ok?'Saved. Open it and print, or Save as PDF, then attach it to your email.':'Download is not available here.');return}
  if(a==='email'){const P=PM.proj||{},sub=tmNo(r)+(P.name?' – '+P.name:'')+(r.date?' – '+r.date:''),l=document.createElement('a');l.href='mailto:?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(tmText(r)+'\n\n(Signed PDF attached.)');l.target='_blank';document.body.appendChild(l);l.click();l.remove();
   say('Your email app should open. Attach the PDF: tap Print or PDF (or Download) first and save it.')}},true);
+})();
+</script>
+<script>/* ===== Auto-count: box one symbol, find the matching ones on the page (runs on this device, no internet service) ===== */
+(function(){
+const AC={mode:null,box:null,cands:[],thr:.72,item:null,rot:false};
+const $$=id=>document.getElementById(id);
+function it(){return S.items.find(i=>i.id===S.item)}
+function showBtn(){const b=$$('acB');if(!b)return;const x=it();b.classList.toggle('hide',!(x&&x.type==='count'&&(S.doc||S.img)))}
+const oP=window.panel;if(typeof oP==='function'){window.panel=function(){const r=oP.apply(this,arguments);showBtn();return r};try{panel=window.panel}catch(e){}}
+async function renderGray(k){const W=Math.max(1,Math.round(S.base.w*k)),H=Math.max(1,Math.round(S.base.h*k)),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,W,H);
+ if(S.doc){const pg=await S.doc.getPage(S.page);await pg.render({canvasContext:g,viewport:pg.getViewport({scale:k})}).promise}else g.drawImage(S.img,0,0,W,H);
+ const d=g.getImageData(0,0,W,H).data,a=new Float32Array(W*H);for(let i=0,j=0;j<a.length;i+=4,j++)a[j]=255-((d[i]*77+d[i+1]*150+d[i+2]*29)>>8);return{W,H,a}}
+function integ(a,W,H,sq){const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let r=0;for(let x=0;x<W;x++){const v=sq?a[y*W+x]*a[y*W+x]:a[y*W+x];r+=v;I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+r}}return I}
+const box=(I,W,x,y,w,h)=>I[(y+h)*(W+1)+x+w]-I[y*(W+1)+x+w]-I[(y+h)*(W+1)+x]+I[y*(W+1)+x];
+function crop(P,x,y,w,h){const t=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)t[j*w+i]=P.a[(y+j)*P.W+x+i];return{w,h,t}}
+function rot90(T){const w=T.h,h=T.w,t=new Float32Array(w*h);for(let j=0;j<T.h;j++)for(let i=0;i<T.w;i++)t[i*w+(T.h-1-j)]=T.t[j*T.w+i];return{w,h,t}}
+function prep(T){const n=T.w*T.h;let m=0;for(let i=0;i<n;i++)m+=T.t[i];m/=n;const c=new Float32Array(n);let v=0;for(let i=0;i<n;i++){c[i]=T.t[i]-m;v+=c[i]*c[i]}let ink=0;for(let i=0;i<n;i++)if(T.t[i]>80)ink++;return Object.assign({},T,{c,v,ink,n})}
+function ncc(P,I1,I2,T,x,y){const s1=box(I1,P.W,x,y,T.w,T.h),s2=box(I2,P.W,x,y,T.w,T.h),vw=s2-s1*s1/T.n;if(vw<=1e-6||T.v<=1e-6)return -1;let cr=0;const W=P.W,a=P.a,c=T.c;for(let j=0;j<T.h;j++){const o=(y+j)*W+x,q=j*T.w;for(let i=0;i<T.w;i++)cr+=a[o+i]*c[q+i]}return cr/Math.sqrt(vw*T.v)}
+async function find(bx){/* bx in base units */const it0=it();if(!it0)return;
+ const sz=Math.max(bx.w,bx.h);let k=Math.min(3,Math.max(.25,28/sz));while(S.base.w*S.base.h*k*k>9e6&&k>.2)k*=.9;const k1=k/2;
+ msg('Looking for matching symbols…');await new Promise(r=>setTimeout(r,30));
+ const P=await renderGray(k),Q=await renderGray(k1);
+ const T0=prep(crop(P,Math.max(0,Math.round(bx.x*k)),Math.max(0,Math.round(bx.y*k)),Math.min(P.W-1,Math.round(bx.w*k)),Math.min(P.H-1,Math.round(bx.h*k))));
+ const T1=prep(crop(Q,Math.max(0,Math.round(bx.x*k1)),Math.max(0,Math.round(bx.y*k1)),Math.min(Q.W-1,Math.round(bx.w*k1)),Math.min(Q.H-1,Math.round(bx.h*k1))));
+ if(T0.ink<4){msg('There is not enough of a symbol in that box. Try again with the box tight around one symbol.',true);return}
+ const rots=[[T0,T1]];if(AC.rot){let a=T0,b=T1;for(let r=0;r<3;r++){a=prep(rot90(a));b=prep(rot90(b));rots.push([a,b])}}
+ const QI1=integ(Q.a,Q.W,Q.H),QI2=integ(Q.a,Q.W,Q.H,true),QB=new Float32Array(Q.a.length);for(let i=0;i<QB.length;i++)QB[i]=Q.a[i]>80?1:0;const QIB=integ(QB,Q.W,Q.H);
+ const PI1=integ(P.a,P.W,P.H),PI2=integ(P.a,P.W,P.H,true);
+ let found=[];const t0=Date.now();
+ for(const [TT,Tq] of rots){const lo=Tq.ink*.6-2,hi=Tq.ink*1.5+2,sc=new Float32Array(Q.W*Q.H).fill(-1);
+  for(let y=0;y<=Q.H-Tq.h;y++){for(let x=0;x<=Q.W-Tq.w;x++){const ink=box(QIB,Q.W,x,y,Tq.w,Tq.h);if(ink<lo||ink>hi)continue;sc[y*Q.W+x]=ncc(Q,QI1,QI2,Tq,x,y)}
+   if((y&63)===0&&Date.now()-t0>200){msg('Looking for matching symbols… '+Math.round(y/Q.H*100)+'%');await new Promise(r=>setTimeout(r,0))}}
+  const R=Math.max(2,Math.round(Math.min(Tq.w,Tq.h)*.6));
+  for(let y=0;y<=Q.H-Tq.h;y++)for(let x=0;x<=Q.W-Tq.w;x++){const v=sc[y*Q.W+x];if(v<.45)continue;let mx=true;for(let j=-R;j<=R&&mx;j++){const yy=y+j;if(yy<0||yy>Q.H-Tq.h)continue;for(let i=-R;i<=R;i++){const xx=x+i;if(xx<0||xx>Q.W-Tq.w||(i===0&&j===0))continue;const u=sc[yy*Q.W+xx];if(u>v||(u===v&&(j<0||(j===0&&i<0)))){mx=false;break}}}
+   if(!mx)continue;/* refine at full size */let bs=-1,bxp=0,byp=0;const cx=Math.round(x*2),cy=Math.round(y*2);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const xx=cx+i,yy=cy+j;if(xx<0||yy<0||xx>P.W-TT.w||yy>P.H-TT.h)continue;const v2=ncc(P,PI1,PI2,TT,xx,yy);if(v2>bs){bs=v2;bxp=xx;byp=yy}}
+   if(bs>=.5)found.push({x:(bxp+TT.w/2)/k,y:(byp+TT.h/2)/k,s:bs,r:Math.max(TT.w,TT.h)/2/k})}}
+ /* merge duplicates across turns, best first */found.sort((a,b)=>b.s-a.s);const keep=[];found.forEach(f=>{if(!keep.some(g=>Math.hypot(g.x-f.x,g.y-f.y)<Math.max(f.r,g.r)*.8))keep.push(f)});
+ /* skip ones already counted for this item */const have=S.meas.filter(m=>m.item===it0.id&&m.page===S.page&&m.type==='count').map(m=>m.pts[0]);
+ AC.cands=keep.filter(f=>!have.some(p=>Math.hypot(p.x-f.x,p.y-f.y)<f.r)).map(f=>Object.assign(f,{off:false}));AC.item=it0.id;AC.box=null;draw();bar()}
+function shown(){return AC.cands.filter(c=>c.s>=AC.thr)}
+function bar(){let b=$$('acBar');if(!AC.cands.length&&!b){msg('No matching symbols found. Try a tighter box, or turn on "also find turned symbols".',true);return}
+ if(!b){b=document.createElement('div');b.id='acBar';document.body.appendChild(b);
+  b.addEventListener('input',e=>{if(e.target.id==='acThr'){AC.thr=+e.target.value;upd()}});
+  b.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='acNo')end();if(t.id==='acAdd')add()})}
+ const x=S.items.find(i=>i.id===AC.item);b.innerHTML='<b id="acN"></b><span class="sub">Tap any wrong ones to skip them.</span><label class="sub" style="display:flex;align-items:center;gap:6px">Fewer<input id="acThr" type="range" min="0.5" max="0.95" step="0.01" value="'+AC.thr+'" style="direction:rtl">More</label><button id="acNo">Cancel</button><button id="acAdd" class="on"></button>';upd();
+ msg('Found matches for <b>'+esc(x?x.name:'')+'</b>. Check them on the plan, then tap Add.')}
+function upd(){const l=shown(),n=l.filter(c=>!c.off).length,x=S.items.find(i=>i.id===AC.item);const N=$$('acN'),A=$$('acAdd');if(N)N.textContent=n+' found';if(A){A.textContent='Add '+n+' to '+(x?x.name:'item');A.disabled=!n}draw()}
+function add(){const x=S.items.find(i=>i.id===AC.item);if(!x){end();return}const l=shown().filter(c=>!c.off);l.forEach(c=>S.meas.push({id:uid(),item:x.id,page:S.page,type:'count',pts:[{x:c.x,y:c.y}],qty:1,auto:1}));save();const n=l.length;end();panel();draw();msg('Added '+n+' to <b>'+esc(x.name)+'</b>. Undo takes them off one at a time.')}
+function end(){AC.cands=[];AC.mode=null;AC.box=null;const b=$$('acBar');if(b)b.remove();const o=$$('acSel');if(o)o.remove();draw()}
+window.acDraw=function(c){const z=S.zoom;if(!AC.cands.length)return;shown().forEach(f=>{c.save();c.lineWidth=2.5/z;c.strokeStyle=f.off?'#8a949d':'#f0812f';c.setLineDash(f.off?[4/z,4/z]:[]);c.beginPath();c.arc(f.x,f.y,Math.max(f.r*1.15,9/z),0,7);c.stroke();if(f.off){c.beginPath();c.moveTo(f.x-f.r*.7,f.y-f.r*.7);c.lineTo(f.x+f.r*.7,f.y+f.r*.7);c.stroke()}c.restore()})};
+window.acClick=function(e){if(!AC.cands.length)return false;const q=ptr(e);let best=null,bd=1e9;shown().forEach(f=>{const d=Math.hypot(f.x-q.x,f.y-q.y);if(d<Math.max(f.r*1.3,22/S.zoom)&&d<bd){bd=d;best=f}});if(best){best.off=!best.off;upd()}return true};
+function startBox(){const x=it();if(!x||x.type!=='count'){msg('Pick a Count item first.',true);return}end();if(typeof setTool==='function')setTool('pan');
+ const v=$$('view').getBoundingClientRect(),o=document.createElement('div');o.id='acSel';o.style.left=v.left+'px';o.style.top=v.top+'px';o.style.width=v.width+'px';o.style.height=v.height+'px';
+ o.innerHTML='<div class="bx" style="display:none"></div><div style="position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--panel);color:var(--ink);border-radius:12px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94%"><span>Drag a box tight around <b>one</b> '+esc(x.name)+' symbol.</span><label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="acRot"'+(AC.rot?' checked':'')+'> also find turned symbols</label><button id="acCx">Cancel</button></div>';
+ document.body.appendChild(o);const bxEl=o.querySelector('.bx');let st=null;
+ o.querySelector('#acCx').onclick=ev=>{ev.stopPropagation();end()};o.querySelector('#acRot').onchange=ev=>{AC.rot=ev.target.checked};
+ o.addEventListener('pointerdown',ev=>{if(ev.target.closest('button,label,input'))return;st={x:ev.clientX,y:ev.clientY};o.setPointerCapture(ev.pointerId);bxEl.style.display='block';ev.preventDefault()});
+ o.addEventListener('pointermove',ev=>{if(!st)return;const l=Math.min(st.x,ev.clientX)-v.left,t=Math.min(st.y,ev.clientY)-v.top;bxEl.style.left=l+'px';bxEl.style.top=t+'px';bxEl.style.width=Math.abs(ev.clientX-st.x)+'px';bxEl.style.height=Math.abs(ev.clientY-st.y)+'px'});
+ o.addEventListener('pointerup',async ev=>{if(!st)return;const r=ov.getBoundingClientRect(),a={x:(Math.min(st.x,ev.clientX)-r.left)/S.zoom,y:(Math.min(st.y,ev.clientY)-r.top)/S.zoom},w=Math.abs(ev.clientX-st.x)/S.zoom,h=Math.abs(ev.clientY-st.y)/S.zoom;st=null;
+  if(w*S.zoom<8||h*S.zoom<8){bxEl.style.display='none';return}o.remove();try{await find({x:a.x,y:a.y,w,h})}catch(err){if(typeof dbg==='function')dbg('autocount failed',err);msg('Auto-count could not finish: '+(err.message||err),true)}})}
+document.addEventListener('click',e=>{if(e.target.closest('#acB'))startBox()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(AC.cands.length||$$('acSel')))end()});
+showBtn();window.psAuto={AC,find,startBox,end};
 })();
 </script>
 </body>
