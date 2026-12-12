@@ -293,6 +293,15 @@ dialog{border-radius:16px}
 #acctB{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px}#acctB i{position:absolute;right:6px;bottom:6px;width:9px;height:9px;border-radius:50%;background:#8a949d;box-shadow:0 0 0 2px var(--steel)}
 #updNote{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9999;background:#2f9e5b;color:#fff;border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 #syncNote{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:var(--acc);color:var(--accInk);border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+
+#tourDim{position:fixed;inset:0;z-index:10000;background:transparent}
+#tourHole{position:fixed;z-index:10001;border-radius:12px;box-shadow:0 0 0 4px var(--acc),0 0 0 9999px rgba(10,16,24,.62);pointer-events:none;transition:all .25s ease}
+#tourCard{position:fixed;z-index:10002;width:min(400px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.45);padding:18px 18px 14px;font-size:17px;line-height:1.45}
+#tourCard h2{margin:0 0 6px;font-size:21px}#tourCard p{margin:0 0 12px}
+#tourCard .tn{font-size:13px;color:var(--mute);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+#tourCard .tourB{display:flex;gap:8px;align-items:center}#tourCard .tourR{margin-left:auto;display:flex;gap:8px}
+#tourCard button{min-height:46px;min-width:72px;font-size:16px;border-radius:10px}
+#tourCard .tdots{display:flex;gap:5px;margin:0 0 12px}#tourCard .tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}#tourCard .tdots i.on{background:var(--acc)}
 </style>
 </head>
 <body>
@@ -511,7 +520,7 @@ dialog{border-radius:16px}
     <h3>Totals</h3>
     <select id="grp" class="full" aria-label="Group totals by"><option value="sys">Group by system</option><option value="room">Group by room</option></select>
     <div id="totals"></div>
-    <div class="about"><button data-acct>Account and sync</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button></div>
+    <div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button></div>
 </aside>
 </main>
 <section id="asm" class="hide"></section>
@@ -652,7 +661,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12x-home');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12y-tour');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -2868,7 +2877,7 @@ function pmDash(){const p=PM.proj;
  const byD=(a,b)=>a[2].localeCompare(b[2]);
  h+='<div class="pm2"><div class="card"><h2>Overdue</h2>'+(od.length?od.sort(byD).map(([k,r])=>pmRow(k,r,1)).join(''):'<div class="sub">Nothing is overdue.</div>')+'</div>';
  h+='<div class="card"><h2>Due in the next 7 days</h2>'+(soon.length?soon.sort(byD).map(([k,r])=>pmRow(k,r,1)).join(''):'<div class="sub">Nothing due this week.</div>')+'</div></div>';
- h+=pmLook();return h+'<div class="about"><button data-acct>Account and sync</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button></div>'}
+ h+=pmLook();return h+'<div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button></div>'}
 function pmLook(){const t0=today(),d0=new Date(t0+'T12:00:00'),mon=addDays(t0,-((d0.getDay()+6)%7)),end=addDays(mon,20),n0=dayNum(mon);
  const l=PM.sched.filter(r=>r.start&&(r.finish||r.start)&&!isDone('sched',r)&&(r.finish||r.start)>=mon&&r.start<=end).sort((a,b)=>a.start.localeCompare(b.start));
  let h='<div class="card"><h2>3-week look-ahead</h2><div class="la"><div class="lah"><span class="lal"></span><div class="lat">'+[0,1,2].map(i=>'<b>Week of '+addDays(mon,i*7).slice(5)+'</b>').join('')+'</div></div>';
@@ -2989,6 +2998,65 @@ addEventListener('hashchange',()=>showView(hashView()));
 aLoad();fillAsm();
 panel();msg('Open a PDF or image drawing to begin.');
 showView(hashView());
+</script>
+<script>/* ===== Get to know the app: first-time tour + What's new ===== */
+(function(){
+const TK='pullsheet:tour';
+/* ADD A LINE HERE WITH EVERY BUILD THAT HAS SOMETHING NEW FOR THE PERSON. Newest last. */
+const NEWS=[
+ {b:'2026-12-12s',t:'Feet and inches',x:'Conduit runs and linear lengths now show like 10\'4" instead of 10.3.'},
+ {b:'2026-12-12t',t:'One-time assemblies',x:'In the Material list, pick "+ One-time" on an item to build an assembly just for that item, like a home run with its own wires. It will not clutter My assemblies.',v:'asm',sel:'#vAsm'},
+ {b:'2026-12-12u',t:'Bolts, nuts and washers',x:'Hex, carriage, strut and lag bolts, nuts and washers are in the parts list now.',v:'asm',sel:'#vAsm'},
+ {b:'2026-12-12v',t:'Send everything',x:'Tap the cloud button, then Send everything from this device, to copy all your projects, prices and assemblies to your account.',sel:'#acctB'},
+ {b:'2026-12-12w',t:'Open drawing goes to Plan sets',x:'Open drawing now takes you to Plan sets, where you add plans and open them.',sel:'#open'},
+ {b:'2026-12-12x',t:'Logo goes home',x:'Tap the Pullsheet logo any time to get back to the Project overview.',sel:'#brandB'},
+ {b:'2026-12-12y',t:'App tour',x:'Replay this tour or see what\'s new any time from the buttons at the bottom of the menu.'}
+];
+const WELCOME=[
+ {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
+ {sel:'#vTake',up:1,v:'take',t:'Three main screens',x:'Takeoff is where you count and measure on your drawings. Assemblies is what each item is built from. Project holds everything else for the job.'},
+ {sel:'#open',v:'take',t:'Open drawing',x:'Takes you to Plan sets. Add your PDF or picture of the plans there, then tap Open.'},
+ {sel:'#side',v:'take',t:'The menu',x:'Set the scale for each page, add items like receptacles or conduit runs, draw rooms and add notes. Totals are at the bottom.'},
+ {sel:'#tPan',up:1,v:'take',t:'Tools',x:'Pan moves the drawing. Markup adds clouds, notes and electrical symbols. Set scale measures a known length on the page.'},
+ {sel:'#vAsm',up:1,v:'asm',t:'Assemblies',x:'Tell Pullsheet what goes into each item, like box, ring, device and plate. The Prices tab is where you type in your prices.'},
+ {sel:'#vPm',up:1,v:'pm',t:'Project',x:'Overview, plan sets, tasks, schedule, daily log, RFIs, punch list and more, all for this job.'},
+ {sel:'#exp',v:'take',t:'Export',x:'Save your material list as a spreadsheet, or make a backup of your work.'},
+ {sel:'#acctB',v:'take',t:'Your account',x:'Sign in here so your work is the same on your iPad, phone and computer.'},
+ {sel:'#brandB',v:'take',t:'Home',x:'Tap the Pullsheet logo any time to get back to the Project overview.'},
+ {t:'You are all set',x:'You can replay this tour any time with App tour at the bottom of the menu. When new features come out, a short What\'s new tour will show you just those.'}
+];
+const latest=NEWS[NEWS.length-1].b;
+function st(){try{return JSON.parse(localStorage.getItem(TK))||{}}catch(e){return{}}}
+function save(o){try{localStorage.setItem(TK,JSON.stringify(Object.assign(st(),o)))}catch(e){}}
+let steps=[],ix=0,startView='',els=null,kind='';
+function curView(){return !$('#asm').classList.contains('hide')?'asm':!$('#pm').classList.contains('hide')?'pm':'take'}
+function build(){const d=document.createElement('div');d.id='tourDim';const h=document.createElement('div');h.id='tourHole';const c=document.createElement('div');c.id='tourCard';c.setAttribute('role','dialog');c.setAttribute('aria-live','polite');
+ document.body.append(d,h,c);els={d,h,c};d.onclick=e=>e.stopPropagation();
+ c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='next'){if(ix<steps.length-1){ix++;show()}else end()}else if(b.dataset.a==='back'){if(ix>0){ix--;show()}}else if(b.dataset.a==='skip')end()});
+ addEventListener('resize',place);addEventListener('keydown',key,true)}
+function key(e){if(!els)return;if(e.key==='Escape'){end();e.preventDefault()}else if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ix<steps.length-1){ix++;show()}else end()}else if(e.key==='ArrowLeft'){e.preventDefault();if(ix>0){ix--;show()}}}
+function target(s){if(!s.sel)return null;let el=document.querySelector(s.sel);if(!el)return null;if(s.up&&el.parentElement&&el.parentElement.classList.contains('seg'))el=el.parentElement;const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight?r:null}
+function place(){if(!els)return;const s=steps[ix],{h,c}=els,r=target(s),cw=c.offsetWidth,ch=c.offsetHeight,W=innerWidth,H=innerHeight,m=12;
+ if(!r){h.style.cssText='left:50%;top:50%;width:0;height:0;box-shadow:0 0 0 9999px rgba(10,16,24,.62)';c.style.left=Math.max(m,(W-cw)/2)+'px';c.style.top=Math.max(m,(H-ch)/2)+'px';return}
+ const p=6,L=Math.max(2,r.left-p),T=Math.max(2,r.top-p),Wd=Math.min(W-4,r.width+2*p),Hd=Math.min(H-4,r.height+2*p);h.style.cssText='left:'+L+'px;top:'+T+'px;width:'+Wd+'px;height:'+Hd+'px';
+ let x,y;if(T+Hd+m+ch<=H){y=T+Hd+m;x=r.left+r.width/2-cw/2}else if(T-m-ch>=0){y=T-m-ch;x=r.left+r.width/2-cw/2}else if(L-m-cw>=0){x=L-m-cw;y=r.top+r.height/2-ch/2}else if(L+Wd+m+cw<=W){x=L+Wd+m;y=r.top+r.height/2-ch/2}else{x=(W-cw)/2;y=H-ch-m}
+ c.style.left=Math.min(W-cw-m,Math.max(m,x))+'px';c.style.top=Math.min(H-ch-m,Math.max(m,y))+'px'}
+function show(){const s=steps[ix],e=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ if(s.v&&curView()!==s.v)showView(s.v);if(s.v==='take'&&$('#side')&&getComputedStyle($('#side')).display==='none'&&s.sel==='#side'&&$('#showP'))$('#showP').click();
+ if(s.sel){const el=document.querySelector(s.sel);if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
+ const last=ix===steps.length-1;
+ els.c.innerHTML='<div class="tn">'+(kind==='news'?'What&rsquo;s new':'Get to know Pullsheet')+'</div><h2>'+e(s.t)+'</h2><p>'+e(s.x)+'</p>'+(steps.length>1?'<div class="tdots">'+steps.map((_,i)=>'<i'+(i===ix?' class="on"':'')+'></i>').join('')+'</div>':'')+
+  '<div class="tourB">'+(last?'':'<button data-a="skip">Skip</button>')+'<div class="tourR">'+(ix>0?'<button data-a="back">Back</button>':'')+'<button data-a="next" class="on">'+(last?'Done':'Next')+'</button></div></div>';
+ requestAnimationFrame(place);setTimeout(place,60);setTimeout(()=>{const b=els&&els.c.querySelector('[data-a=next]');if(b)b.focus({preventScroll:true})},30)}
+function start(list,k){if(els)end(true);if(!list.length)return;document.querySelectorAll('dialog[open]').forEach(d=>d.close());steps=list;ix=0;kind=k;startView=curView();build();show();if(typeof dbg==='function')dbg('tour start '+k)}
+function end(quiet){if(!els)return;removeEventListener('resize',place);removeEventListener('keydown',key,true);Object.values(els).forEach(x=>x.remove());els=null;
+ if(kind==='welcome')save({done:1,news:latest});else if(kind==='news')save({news:latest});if(!quiet&&curView()!==startView)showView(startView)}
+function newsSteps(since){const l=NEWS.filter(n=>!since||n.b>since);return l.map(n=>({t:n.t,x:n.x,sel:n.sel,v:n.v,up:n.sel==='#vAsm'}))}
+window.psTour={welcome:()=>start(WELCOME,'welcome'),news:all=>{const l=newsSteps(all?'':st().news);start(l.length?l:newsSteps(''),'news')}};
+document.addEventListener('click',e=>{if(e.target.closest('[data-tour]'))psTour.welcome();else if(e.target.closest('[data-news]'))psTour.news(true)});
+/* on open: first time = full tour; later = only what is new since last time */
+setTimeout(()=>{if(document.querySelector('dialog[open]'))return;const o=st();if(!o.done)psTour.welcome();else if(!o.news||o.news<latest){const l=newsSteps(o.news);if(l.length)start(l,'news');else save({news:latest})}},1500);
+})();
 </script>
 </body>
 </html>
