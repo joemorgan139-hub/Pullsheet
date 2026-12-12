@@ -661,7 +661,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-12za-panels');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-12zb-proposal');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -2578,6 +2578,7 @@ function estSumHtml(t){const L=(a,b,x)=>'<tr'+(x?' style="font-weight:800"':'')+
 function estHtml(){const rows=estRows(),t=estTot(rows);
  let h='<div class="card"><h2>Bid settings</h2><div class="form">'+[['rate','Labor rate ($ per hour)'],['tax','Sales tax on material (%)'],['oh','Overhead (%)'],['pr','Profit (%)']].map(([k,n])=>'<label class="sub">'+n+'<input type="number" min="0" step="any" inputmode="decimal" data-e="set" data-f="'+k+'" value="'+esc(ES[k]||'')+'" placeholder="0"></label>').join('')+'</div><div class="sub" style="margin-top:6px">These and your prices save on this device and are used for every project.</div></div>';
  h+='<div class="card"><h2>Summary</h2><div id="estSum">'+estSumHtml(t)+'</div></div>';
+ h+='<div class="card"><div class="pmhead"><h2>Bid proposal</h2><span class="sp"></span><button data-bp="open" class="on">Make proposal</button></div><p class="sub" style="margin:0">Turn this estimate into a clean quote with your logo, scope, inclusions, exclusions and price. Print it or save it as a PDF to send.</p></div>';
  {const its=S.items.filter(it=>A.list.some(x=>x.id===it.assemblyId));
   h+='<div class="card"><h2>Install time</h2>';
   if(!its.length)h+='<div class="sub">Pick an assembly for your takeoff items in Material list.</div>';
@@ -2605,6 +2606,56 @@ function renderAsm(){const sc=$('#asm').scrollTop;
  if(A.tab==='lib')aprev();$('#asm').scrollTop=sc}
 const asmEl=$('#asm');
 
+
+/* ---------- bid proposal (printable / Save as PDF) ---------- */
+const COK='pullsheet:company';
+let CO={};try{CO=JSON.parse(store.get(COK)||'{}')||{}}catch(e){CO={}}
+const coSave=()=>store.set(COK,JSON.stringify(CO));
+function bpGet(){if(!PM.bid||typeof PM.bid!=='object')PM.bid={};const b=PM.bid;if(!b.no)b.no='';if(!b.valid)b.valid=30;if(!b.show)b.show='lump';if(!b.round)b.round='0';return b}
+function bpTotal(){const t=estTot(estRows()),b=bpGet(),r=+b.round||0;let tot=t.bid;if(r>0)tot=Math.ceil(tot/r-1e-9)*r;if(b.over!==undefined&&b.over!==''&&+b.over>0)tot=+b.over;return{t,tot}}
+function bpDoc(){const b=bpGet(),P=PM.proj||{},e=x=>esc(x||''),{t,tot}=bpTotal(),acc=(getComputedStyle(document.documentElement).getPropertyValue('--acc')||'#f2b705').trim(),
+ lines=x=>String(x||'').split('\n').map(l=>l.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean),dt=b.date||today(),
+ dShow=d=>{const m=String(d).match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}):d};
+ const inc=lines(b.inc),exc=lines(b.exc);
+ return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Proposal '+e(b.no||P.name)+'</title><style>'+
+ '@page{size:letter;margin:14mm}body{font:13px/1.5 -apple-system,system-ui,Segoe UI,Helvetica,Arial,sans-serif;color:#1a1f26;margin:0 auto;max-width:760px;padding:24px}'+
+ '.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:4px solid '+acc+';padding-bottom:14px}.hd img{max-height:80px;max-width:240px}.co{text-align:right;font-size:12px;color:#444}.co b{font-size:16px;color:#111}'+
+ 'h1{font-size:26px;letter-spacing:.12em;margin:18px 0 4px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin:12px 0 16px}.meta div span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#666}'+
+ 'h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 6px;color:#333;border-bottom:1px solid #ddd;padding-bottom:3px}ul{margin:0;padding-left:20px}li{margin:2px 0}p{margin:0 0 6px;white-space:pre-wrap}'+
+ '.price{margin:20px 0;border:2px solid #1a1f26;border-radius:8px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}.price .amt{font-size:26px;font-weight:800}.split td{padding:3px 14px 3px 0}'+
+ '.sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:60px}.sig>div{border-top:1px solid #333;padding-top:4px;font-size:11.5px;color:#444}.sig .ln{height:0;border:0}'+
+ '</style></head><body><div class="hd"><div>'+(CO.logo?'<img src="'+CO.logo+'" alt="">':'<div style="font-size:22px;font-weight:800">'+e(CO.name)+'</div>')+'</div><div class="co"><b>'+e(CO.name)+'</b><br>'+e(CO.addr).replace(/\n/g,'<br>')+(CO.phone?'<br>'+e(CO.phone):'')+(CO.email?'<br>'+e(CO.email):'')+(CO.lic?'<br>License '+e(CO.lic):'')+'</div></div>'+
+ '<h1>PROPOSAL</h1><div class="meta"><div><span>Prepared for</span>'+e(b.to||P.gc)+(b.attn?'<br>Attn: '+e(b.attn):'')+'</div><div><span>Date</span>'+e(dShow(dt))+(b.no?' &nbsp; No. '+e(b.no):'')+'</div><div><span>Project</span>'+e(P.name)+(P.addr?'<br>'+e(P.addr):'')+'</div><div><span>Price good for</span>'+e(b.valid)+' days</div></div>'+
+ (b.scope?'<h2>Scope of work</h2><p>'+e(b.scope)+'</p>':'')+(inc.length?'<h2>Included</h2><ul>'+inc.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul>':'')+(exc.length?'<h2>Not included</h2><ul>'+exc.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul>':'')+
+ '<div class="price"><div><b>Total price</b>'+(b.show==='split'?'<table class="split" style="margin-top:6px;font-size:12px"><tr><td>Material (incl. tax)</td><td>'+money(t.mat+t.tax)+'</td></tr><tr><td>Labor</td><td>'+money(t.lab)+'</td></tr><tr><td>Overhead and profit</td><td>'+money(tot-(t.mat+t.tax+t.lab))+'</td></tr></table>':'<div style="font-size:12px;color:#555">Lump sum for the scope above</div>')+'</div><div class="amt">'+money(tot)+'</div></div>'+
+ (b.terms?'<h2>Terms</h2><p>'+e(b.terms)+'</p>':'')+
+ '<div class="sig"><div><div class="ln"></div>'+e(CO.name)+(CO.who?', '+e(CO.who):'')+' &nbsp; Date</div><div><div class="ln"></div>Accepted by '+e(b.to||P.gc)+' &nbsp; Date</div></div></body></html>'}
+function bpOpen(){let d=document.getElementById('bpDlg');if(!d){d=document.createElement('dialog');d.id='bpDlg';d.style.width='min(720px,96vw)';document.body.appendChild(d);
+ d.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.co!==undefined&&t.dataset.co){CO[t.dataset.co]=t.value;coSave()}else if(t.dataset.bf){bpGet()[t.dataset.bf]=t.value;pmSave();if(t.dataset.bf==='over'||t.dataset.bf==='round')bpPaint()}});
+ d.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.bf){bpGet()[t.dataset.bf]=t.value;pmSave();bpPaint()}if(t.id==='bpLogo'&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/im.width,200/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);CO.logo=c.toDataURL('image/png');coSave();bpDraw()};im.src=fr.result};fr.readAsDataURL(t.files[0])}});
+ d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-bpa]');if(!b)return;const a=b.dataset.bpa,m=document.getElementById('bpMsg');
+  if(a==='close')d.close();if(a==='nologo'){delete CO.logo;coSave();bpDraw()}
+  if(a==='print'){const ok=await printDoc(bpDoc());if(!ok&&m)m.textContent='Printing is not available here. Use Download.'}
+  if(a==='dl'){const P=PM.proj||{},ok=await dlSave('Proposal '+((bpGet().no||P.name||'').replace(/[\\/:*?"<>|]+/g,' ').trim()||'Pullsheet')+'.html',bpDoc());if(m)m.textContent=ok?'Saved. Open it and print, or Save as PDF.':'Download is not available here.'}});}
+ bpDraw();d.showModal()}
+function bpPaint(){const x=document.getElementById('bpTot');if(x){const{t,tot}=bpTotal();x.innerHTML='Estimate bid total '+money(t.bid)+(tot!==t.bid?' &nbsp;→&nbsp; <b>'+money(tot)+'</b> on the proposal':'')+(t.miss?'<div style="color:var(--warn)">'+t.miss+' parts have no price yet.</div>':'')}}
+function bpDraw(){const d=document.getElementById('bpDlg'),b=bpGet(),P=PM.proj||{},e=esc;
+ const fi=(src,k,lbl,ph,w)=>'<label class="sub" style="font-weight:700;display:block;margin-top:8px">'+lbl+'<input '+src+'="'+k+'" value="'+e((src==='data-co'?CO:b)[k]||'')+'" placeholder="'+e(ph||'')+'" style="display:block;width:'+(w||'100%')+';min-height:44px;font-size:16px;margin-top:3px"></label>',
+  ta=(k,lbl,ph,rows)=>'<label class="sub" style="font-weight:700;display:block;margin-top:8px">'+lbl+'<textarea data-bf="'+k+'" rows="'+(rows||3)+'" placeholder="'+e(ph)+'" style="display:block;width:100%;font-size:16px;margin-top:3px;font-family:inherit;min-height:0;height:auto;resize:vertical">'+e(b[k]||'')+'</textarea></label>';
+ d.innerHTML='<h2 style="margin:0 0 4px">Bid proposal</h2><p class="sub" style="margin:0 0 8px">Fill this in once. Your company details are kept for every project. The rest is kept with this project.</p><div style="max-height:66vh;overflow:auto;padding-right:4px">'+
+ '<details'+(CO.name?'':' open')+'><summary style="font-weight:800;cursor:pointer;min-height:40px;display:flex;align-items:center">Your company'+(CO.name?': '+e(CO.name):'')+'</summary>'+
+  fi('data-co','name','Company name','')+'<label class="sub" style="font-weight:700;display:block;margin-top:8px">Address<textarea data-co="addr" rows="2" style="display:block;width:100%;font-size:16px;margin-top:3px;font-family:inherit;min-height:0;height:auto;resize:vertical">'+e(CO.addr||'')+'</textarea></label>'+
+  '<div style="display:flex;gap:10px;flex-wrap:wrap">'+fi('data-co','phone','Phone','','180px')+fi('data-co','email','Email','','240px')+fi('data-co','lic','License #','','150px')+fi('data-co','who','Signed by (name, title)','','260px')+'</div>'+
+  '<div style="display:flex;gap:10px;align-items:center;margin-top:10px">'+(CO.logo?'<img src="'+CO.logo+'" style="max-height:56px;max-width:180px;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fff">':'')+'<label class="btnlike">'+(CO.logo?'Change logo':'Add logo')+'<input id="bpLogo" type="file" accept="image/*" style="position:fixed;left:-9999px"></label>'+(CO.logo?'<button data-bpa="nologo">Remove logo</button>':'')+'</div></details>'+
+ '<h3 style="margin:14px 0 0">This proposal</h3><div style="display:flex;gap:10px;flex-wrap:wrap">'+fi('data-bf','to','Prepared for',P.gc||'Customer or general contractor','300px')+fi('data-bf','attn','Attention','','200px')+fi('data-bf','no','Proposal #','','120px')+'</div>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="sub" style="font-weight:700;display:block;margin-top:8px">Date<input type="date" data-bf="date" value="'+e(b.date||today())+'" style="display:block;min-height:44px;font-size:16px;margin-top:3px"></label>'+fi('data-bf','valid','Price good for (days)','30','150px')+'</div>'+
+ ta('scope','Scope of work','Describe the work you are pricing.',4)+ta('inc','Included (one per line)','Type one item per line.',4)+ta('exc','Not included (one per line)','Type one item per line.',4)+
+ '<h3 style="margin:14px 0 0">Price</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="sub" style="font-weight:700;display:block;margin-top:8px">Show<select data-bf="show" style="display:block;min-height:44px;font-size:16px;margin-top:3px"><option value="lump"'+(b.show==='lump'?' selected':'')+'>One lump sum</option><option value="split"'+(b.show==='split'?' selected':'')+'>Material, labor, overhead and profit</option></select></label>'+
+  '<label class="sub" style="font-weight:700;display:block;margin-top:8px">Round up to<select data-bf="round" style="display:block;min-height:44px;font-size:16px;margin-top:3px">'+[['0','No rounding'],['10','Nearest $10'],['100','Nearest $100'],['1000','Nearest $1,000']].map(o=>'<option value="'+o[0]+'"'+(String(b.round)===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>'+fi('data-bf','over','Or type your own total $','Leave blank to use the estimate','240px')+'</div><div id="bpTot" class="sub" style="margin-top:6px"></div>'+
+ ta('terms','Terms','For example: payment terms, schedule, or anything else you want on the quote.',3)+'</div>'+
+ '<div id="bpMsg" class="sub" style="margin-top:6px"></div><div class="bar" style="padding:12px 0 0;border:0;background:none;gap:8px;flex-wrap:wrap"><button data-bpa="close">Close</button><span class="sp"></span><button data-bpa="dl">Download</button><button data-bpa="print" class="on">Print or save PDF</button></div>';
+ bpPaint()}
+asmEl.addEventListener('click',e=>{const b=e.target.closest('[data-bp]');if(b&&b.dataset.bp==='open')bpOpen()});
 /* ---------- wire pull schedule: one row per conduit run / linear run ---------- */
 function pullMk(){return +((S.pull||{}).mk)||0}
 function pullCond(a){const out=[];if(!a)return out;(a.comps||[]).forEach(c=>{if(c.r!=='perft')return;const w=sizeKind(c)===2||partCat(c)==='Wire and cable';if(!w||String(c.u).toUpperCase()!=='FT')return;
@@ -3125,7 +3176,8 @@ const NEWS=[
  {b:'2026-12-12x',t:'Logo goes home',x:'Tap the Pullsheet logo any time to get back to the Project overview.',sel:'#brandB'},
  {b:'2026-12-12y',t:'App tour',x:'Replay this tour or see what\'s new any time from the buttons at the bottom of the menu.'},
  {b:'2026-12-12z',t:'Wire pull schedule',x:'Assemblies has a new Pull schedule tab. Every conduit run gets a line with its circuit, from and to, wires and pull length with makeup. Check off pulls as you go, and print it for the crew.',v:'asm',sel:'#vAsm'},
- {b:'2026-12-12za',t:'Panel schedules',x:'Project has a new Panel schedules page. Add a panel, fill in circuits, VA and breakers, and see the load on each phase. Tap Fill from takeoff to bring in circuits you typed in the Pull schedule, like LP1-1,3.',v:'pm',sel:'#vPm'}
+ {b:'2026-12-12za',t:'Panel schedules',x:'Project has a new Panel schedules page. Add a panel, fill in circuits, VA and breakers, and see the load on each phase. Tap Fill from takeoff to bring in circuits you typed in the Pull schedule, like LP1-1,3.',v:'pm',sel:'#vPm'},
+ {b:'2026-12-12zb',t:'Bid proposals',x:'In Assemblies, Estimate, tap Make proposal. Add your logo and company details once, then the scope, what is and is not included, and the price. Print it or save it as a PDF to send.',v:'asm',sel:'#vAsm'}
 ];
 const WELCOME=[
  {t:'Welcome to Pullsheet',x:'Here is a quick look around. It takes about a minute. Tap Next to go on, or Skip if you already know your way.'},
