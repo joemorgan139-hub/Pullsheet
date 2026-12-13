@@ -720,7 +720,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13q-fieldmode');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13r-speed');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -837,18 +837,34 @@ function draw(){
     c=hud.getContext('2d');const vr=view.getBoundingClientRect(),sr=$('#stage').getBoundingClientRect();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
     const k=d*S.zoom;c.setTransform(k,0,0,k,d*(sr.left-vr.left-view.clientLeft),d*(sr.top-vr.top-view.clientTop))}
   const lw=2.5/S.zoom;c.lineWidth=lw;c.lineJoin='round';c.lineCap='round';c.font=(12/S.zoom)+'px system-ui';
-  const col=id=>(S.items.find(i=>i.id===id)||{color:'#888'}).color;
+  const cm={};S.items.forEach(i=>{if(!(i.id in cm))cm[i.id]=i.color});const col=id=>cm[id]||'#888';
+  let V=null;if(muZ==null){const vr=view.getBoundingClientRect(),sr=$('#stage').getBoundingClientRect(),g=60/S.zoom;V={x0:(vr.left-sr.left)/S.zoom-g,y0:(vr.top-sr.top)/S.zoom-g,x1:(vr.right-sr.left)/S.zoom+g,y1:(vr.bottom-sr.top)/S.zoom+g}}
+  window.psVis=V;
   drawZones(c);
-  S.meas.filter(m=>m.page===S.page&&!m.cad&&!(window.cadHid&&cadHid(m))).forEach(m=>shape(c,m.type,m.pts,col(m.item),m.segs,false,lw));
+  const CB={};psLQ=[];
+  S.meas.forEach(m=>{if(m.page!==S.page||m.cad||(window.cadHid&&cadHid(m)))return;const p=m.pts;if(!p||!p.length)return;
+    if(m.type==='count'){const k=col(m.item),B=CB[k]||(CB[k]=[]);for(const a of p)if(!V||(a.x>=V.x0&&a.x<=V.x1&&a.y>=V.y0&&a.y<=V.y1))B.push(a);return}
+    if(V){let a=1e9,b=1e9,e=-1e9,f=-1e9;for(const q of p){if(q.x<a)a=q.x;if(q.x>e)e=q.x;if(q.y<b)b=q.y;if(q.y>f)f=q.y}if(m.segs)for(const s of m.segs){const q=s.b;if(q.x<a)a=q.x;if(q.x>e)e=q.x;if(q.y<b)b=q.y;if(q.y>f)f=q.y}
+        if(e<V.x0||a>V.x1||f<V.y0||b>V.y1)return}
+    shape(c,m.type,p,col(m.item),m.segs,false,lw)});
+  for(const k in CB)if(CB[k].length)shape(c,'count',CB[k],k,null,false,lw);
+  {const Q=psLQ;psLQ=null;if(Q.length&&muZ==null){const T=c.getTransform();c.save();c.setTransform(1,0,0,1,0,0);for(const q of Q){const L=psLbl(q[2],q[3]);c.drawImage(L.cv,Math.round(T.a*q[0]+T.e-L.ox),Math.round(T.d*q[1]+T.f-L.oy))}c.restore()}
+   else if(Q.length){c.save();c.font='600 '+(12/S.zoom)+'px system-ui';c.lineWidth=3.5/S.zoom;c.strokeStyle='#fff';c.lineJoin='round';for(const q of Q)c.strokeText(q[2],q[0],q[1]);Q.sort((a,b)=>a[3]<b[3]?-1:a[3]>b[3]?1:0);let fc=null;for(const q of Q){if(q[3]!==fc){fc=q[3];c.fillStyle=fc}c.fillText(q[2],q[0],q[1])}c.restore()}}
   drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);if(window.acDraw)acDraw(c);
   if(S.tool==='zone')zonePrev(c);else if(S.pts.length){const it=S.items.find(i=>i.id===S.item);if(it){let p=S.pts.slice();if(S.hover)p.push(S.hover);shape(c,it.type,p,it.color,null,true,lw)}}
   if(S.hover&&!S.pts.length&&(S.tool==='route'||S.tool==='linear')){c.strokeStyle='#2a9d4a';c.lineWidth=2/S.zoom;c.beginPath();c.arc(S.hover.x,S.hover.y,8/S.zoom,0,7);c.stroke()}
   if(S.cal.length){c.strokeStyle='#e08a00';c.fillStyle='#e08a00';const p=S.cal.concat(S.hover&&S.cal.length<2?[S.hover]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.stroke();p.forEach(q=>{c.beginPath();c.arc(q.x,q.y,4/S.zoom,0,7);c.fill()})}
 }
-function label(c,x,y,t,col){c.save();c.font='600 '+(12/S.zoom)+'px system-ui';c.lineWidth=3.5/S.zoom;c.strokeStyle='#fff';c.lineJoin='round';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);c.restore()}
+const psDots={};function psDot(col,w){const d=window.devicePixelRatio||1,key=col+'|'+d+'|'+w.toFixed(2);let o=psDots[key];if(o)return o;const s=6+w/2+1,n=Math.ceil(2*s*d),cv=document.createElement('canvas');cv.width=cv.height=n;const g=cv.getContext('2d');g.scale(n/(2*s),n/(2*s));g.beginPath();g.arc(s,s,6,0,7);g.fillStyle=col;g.globalAlpha=.85;g.fill();g.globalAlpha=1;g.strokeStyle='#fff';g.lineWidth=w;g.stroke();o={cv,s};psDots[key]=o;return o}
+const psLbls=new Map();function psLbl(t,col){const d=window.devicePixelRatio||1,key=t+'|'+col+'|'+d;let o=psLbls.get(key);if(o)return o;
+  const cv=document.createElement('canvas'),g=cv.getContext('2d'),F='600 12px system-ui';g.font=F;const m=g.measureText(t),pad=3,asc=Math.ceil(m.actualBoundingBoxAscent||10),dsc=Math.ceil(m.actualBoundingBoxDescent||3);
+  cv.width=Math.ceil((m.width+2*pad)*d);cv.height=Math.ceil((asc+dsc+2*pad)*d);g.scale(d,d);g.font=F;g.lineWidth=3.5;g.strokeStyle='#fff';g.lineJoin='round';g.strokeText(t,pad,pad+asc);g.fillStyle=col;g.fillText(t,pad,pad+asc);
+  o={cv,ox:pad*d,oy:(pad+asc)*d};if(psLbls.size>3000)psLbls.clear();psLbls.set(key,o);return o}
+let psLQ=null;function label(c,x,y,t,col){if(psLQ){psLQ.push([x,y,t,col]);return}c.save();c.font='600 '+(12/S.zoom)+'px system-ui';c.lineWidth=3.5/S.zoom;c.strokeStyle='#fff';c.lineJoin='round';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);c.restore()}
 function shape(c,type,pts,color,segs,live,lw){
   c.strokeStyle=color;c.fillStyle=color;
-  if(type==='count'){pts.forEach(p=>{c.beginPath();c.arc(p.x,p.y,6/S.zoom,0,7);c.globalAlpha=.85;c.fill();c.globalAlpha=1;c.strokeStyle='#fff';c.lineWidth=lw*.6;c.stroke()});return}
+  if(type==='count'){const r=6/S.zoom;if(!live&&muZ==null&&pts.length>1){const sp=psDot(color,lw*.6*S.zoom),T=c.getTransform(),h=sp.cv.width/2;c.save();c.setTransform(1,0,0,1,0,0);for(const p of pts)c.drawImage(sp.cv,Math.round(T.a*p.x+T.e-h),Math.round(T.d*p.y+T.f-h));c.restore();return}
+    for(const p of pts){c.beginPath();c.arc(p.x,p.y,r,0,7);c.globalAlpha=.85;c.fill();c.globalAlpha=1;c.strokeStyle='#fff';c.lineWidth=lw*.6;c.stroke()}return}
   const k=ppf();let p=pts;
   if(type==='route'&&!live&&segs)p=[segs[0].a].concat(segs.map(s=>s.b));
   else if(type==='route'&&k){const sg=routeSegs(pts,k);p=sg.length?[sg[0].a].concat(sg.map(s=>s.b)):pts}
@@ -989,7 +1005,8 @@ function nearEnd(p){if(!$('#esnap').checked)return p;let best=null,bd=16/S.zoom;
 function snapPt(p){const n=S.pts.length?nearEnd(p):p;if(n!==p&&(S.tool==='route'||S.tool==='linear'||S.tool==='area'))return n;
   if(S.tool==='route'&&$('#snap').checked&&S.pts.length){const l=S.pts[S.pts.length-1];return Math.abs(p.x-l.x)>=Math.abs(p.y-l.y)?{x:p.x,y:l.y}:{x:l.x,y:p.y}}return p;
 }
-ov.addEventListener('pointermove',e=>{if(S.tool==='pan'||e.pointerType==='touch')return;S.hover=snapPt(ptr(e));if(S.pts.length||S.cal.length||S.tool==='route'||S.tool==='linear'||S.tool==='zone'){draw();if(S.pts.length)liveInfo(S.hover)}});
+ov.addEventListener('pointermove',e=>{if(S.tool==='pan'||e.pointerType==='touch')return;S.hover=snapPt(ptr(e));if(S.pts.length||S.cal.length||S.tool==='route'||S.tool==='linear'||S.tool==='zone')psFrame()});
+let psFq=0;function psFrame(){if(psFq)return;psFq=1;requestAnimationFrame(()=>{psFq=0;draw();if(S.pts.length&&S.hover)liveInfo(S.hover)})}window.psFrame=psFrame;
 ov.addEventListener('click',e=>{
   if(Date.now()-lastG<350)return;
   if(S.moveNote){const n=S.notes.find(x=>x.id===S.moveNote);S.moveNote=null;if(n){const q=ptr(e),pin=notePin(n,S.page);if(pin){pin.u=q.x/S.base.w;pin.v=q.y/S.base.h}save();draw();msg('Pin moved.');openNote(n.id,false)}return}
@@ -3560,6 +3577,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13r',t:'Faster drawing',x:'Pages with lots of counts and runs now pan, zoom and follow your pointer more smoothly. Nothing about your takeoffs changed.'},
  {b:'2026-12-13q',t:'Field and office modes',x:'The iPad app now starts in Field mode: plans, counts, installed work, photos, logs, T&M and field tools, without estimating, pricing and CAD. Windows and the web page show everything. Switch anytime with the Mode button at the bottom of the Takeoff menu.',v:'take',sel:'[data-mode]'},
  {b:'2026-12-13p',t:"DXF in and out",x:"Takeoff menu, Overlays and drawing: Export DXF saves this page of your drawing (and takeoff marks) as a real-size DXF that AutoCAD and other CAD programs open. Import DXF brings an architect or engineer DXF onto the page at scale. DWG cannot be opened here; ask for DXF or PDF.",v:'take',sel:"#cadLy"},
  {b:'2026-12-13o',t:"Layers",x:"Takeoff menu, Overlays and drawing: turn layers on and off (Power, Lighting, Low voltage, Fire alarm, Notes, Other), change their colors and names, or add your own. Hiding a layer also hides the takeoff marks of that system.",v:'take',sel:"#cadLy"},
@@ -4698,7 +4716,7 @@ function symDlg(){let d=$$('cadSymDlg');if(!d){d=document.createElement('dialog'
 function on(){if(!S.doc&&!S.img){msg('Open a drawing first.',true);return}if(window.psAuto&&psAuto.end)psAuto.end();if(window.psInst&&psInst.IN.on){psInst.IN.on=false;psInst.bar()}C.on=true;C.p=[];C.hov=null;D();if(S.tool!=='pan')setTool('pan');bar();info();draw()}
 function off(){C.on=false;C.p=[];C.hov=null;C.sel.clear();bar();draw();msg('Drawing saved with this page.')}
 window.cadClick=function(ev){if(!C.on)return false;const last=C.p[C.p.length-1];const O=C.op,q=O&&O.k!=='box'?snap(ptr(ev),O.base&&(O.k==='move'||O.k==='copy')?O.base:null):C.shift&&C.t!=='select'?ptr(ev):(C.t==='select'?ptr(ev):snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr'||(C.t==='dim'&&C.p.length===1))?last:null));place(q);return true};
-ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch')return;if(C.t==='select'){if(!C.op)return;const O=C.op;C.hov=snap(ptr(ev),O.base&&(O.k==='move'||O.k==='copy')?O.base:null);info();draw();return}const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr'||(C.t==='dim'&&C.p.length===1))&&last?last:null);if(last)info();draw()});
+ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch')return;if(C.t==='select'){if(!C.op)return;const O=C.op;C.hov=snap(ptr(ev),O.base&&(O.k==='move'||O.k==='copy')?O.base:null);info();(window.psFrame||draw)();return}const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr'||(C.t==='dim'&&C.p.length===1))&&last?last:null);if(last)info();(window.psFrame||draw)()});
 ov.addEventListener('pointerleave',()=>{if(C.on&&C.hov){C.hov=null;draw()}});
 document.addEventListener('click',ev=>{if(ev.target.closest('#cadB')){C.on?off():on();return}
  if(C.on&&ev.target.closest('#undo')){ev.stopPropagation();ev.preventDefault();cadUndo();return}
