@@ -347,6 +347,7 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
 #cadBar .cdrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#cadBar button{min-height:42px}#cadBar select{min-height:42px;font-size:15px}
 #cadBar .cdl{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}#cadBar .cddot{width:16px;height:16px;border-radius:50%;flex:none}
 #cadBar .cdty{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-left:6px;border-left:1px solid var(--line)}#cadBar .cdty label{display:flex;gap:4px;align-items:center;font-size:14px;font-weight:600}#cadBar .cdty input{width:96px;min-height:42px;font-size:16px}
+#cadBar .cdsym{display:flex;gap:6px;align-items:center;padding:2px 10px 2px 4px}#cadBar .cdsym canvas{width:36px;height:36px}
 </style>
 </head>
 <body>
@@ -717,7 +718,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13j-draw');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13k-symbols');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -836,7 +837,7 @@ function draw(){
   const lw=2.5/S.zoom;c.lineWidth=lw;c.lineJoin='round';c.lineCap='round';c.font=(12/S.zoom)+'px system-ui';
   const col=id=>(S.items.find(i=>i.id===id)||{color:'#888'}).color;
   drawZones(c);
-  S.meas.filter(m=>m.page===S.page).forEach(m=>shape(c,m.type,m.pts,col(m.item),m.segs,false,lw));
+  S.meas.filter(m=>m.page===S.page&&!m.cad).forEach(m=>shape(c,m.type,m.pts,col(m.item),m.segs,false,lw));
   drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);if(window.acDraw)acDraw(c);
   if(S.tool==='zone')zonePrev(c);else if(S.pts.length){const it=S.items.find(i=>i.id===S.item);if(it){let p=S.pts.slice();if(S.hover)p.push(S.hover);shape(c,it.type,p,it.color,null,true,lw)}}
   if(S.hover&&!S.pts.length&&(S.tool==='route'||S.tool==='linear')){c.strokeStyle='#2a9d4a';c.lineWidth=2/S.zoom;c.beginPath();c.arc(S.hover.x,S.hover.y,8/S.zoom,0,7);c.stroke()}
@@ -3557,6 +3558,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13k',t:"Place symbols that count",x:"In Draw to scale, tap Symbol, pick one of the standard plan symbols and tap the plan to place it. Every symbol you place is counted in your takeoff (it makes the item for you, or pick an item it counts as).",v:'take',sel:"#cadB"},
  {b:'2026-12-13j',t:"Draw to scale",x:"In Takeoff, tap Draw to scale. Draw lines, boxes, circles and arcs right on the plan. Type a length (like 12 6) and it is drawn to scale. It snaps to ends, middles, crossings and an optional grid. Pick a layer for each drawing.",v:'take',sel:"#cadB"},
  {b:'2026-12-13i',t:'Lay sheets over each other',x:'In Takeoff, tap Lay another sheet over this page. Pick another page of this set (like the architectural or mechanical sheet) or a file from another trade. It shows in its own color on top of your sheet. Change the color and strength, and line it up by tapping the same 2 points on both sheets.',v:'take',sel:'#olAdd'},
  {b:'2026-12-13h',t:'Weekly GC report',x:'Project, Weekly GC report: pick the week and Pullsheet builds a one-page report from your daily logs, timesheets, photos, open RFIs, change requests, inspections and the lookahead. Add a note, then print it or save it as a PDF.',v:'pm',sel:'#vPm'},
@@ -4357,8 +4359,11 @@ window.psOverlay={OL,cur,sync,fwd,inv,add,srcCanvas,FILES};
 const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x)),T2=Math.PI*2;
 const LY0=[['power','Power','#d62828'],['light','Lighting','#1d6fe0'],['lv','Low voltage','#7c3aed'],['fa','Fire alarm','#ea7a00'],['notes','Notes and dimensions','#222222'],['other','Other','#5b6570']];
 const GRIDS=[['0.0416667','1/2"'],['0.0833333','1"'],['0.5','6"'],['1',"1'"],['2',"2'"],['5',"5'"],['10',"10'"]];
-const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'],['arc','Arc']];
-const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],shift:false};
+const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'],['arc','Arc'],['sym','Symbol']];
+const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],shift:false,sym:'duplex',symItem:'',rot:0};
+const SYS={power:'Power',light:'Lighting',lv:'Low voltage',fa:'Fire alarm'};
+const symName=k=>{const f=(typeof MU_SYMS!=='undefined'?MU_SYMS:[]).find(x=>x[0]===k);return f?f[1]:k};
+const symR=()=>10/S.zoom;
 function D(){if(!S.cad||typeof S.cad!=='object')S.cad={};const d=S.cad;if(!Array.isArray(d.ents))d.ents=[];if(!Array.isArray(d.ly)||!d.ly.length)d.ly=LY0.map(([id,n,c])=>({id,n,c,on:true}));if(!d.cur||!d.ly.some(l=>l.id===d.cur))d.cur=d.ly[0].id;if(!(+d.grid>0))d.grid=1;if(!d.sn)d.sn={end:1,mid:1,int:1,grid:0,ortho:1};return d}
 const lyr=id=>D().ly.find(l=>l.id===id)||D().ly[0];
 const vis=x=>{const l=lyr(x.ly);return !l||l.on!==false};
@@ -4377,6 +4382,7 @@ function snapPts(x){if(x.k==='line')return[[x.a,'end'],[x.b,'end'],[mid(x.a,x.b)
  if(x.k==='rect'){const q=rc(x);return q.map(p=>[p,'end']).concat(q.map((p,i)=>[mid(p,q[(i+1)%4]),'mid']))}
  if(x.k==='circ')return[[x.c,'cen']].concat([0,1,2,3].map(i=>[{x:x.c.x+x.r*Math.cos(i*Math.PI/2),y:x.c.y+x.r*Math.sin(i*Math.PI/2)},'end']));
  if(x.k==='arc'){const g=arcG(x.a,x.b,x.m),o=[[x.a,'end'],[x.b,'end']];if(g){o.push([{x:g.cx,y:g.cy},'cen']);const am=g.a0+(g.ccw?-1:1)*g.sw/2;o.push([{x:g.cx+g.r*Math.cos(am),y:g.cy+g.r*Math.sin(am)},'mid'])}return o}
+ if(x.k==='sym')return[[x.p,'cen']];
  return[]}
 function xsec(s,t){const [a,b]=s,[c,d]=t,r={x:b.x-a.x,y:b.y-a.y},q={x:d.x-c.x,y:d.y-c.y},den=r.x*q.y-r.y*q.x;if(Math.abs(den)<1e-9)return null;const u=((c.x-a.x)*q.y-(c.y-a.y)*q.x)/den,v=((c.x-a.x)*r.y-(c.y-a.y)*r.x)/den;if(u<-1e-6||u>1+1e-6||v<-1e-6||v>1+1e-6)return null;return{x:a.x+u*r.x,y:a.y+u*r.y}}
 function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const cand=(p,t)=>{const v=dst(p,q);if(v<bd){bd=v;best={x:p.x,y:p.y,t}}};
@@ -4392,12 +4398,19 @@ function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const c
 function distTo(x,q){if(x.k==='line'||x.k==='rect')return Math.min.apply(null,segsOf(x).map(s=>segD(q,s[0],s[1])));
  if(x.k==='circ')return Math.abs(dst(q,x.c)-x.r);
  if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(!g)return segD(q,x.a,x.b);if(onArc(g,Math.atan2(q.y-g.cy,q.x-g.cx)))return Math.abs(Math.hypot(q.x-g.cx,q.y-g.cy)-g.r);return Math.min(dst(q,x.a),dst(q,x.b))}
+ if(x.k==='sym')return Math.max(0,dst(q,x.p)-symR());
  return 1e9}
 function hit(q){const r=12/S.zoom;let best=null,bd=r;ents().filter(vis).forEach(x=>{const v=distTo(x,q);if(v<bd){bd=v;best=x}});return best}
+function syncSyms(){const d=D();let ch=false;const ids=new Set();
+ d.ents.forEach(x=>{if(x.k!=='sym')return;ids.add(x.id);if(x.item&&!S.items.some(i=>i.id===x.item))x.item=null;if(!x.item)return;const m=S.meas.find(m=>m.cad===x.id);
+  if(!m){S.meas.push({id:uid(),item:x.item,page:x.pg,type:'count',pts:[P(x.p)],qty:1,cad:x.id});ch=true}else if(m.item!==x.item||m.page!==x.pg||m.pts[0].x!==x.p.x||m.pts[0].y!==x.p.y){m.item=x.item;m.page=x.pg;m.pts=[P(x.p)];ch=true}});
+ const n=S.meas.length;S.meas=S.meas.filter(m=>!m.cad||ids.has(m.cad));if(S.meas.length!==n)ch=true;if(ch){save();if(typeof panel==='function')panel()}}
+function symItemFor(){if(C.symItem==='none')return null;if(C.symItem&&S.items.some(i=>i.id===C.symItem))return C.symItem;const nm=symName(C.sym),f=S.items.find(i=>i.type==='count'&&i.name.trim().toLowerCase()===nm.toLowerCase());if(f)return f.id;
+ const ly=lyr(D().cur),it={id:uid(),name:nm,type:'count',system:SYS[ly.id]||'Other',color:ly.c,assemblyId:null};S.items.push(it);save();if(typeof panel==='function')panel();msg('Added the item <b>'+e(nm)+'</b> to your takeoff list. Give it an assembly to price it.');return it.id}
 function snapshot(){C.undo.push(JSON.stringify(D().ents));if(C.undo.length>60)C.undo.shift()}
-function addEnt(x){snapshot();x.id=uid();x.pg=S.page;x.ly=D().cur;D().ents.push(x);save();return x}
-function cadUndo(){if(C.p.length){C.p.pop();draw();bar();return}const s=C.undo.pop();if(s==null){msg('Nothing to undo.');return}D().ents=JSON.parse(s);C.sel.clear();save();draw();bar()}
-function delSel(){if(!C.sel.size)return;snapshot();D().ents=D().ents.filter(x=>!C.sel.has(x.id));const n=C.sel.size;C.sel.clear();save();draw();bar();msg('Deleted '+n+'.')}
+function addEnt(x){snapshot();x.id=uid();x.pg=S.page;x.ly=D().cur;D().ents.push(x);save();if(x.k==='sym')syncSyms();return x}
+function cadUndo(){if(C.p.length){C.p.pop();draw();bar();return}const s=C.undo.pop();if(s==null){msg('Nothing to undo.');return}D().ents=JSON.parse(s);C.sel.clear();save();syncSyms();draw();bar()}
+function delSel(){if(!C.sel.size)return;snapshot();D().ents=D().ents.filter(x=>!C.sel.has(x.id));const n=C.sel.size;C.sel.clear();save();syncSyms();draw();bar();msg('Deleted '+n+'.')}
 /* placing points */
 function place(q){const t=C.t,last=C.p[C.p.length-1];
  if(t==='select'){const h=hit(q);if(!h){if(C.sel.size){C.sel.clear();msg('Nothing picked.')}}else{if(C.sel.has(h.id))C.sel.delete(h.id);else C.sel.add(h.id);msg(C.sel.size+' picked. Tap more, or use the buttons below.')}draw();bar();return}
@@ -4405,6 +4418,7 @@ function place(q){const t=C.t,last=C.p[C.p.length-1];
  if(t==='line'){if(!last){C.p=[P(q)];info();bar();draw();return}if(dst(last,q)<3/S.zoom){stop();return}addEnt({k:'line',a:P(last),b:P(q)});C.p=[P(q)];info();bar();draw();return}
  if(t==='rect'){if(!last){C.p=[P(q)];info();bar();draw();return}if(Math.abs(q.x-last.x)<1e-6||Math.abs(q.y-last.y)<1e-6){msg('Pick the opposite corner.',true);return}addEnt({k:'rect',a:P(last),b:P(q)});C.p=[];info();bar();draw();return}
  if(t==='circ'){if(!last){C.p=[P(q)];info();bar();draw();return}const r=dst(last,q);if(r<1e-6)return;addEnt({k:'circ',c:P(last),r});C.p=[];info();bar();draw();return}
+ if(t==='sym'){addEnt({k:'sym',p:P(q),s:C.sym,rot:C.rot,item:symItemFor()});const it=S.items.find(i=>i.id===(D().ents[D().ents.length-1].item));const n=it?S.meas.filter(m=>m.item===it.id).length:0;msg(it?'<b>'+e(it.name)+'</b>: '+n+' counted.':'Placed (not counted).');draw();return}
  if(t==='arc'){C.p.push(P(q));if(C.p.length===3){const [a,b,m]=C.p;if(!arcG(a,b,m)){msg('Those 3 points are in a straight line. Pick a point off the line for the curve.',true);C.p.pop();return}addEnt({k:'arc',a,b,m});C.p=[]}info();bar();draw();return}}
 function stop(){C.p=[];info();bar();draw()}
 function info(){const k=ppf(),t=C.t,last=C.p[C.p.length-1],h=C.hov;let s='';
@@ -4412,6 +4426,7 @@ function info(){const k=ppf(),t=C.t,last=C.p[C.p.length-1],h=C.hov;let s='';
  else if(t==='line')s=!last?'Line: tap the start point.':'Line: tap the next point, or type a length. Tap the last point again (or Stop) to finish.';
  else if(t==='rect')s=!last?'Box: tap one corner.':'Box: tap the opposite corner, or type the width and height.';
  else if(t==='circ')s=!last?'Circle: tap the center.':'Circle: tap the edge, or type the radius.';
+ else if(t==='sym')s='Symbol: tap the plan to place '+e(symName(C.sym))+'. Each one is counted.';
  else if(t==='arc')s=['Arc: tap where it starts.','Arc: tap where it ends.','Arc: tap a point on the curve.'][C.p.length]||'';
  if(last&&h&&k){const L=dst(last,h)/k;if(t==='line')s+=' <b>'+cfi(L)+'</b> at '+Math.round(nA(Math.atan2(-(h.y-last.y),h.x-last.x))*180/Math.PI)%360+'°';if(t==='rect')s+=' <b>'+cfi(Math.abs(h.x-last.x)/k)+' × '+cfi(Math.abs(h.y-last.y)/k)+'</b>';if(t==='circ')s+=' radius <b>'+cfi(L)+'</b>'}
  msg(s)}
@@ -4424,12 +4439,12 @@ function typed(){const k=ppf(),last=C.p[C.p.length-1],v=id=>{const el=$$(id);ret
  else if(C.t==='circ')place({x:last.x+a*k,y:last.y});
  ['cdA','cdB'].forEach(id=>{const el=$$(id);if(el)el.value=''});const f=$$('cdA');if(f&&C.p.length)f.focus()}
 /* drawing */
-function path(c,x){c.beginPath();if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
+function path(c,x){c.beginPath();if(x.k==='sym'){c.arc(x.p.x,x.p.y,symR()*1.4,0,T2);return}if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
  else if(x.k==='rect')c.rect(Math.min(x.a.x,x.b.x),Math.min(x.a.y,x.b.y),Math.abs(x.b.x-x.a.x),Math.abs(x.b.y-x.a.y));
  else if(x.k==='circ')c.arc(x.c.x,x.c.y,x.r,0,T2);
  else if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(g)c.arc(g.cx,g.cy,g.r,g.a0,g.a1,g.ccw);else{c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}}}
 function label(c,a,b,txt,z){const m=mid(a,b);let an=Math.atan2(b.y-a.y,b.x-a.x);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;c.save();c.translate(m.x,m.y);c.rotate(an);c.font='600 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='bottom';c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(txt,0,-3/z);c.fillText(txt,0,-3/z);c.restore()}
-function drawEnt(c,x,col,z,lbl){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2/z;path(c,x);c.stroke();
+function drawEnt(c,x,col,z,lbl){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2/z;if(x.k==='sym'){c.save();c.translate(x.p.x,x.p.y);c.rotate(x.rot||0);c.lineWidth=1.8/z;if(typeof muSym==='function')muSym(c,x.s,symR());c.restore();return}path(c,x);c.stroke();
  const k=ppf();if(lbl&&k){if(x.k==='line'&&dst(x.a,x.b)*z>40)label(c,x.a,x.b,cfi(dst(x.a,x.b)/k),z)}}
 function mark(c,p,z){const r=7/z;c.save();c.strokeStyle='#00a651';c.lineWidth=2/z;c.beginPath();
  if(p.t==='end')c.rect(p.x-r,p.y-r,2*r,2*r);else if(p.t==='mid'){c.moveTo(p.x,p.y-r);c.lineTo(p.x+r,p.y+r);c.lineTo(p.x-r,p.y+r);c.closePath()}
@@ -4445,6 +4460,7 @@ const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);const z=S.zoo
  if(h&&last){c.save();c.setLineDash([6/z,4/z]);c.globalAlpha=.85;let tmp=null;
   if(C.t==='line')tmp={k:'line',a:last,b:h};else if(C.t==='rect')tmp={k:'rect',a:last,b:h};else if(C.t==='circ')tmp={k:'circ',c:last,r:dst(last,h)};else if(C.t==='arc')tmp=C.p.length===2?{k:'arc',a:C.p[0],b:C.p[1],m:h}:{k:'line',a:last,b:h};
   if(tmp)drawEnt(c,tmp,col,z,true);c.restore()}
+ if(C.t==='sym'&&h){c.save();c.globalAlpha=.5;drawEnt(c,{k:'sym',p:h,s:C.sym,rot:C.rot},col,z);c.restore()}
  C.p.forEach(p=>{c.save();c.fillStyle=col;c.beginPath();c.arc(p.x,p.y,4/z,0,T2);c.fill();c.restore()});
  if(h&&h.t&&h.t!=='orth')mark(c,h,z)};
 /* toolbar */
@@ -4454,11 +4470,13 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
    if(x.dataset.ct){C.t=x.dataset.ct;C.p=[];if(C.t!=='select')C.sel.clear();info();bar();draw();return}
    if(x.dataset.cs){const sn=D().sn;sn[x.dataset.cs]=sn[x.dataset.cs]?0:1;save();bar();draw();return}
    if(a==='done'){off();return}if(a==='undo'){cadUndo();return}if(a==='del'){delSel();return}if(a==='stop'){stop();return}if(a==='go'){typed();return}if(a==='clr'){C.sel.clear();bar();draw();return}
+   if(a==='sympick'){symDlg();return}if(a==='symrot'){C.rot=((C.rot||0)+Math.PI/2)%T2;bar();draw();return}
    if(window.cadAct&&cadAct(a,x))return});
-  b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl){D().cur=t.value;save();bar();draw()}if(t.dataset.cg){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(window.cadChg)cadChg(t)});
+  b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl!==undefined){D().cur=t.value;save();bar();draw()}if(t.dataset.cg!==undefined){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(t.dataset.csi!==undefined){C.symItem=t.value}if(window.cadChg)cadChg(t)});
   b.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='cdA'||ev.target.id==='cdB')){ev.preventDefault();typed()}});}
  const d=D(),last=C.p[C.p.length-1],keep=id=>{const el=$$(id);return el?e(el.value):''};
  const typ=last&&['line','rect','circ'].includes(C.t)?'<span class="cdty">'+(C.t==='line'?'<label>Length<input id="cdA" inputmode="decimal" placeholder="12\' 6&quot;" value="'+keep('cdA')+'"></label><label>Angle<input id="cdB" inputmode="decimal" placeholder="°" style="width:64px" value="'+keep('cdB')+'"></label>':C.t==='rect'?'<label>Width<input id="cdA" inputmode="decimal" placeholder="10\'" value="'+keep('cdA')+'"></label><label>Height<input id="cdB" inputmode="decimal" placeholder="8\'" value="'+keep('cdB')+'"></label>':'<label>Radius<input id="cdA" inputmode="decimal" placeholder="3\'" value="'+keep('cdA')+'"></label>')+'<button data-cd="go" class="on">Place</button></span>':'';
+ const cnt=S.items.filter(i=>i.type==='count');const symUI=C.t==='sym'?'<span class="cdty"><button data-cd="sympick" class="cdsym"><canvas width="64" height="64"></canvas><span>'+e(symName(C.sym))+'</span></button><label>Counts as<select data-csi><option value="">'+e(symName(C.sym))+' (auto)</option>'+cnt.map(i=>'<option value="'+e(i.id)+'"'+(C.symItem===i.id?' selected':'')+'>'+e(i.name)+'</option>').join('')+'<option value="none"'+(C.symItem==='none'?' selected':'')+'>Do not count</option></select></label><button data-cd="symrot">Turn 90° (now '+(Math.round((C.rot||0)*180/Math.PI)%360)+'°)</button></span>':'';
  const extra=window.cadBarExtra?cadBarExtra(C):'';
  b.innerHTML='<div class="cdrow"><span class="seg">'+TOOLS.concat(window.CAD_TOOLS||[]).map(([t,n])=>'<button data-ct="'+t+'" class="'+(C.t===t?'on':'')+'">'+n+'</button>').join('')+'</span>'+
   '<label class="cdl">Layer<select data-cl>'+d.ly.map(l=>'<option value="'+e(l.id)+'"'+(l.id===d.cur?' selected':'')+'>'+e(l.n)+'</option>').join('')+'</select></label><span class="cddot" style="background:'+lyr(d.cur).c+'"></span>'+
@@ -4466,11 +4484,17 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
   (extra&&C.sel.size?'<div class="cdrow">'+extra+'</div>':'')+
   '<div class="cdrow"><span class="sub">Snap to</span>'+[['end','Ends'],['mid','Middles'],['int','Crossings']].map(([k,n])=>'<button data-cs="'+k+'" class="'+(d.sn[k]?'on':'')+'">'+n+'</button>').join('')+
   '<button data-cs="grid" class="'+(d.sn.grid?'on':'')+'">Grid</button><select data-cg aria-label="Grid size">'+GRIDS.map(([v,n])=>'<option value="'+v+'"'+(Math.abs(+v-d.grid)<1e-4?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
-  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="0, 45 and 90 degrees">Straight</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+'</div>'}
+  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="0, 45 and 90 degrees">Straight</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+'</div>';
+ const sc=b.querySelector('.cdsym canvas');if(sc&&typeof symPrev==='function')symPrev(sc,C.sym,lyr(d.cur).c)}
+function symDlg(){let d=$$('cadSymDlg');if(!d){d=document.createElement('dialog');d.id='cadSymDlg';d.style.width='min(820px,96vw)';document.body.appendChild(d);
+  d.addEventListener('click',ev=>{const b=ev.target.closest('[data-csk]');if(b){C.sym=b.dataset.csk;C.symItem='';d.close();bar();info();draw();return}if(ev.target.closest('[data-csx]'))d.close()})}
+ d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Pick a symbol to place</h2><button data-csx class="on" style="min-height:44px">Close</button></div><p class="sub">Each one you place is counted as a takeoff item.</p><div style="max-height:70vh;overflow:auto">'+
+  (typeof MU_SYMG!=='undefined'?MU_SYMG:[]).map(([g,L])=>'<h3>'+e(g)+'</h3><div class="symGrid">'+L.map(([k,n])=>'<button data-csk="'+k+'" class="'+(k===C.sym?'on':'')+'"><canvas width="96" height="96"></canvas><span>'+e(n)+'</span></button>').join('')+'</div>').join('')+'</div>';
+ d.querySelectorAll('[data-csk]').forEach(b=>{if(typeof symPrev==='function')symPrev(b.querySelector('canvas'),b.dataset.csk)});d.showModal()}
 function on(){if(!S.doc&&!S.img){msg('Open a drawing first.',true);return}if(window.psAuto&&psAuto.end)psAuto.end();if(window.psInst&&psInst.IN.on){psInst.IN.on=false;psInst.bar()}C.on=true;C.p=[];C.hov=null;D();if(S.tool!=='pan')setTool('pan');bar();info();draw()}
 function off(){C.on=false;C.p=[];C.hov=null;C.sel.clear();bar();draw();msg('Drawing saved with this page.')}
 window.cadClick=function(ev){if(!C.on)return false;const last=C.p[C.p.length-1];const q=C.shift&&C.t!=='select'?ptr(ev):(C.t==='select'?ptr(ev):snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ')?last:null));place(q);return true};
-ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch'||C.t==='select')return;const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ')?last:null);if(last)info();draw()});
+ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch'||C.t==='select')return;const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ')&&last?last:null);if(last)info();draw()});
 ov.addEventListener('pointerleave',()=>{if(C.on&&C.hov){C.hov=null;draw()}});
 document.addEventListener('click',ev=>{if(ev.target.closest('#cadB')){C.on?off():on();return}
  if(C.on&&ev.target.closest('#undo')){ev.stopPropagation();ev.preventDefault();cadUndo();return}
@@ -4484,7 +4508,7 @@ addEventListener('keydown',ev=>{if(ev.key==='Shift')C.shift=true;if(!C.on)return
  if(/^[0-9.]$/.test(ev.key)&&C.p.length&&$$('cdA')){ev.preventDefault();const f=$$('cdA');f.focus();f.value+=ev.key}},true);
 addEventListener('keyup',ev=>{if(ev.key==='Shift')C.shift=false});
 const st0=window.setTool;window.setTool=function(t){if(C.on&&t!=='pan'){C.on=false;C.p=[];C.sel.clear();bar()}return st0.apply(this,arguments)};
-window.psCad={C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
+window.psCad={syncSyms,symName,C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
 })();
 /* ===== end CAD ===== */
 </script>
