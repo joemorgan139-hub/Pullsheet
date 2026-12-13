@@ -718,7 +718,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13l-homeruns');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13m-dims');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3558,6 +3558,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13m',t:"Dimensions and text",x:"In Draw to scale, tap Dimension and tap two points, then where the line goes. It shows the real length. Tap Text, type it, and tap where it goes. Both go on the Notes and dimensions layer.",v:'take',sel:"#cadB"},
  {b:'2026-12-13l',t:"Circuit homeruns",x:"In Draw to scale, tap Homerun. Type the panel and circuits (like LP1 and 1,3), then tap from the device toward the panel. It draws the arrow, tick marks for hots, neutrals and grounds, and the label, and adds the run to the wire pull schedule with the right wire colors.",v:'take',sel:"#cadB"},
  {b:'2026-12-13k',t:"Place symbols that count",x:"In Draw to scale, tap Symbol, pick one of the standard plan symbols and tap the plan to place it. Every symbol you place is counted in your takeoff (it makes the item for you, or pick an item it counts as).",v:'take',sel:"#cadB"},
  {b:'2026-12-13j',t:"Draw to scale",x:"In Takeoff, tap Draw to scale. Draw lines, boxes, circles and arcs right on the plan. Type a length (like 12 6) and it is drawn to scale. It snaps to ends, middles, crossings and an optional grid. Pick a layer for each drawing.",v:'take',sel:"#cadB"},
@@ -4360,8 +4361,11 @@ window.psOverlay={OL,cur,sync,fwd,inv,add,srcCanvas,FILES};
 const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x)),T2=Math.PI*2;
 const LY0=[['power','Power','#d62828'],['light','Lighting','#1d6fe0'],['lv','Low voltage','#7c3aed'],['fa','Fire alarm','#ea7a00'],['notes','Notes and dimensions','#222222'],['other','Other','#5b6570']];
 const GRIDS=[['0.0416667','1/2"'],['0.0833333','1"'],['0.5','6"'],['1',"1'"],['2',"2'"],['5',"5'"],['10',"10'"]];
-const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'],['arc','Arc'],['sym','Symbol'],['hr','Homerun']];
-const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],shift:false,sym:'duplex',symItem:'',rot:0,hr:{pn:'',ck:'',h:1,n:1,g:1,ws:'12',item:''}};
+const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'],['arc','Arc'],['sym','Symbol'],['hr','Homerun'],['dim','Dimension'],['text','Text']];
+const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],shift:false,sym:'duplex',symItem:'',rot:0,hr:{pn:'',ck:'',h:1,n:1,g:1,ws:'12',item:''},tx:'',tsz:16};
+const MC=document.createElement('canvas').getContext('2d');
+function txW(x){MC.font='600 '+(x.sz||16)+'px system-ui';return Math.max(...String(x.s||'').split('\n').map(l=>MC.measureText(l).width),8)/S.zoom}
+function dimG(x){const L=dst(x.a,x.b)||1,ux=(x.b.x-x.a.x)/L,uy=(x.b.y-x.a.y)/L,nx=-uy,ny=ux,o=x.o||0;return{L,ux,uy,nx,ny,a2:{x:x.a.x+nx*o,y:x.a.y+ny*o},b2:{x:x.b.x+nx*o,y:x.b.y+ny*o}}}
 const SYS={power:'Power',light:'Lighting',lv:'Low voltage',fa:'Fire alarm'};
 const symName=k=>{const f=(typeof MU_SYMS!=='undefined'?MU_SYMS:[]).find(x=>x[0]===k);return f?f[1]:k};
 const symR=()=>10/S.zoom;
@@ -4385,6 +4389,7 @@ function snapPts(x){if(x.k==='line')return[[x.a,'end'],[x.b,'end'],[mid(x.a,x.b)
  if(x.k==='arc'){const g=arcG(x.a,x.b,x.m),o=[[x.a,'end'],[x.b,'end']];if(g){o.push([{x:g.cx,y:g.cy},'cen']);const am=g.a0+(g.ccw?-1:1)*g.sw/2;o.push([{x:g.cx+g.r*Math.cos(am),y:g.cy+g.r*Math.sin(am)},'mid'])}return o}
  if(x.k==='sym')return[[x.p,'cen']];
  if(x.k==='hr')return x.pts.map(p=>[p,'end']);
+ if(x.k==='text')return[[x.p,'end']];
  return[]}
 function xsec(s,t){const [a,b]=s,[c,d]=t,r={x:b.x-a.x,y:b.y-a.y},q={x:d.x-c.x,y:d.y-c.y},den=r.x*q.y-r.y*q.x;if(Math.abs(den)<1e-9)return null;const u=((c.x-a.x)*q.y-(c.y-a.y)*q.x)/den,v=((c.x-a.x)*r.y-(c.y-a.y)*r.x)/den;if(u<-1e-6||u>1+1e-6||v<-1e-6||v>1+1e-6)return null;return{x:a.x+u*r.x,y:a.y+u*r.y}}
 function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const cand=(p,t)=>{const v=dst(p,q);if(v<bd){bd=v;best={x:p.x,y:p.y,t}}};
@@ -4401,6 +4406,8 @@ function distTo(x,q){if(x.k==='line'||x.k==='rect'||x.k==='hr')return Math.min.a
  if(x.k==='circ')return Math.abs(dst(q,x.c)-x.r);
  if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(!g)return segD(q,x.a,x.b);if(onArc(g,Math.atan2(q.y-g.cy,q.x-g.cx)))return Math.abs(Math.hypot(q.x-g.cx,q.y-g.cy)-g.r);return Math.min(dst(q,x.a),dst(q,x.b))}
  if(x.k==='sym')return Math.max(0,dst(q,x.p)-symR());
+ if(x.k==='dim'){const g=dimG(x);return segD(q,g.a2,g.b2)}
+ if(x.k==='text'){const h=(x.sz||16)*1.25/S.zoom,n=String(x.s||'').split('\n').length,w=txW(x);const inX=q.x>=x.p.x-2/S.zoom&&q.x<=x.p.x+w,inY=q.y>=x.p.y-h*.9&&q.y<=x.p.y+h*(n-1)+h*.3;return inX&&inY?0:1e9}
  return 1e9}
 function hit(q){const r=12/S.zoom;let best=null,bd=r;ents().filter(vis).forEach(x=>{const v=distTo(x,q);if(v<bd){bd=v;best=x}});return best}
 function hrCk(x){return String(x.ck||'').split(/[\s,;\/]+/).map(v=>parseInt(v,10)).filter(v=>v>0)}
@@ -4433,6 +4440,8 @@ function place(q){const t=C.t,last=C.p[C.p.length-1];
  if(t==='rect'){if(!last){C.p=[P(q)];info();bar();draw();return}if(Math.abs(q.x-last.x)<1e-6||Math.abs(q.y-last.y)<1e-6){msg('Pick the opposite corner.',true);return}addEnt({k:'rect',a:P(last),b:P(q)});C.p=[];info();bar();draw();return}
  if(t==='circ'){if(!last){C.p=[P(q)];info();bar();draw();return}const r=dst(last,q);if(r<1e-6)return;addEnt({k:'circ',c:P(last),r});C.p=[];info();bar();draw();return}
  if(t==='sym'){addEnt({k:'sym',p:P(q),s:C.sym,rot:C.rot,item:symItemFor()});const it=S.items.find(i=>i.id===(D().ents[D().ents.length-1].item));const n=it?S.meas.filter(m=>m.item===it.id).length:0;msg(it?'<b>'+e(it.name)+'</b>: '+n+' counted.':'Placed (not counted).');draw();return}
+ if(t==='dim'){if(C.p.length<2){if(C.p.length===1&&dst(last,q)<3/S.zoom)return;C.p.push(P(q));info();bar();draw();return}const [a,b]=C.p,g=dimG({a,b,o:0}),o=(q.x-a.x)*g.nx+(q.y-a.y)*g.ny;addEnt({k:'dim',a,b,o});C.p=[];info();bar();draw();return}
+ if(t==='text'){const v=($$('cdTx')?$$('cdTx').value:C.tx).trim();if(!v){msg('Type the text in the box below first, then tap where it goes.',true);const f=$$('cdTx');if(f)f.focus();return}addEnt({k:'text',p:P(q),s:v,sz:+C.tsz||16});C.tx='';bar();draw();msg('Text placed. Type more and tap to place again.');return}
  if(t==='hr'){if(last&&dst(last,q)<3/S.zoom){hrFinish();return}C.p.push(P(q));info();bar();draw();return}
  if(t==='arc'){C.p.push(P(q));if(C.p.length===3){const [a,b,m]=C.p;if(!arcG(a,b,m)){msg('Those 3 points are in a straight line. Pick a point off the line for the curve.',true);C.p.pop();return}addEnt({k:'arc',a,b,m});C.p=[]}info();bar();draw();return}}
 function hrFinish(){if(C.t!=='hr'||C.p.length<2){if(C.t==='hr'&&C.p.length)msg('Tap at least 2 points: start at the device, end toward the panel.',true);return}const H=C.hr;
@@ -4446,6 +4455,8 @@ function info(){const k=ppf(),t=C.t,last=C.p[C.p.length-1],h=C.hov;let s='';
  else if(t==='rect')s=!last?'Box: tap one corner.':'Box: tap the opposite corner, or type the width and height.';
  else if(t==='circ')s=!last?'Circle: tap the center.':'Circle: tap the edge, or type the radius.';
  else if(t==='hr')s=!last?'Homerun: type the panel and circuits below, then tap the device end of the run.':'Homerun: tap each bend toward the panel. Tap the last point again (or Finish) to place the arrow.';
+ else if(t==='dim')s=['Dimension: tap the first point.','Dimension: tap the second point.','Dimension: tap where the dimension line goes.'][C.p.length]||'';
+ else if(t==='text')s='Text: type it in the box below, then tap the plan where it goes.';
  else if(t==='sym')s='Symbol: tap the plan to place '+e(symName(C.sym))+'. Each one is counted.';
  else if(t==='arc')s=['Arc: tap where it starts.','Arc: tap where it ends.','Arc: tap a point on the curve.'][C.p.length]||'';
  if(last&&h&&k){const L=dst(last,h)/k;if(t==='line')s+=' <b>'+cfi(L)+'</b> at '+Math.round(nA(Math.atan2(-(h.y-last.y),h.x-last.x))*180/Math.PI)%360+'°';if(t==='rect')s+=' <b>'+cfi(Math.abs(h.x-last.x)/k)+' × '+cfi(Math.abs(h.y-last.y)/k)+'</b>';if(t==='circ')s+=' radius <b>'+cfi(L)+'</b>'}
@@ -4459,12 +4470,17 @@ function typed(){const k=ppf(),last=C.p[C.p.length-1],v=id=>{const el=$$(id);ret
  else if(C.t==='circ')place({x:last.x+a*k,y:last.y});
  ['cdA','cdB'].forEach(id=>{const el=$$(id);if(el)el.value=''});const f=$$('cdA');if(f&&C.p.length)f.focus()}
 /* drawing */
-function path(c,x){c.beginPath();if(x.k==='hr'){x.pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));return}if(x.k==='sym'){c.arc(x.p.x,x.p.y,symR()*1.4,0,T2);return}if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
+function path(c,x){c.beginPath();if(x.k==='dim'){const g=dimG(x);c.moveTo(g.a2.x,g.a2.y);c.lineTo(g.b2.x,g.b2.y);return}if(x.k==='text'){const h=(x.sz||16)*1.25/S.zoom,n=String(x.s||'').split('\n').length;c.rect(x.p.x-2/S.zoom,x.p.y-h*.9,txW(x)+4/S.zoom,h*n);return}if(x.k==='hr'){x.pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));return}if(x.k==='sym'){c.arc(x.p.x,x.p.y,symR()*1.4,0,T2);return}if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
  else if(x.k==='rect')c.rect(Math.min(x.a.x,x.b.x),Math.min(x.a.y,x.b.y),Math.abs(x.b.x-x.a.x),Math.abs(x.b.y-x.a.y));
  else if(x.k==='circ')c.arc(x.c.x,x.c.y,x.r,0,T2);
  else if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(g)c.arc(g.cx,g.cy,g.r,g.a0,g.a1,g.ccw);else{c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}}}
 function label(c,a,b,txt,z){const m=mid(a,b);let an=Math.atan2(b.y-a.y,b.x-a.x);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;c.save();c.translate(m.x,m.y);c.rotate(an);c.font='600 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='bottom';c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(txt,0,-3/z);c.fillText(txt,0,-3/z);c.restore()}
-function drawEnt(c,x,col,z,lbl){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2/z;if(x.k==='sym'){c.save();c.translate(x.p.x,x.p.y);c.rotate(x.rot||0);c.lineWidth=1.8/z;if(typeof muSym==='function')muSym(c,x.s,symR());c.restore();return}path(c,x);c.stroke();
+function drawEnt(c,x,col,z,lbl){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2/z;
+ if(x.k==='text'){c.save();c.font='600 '+((x.sz||16)/z)+'px system-ui';c.textAlign='left';c.textBaseline='alphabetic';const lh=(x.sz||16)*1.25/z;String(x.s||'').split('\n').forEach((l,i)=>{c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.85)';c.strokeText(l,x.p.x,x.p.y+i*lh);c.fillText(l,x.p.x,x.p.y+i*lh)});c.restore();return}
+ if(x.k==='dim'){const g=dimG(x),k=ppf(),sg=(x.o||0)>=0?1:-1,gap=3/z,ov=5/z;c.save();c.lineWidth=1.3/z;c.beginPath();
+  [[x.a,g.a2],[x.b,g.b2]].forEach(([p,q])=>{const d=dst(p,q);if(d>gap){c.moveTo(p.x+g.nx*sg*gap,p.y+g.ny*sg*gap);c.lineTo(q.x+g.nx*sg*ov,q.y+g.ny*sg*ov)}});
+  c.moveTo(g.a2.x,g.a2.y);c.lineTo(g.b2.x,g.b2.y);c.stroke();c.lineWidth=2/z;const t=5/z;c.beginPath();[g.a2,g.b2].forEach(p=>{c.moveTo(p.x-(g.ux+g.nx)*t,p.y-(g.uy+g.ny)*t);c.lineTo(p.x+(g.ux+g.nx)*t,p.y+(g.uy+g.ny)*t)});c.stroke();
+  const txt=k?cfi(g.L/k):'set scale';label(c,g.a2,g.b2,txt,z);c.restore();return}if(x.k==='sym'){c.save();c.translate(x.p.x,x.p.y);c.rotate(x.rot||0);c.lineWidth=1.8/z;if(typeof muSym==='function')muSym(c,x.s,symR());c.restore();return}path(c,x);c.stroke();
  if(x.k==='hr')hrDeco(c,x,col,z);
  const k=ppf();if(lbl&&k){if(x.k==='line'&&dst(x.a,x.b)*z>40)label(c,x.a,x.b,cfi(dst(x.a,x.b)/k),z)}}
 function hrDeco(c,x,col,z){const P2=x.pts;if(P2.length<2)return;const a=P2[P2.length-2],b=P2[P2.length-1],an=Math.atan2(b.y-a.y,b.x-a.x),L=12/z;
@@ -4486,8 +4502,9 @@ const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);const z=S.zoo
  c.save();c.lineCap='round';c.lineJoin='round';E.forEach(x=>{if(vis(x))drawEnt(c,x,lyr(x.ly).c,z,lbl)});c.restore();
  if(!C.on)return;const h=C.hov,last=C.p[C.p.length-1],col=lyr(D().cur).c;
  if(h&&last){c.save();c.setLineDash([6/z,4/z]);c.globalAlpha=.85;let tmp=null;
-  if(C.t==='line')tmp={k:'line',a:last,b:h};else if(C.t==='rect')tmp={k:'rect',a:last,b:h};else if(C.t==='circ')tmp={k:'circ',c:last,r:dst(last,h)};else if(C.t==='hr')tmp=Object.assign({k:'hr',pts:C.p.concat([h])},C.hr);else if(C.t==='arc')tmp=C.p.length===2?{k:'arc',a:C.p[0],b:C.p[1],m:h}:{k:'line',a:last,b:h};
+  if(C.t==='line')tmp={k:'line',a:last,b:h};else if(C.t==='rect')tmp={k:'rect',a:last,b:h};else if(C.t==='circ')tmp={k:'circ',c:last,r:dst(last,h)};else if(C.t==='dim')tmp=C.p.length===2?(()=>{const g=dimG({a:C.p[0],b:C.p[1],o:0});return{k:'dim',a:C.p[0],b:C.p[1],o:(h.x-C.p[0].x)*g.nx+(h.y-C.p[0].y)*g.ny}})():{k:'line',a:last,b:h};else if(C.t==='hr')tmp=Object.assign({k:'hr',pts:C.p.concat([h])},C.hr);else if(C.t==='arc')tmp=C.p.length===2?{k:'arc',a:C.p[0],b:C.p[1],m:h}:{k:'line',a:last,b:h};
   if(tmp)drawEnt(c,tmp,col,z,true);c.restore()}
+ if(C.t==='text'&&h){const v=$$('cdTx')?$$('cdTx').value.trim():'';if(v){c.save();c.globalAlpha=.5;drawEnt(c,{k:'text',p:h,s:v,sz:+C.tsz||16},col,z);c.restore()}}
  if(C.t==='sym'&&h){c.save();c.globalAlpha=.5;drawEnt(c,{k:'sym',p:h,s:C.sym,rot:C.rot},col,z);c.restore()}
  C.p.forEach(p=>{c.save();c.fillStyle=col;c.beginPath();c.arc(p.x,p.y,4/z,0,T2);c.fill();c.restore()});
  if(h&&h.t&&h.t!=='orth')mark(c,h,z)};
@@ -4495,12 +4512,13 @@ const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);const z=S.zoo
 function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(btn)btn.classList.toggle('on',C.on);if(!C.on){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='cadBar';document.body.appendChild(b);
   b.addEventListener('click',ev=>{const x=ev.target.closest('button');if(!x)return;const a=x.dataset.cd;
-   if(x.dataset.ct){C.t=x.dataset.ct;C.p=[];if(C.t!=='select')C.sel.clear();info();bar();draw();return}
+   if(x.dataset.ct){C.t=x.dataset.ct;C.p=[];if((C.t==='dim'||C.t==='text')&&D().ly.some(l=>l.id==='notes'&&l.on!==false))D().cur='notes';if(C.t!=='select')C.sel.clear();info();bar();draw();return}
    if(x.dataset.cs){const sn=D().sn;sn[x.dataset.cs]=sn[x.dataset.cs]?0:1;save();bar();draw();return}
    if(a==='done'){off();return}if(a==='undo'){cadUndo();return}if(a==='del'){delSel();return}if(a==='stop'){stop();return}if(a==='go'){typed();return}if(a==='clr'){C.sel.clear();bar();draw();return}
    if(a==='sympick'){symDlg();return}if(a==='symrot'){C.rot=((C.rot||0)+Math.PI/2)%T2;bar();draw();return}
    if(window.cadAct&&cadAct(a,x))return});
   b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl!==undefined){D().cur=t.value;save();bar();draw()}if(t.dataset.cg!==undefined){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(t.dataset.csi!==undefined){C.symItem=t.value}
+   if(t.dataset.ctz!==undefined){C.tsz=+t.value;draw()}if(t.id==='cdTx')C.tx=t.value;if(t.dataset.cte!==undefined){const x=D().ents.find(y=>C.sel.has(y.id));if(x&&x.k==='text'&&t.value.trim()){snapshot();x.s=t.value;save();draw()}}
    if(t.dataset.chr){const f=t.dataset.chr;C.hr[f]=t.value;if(f==='ck'){const n=hrCk(C.hr).length;if(n){C.hr.h=n;C.hr.n=n;bar()}}draw()}if(window.cadChg)cadChg(t)});
   b.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='cdA'||ev.target.id==='cdB')){ev.preventDefault();typed()}});}
  const d=D(),last=C.p[C.p.length-1],keep=id=>{const el=$$(id);return el?e(el.value):''};
@@ -4509,14 +4527,16 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
  const H=C.hr,lin=S.items.filter(i=>i.type==='linear'||i.type==='route'),num=(f,v,w)=>'<input data-chr="'+f+'" value="'+e(v)+'" inputmode="numeric" style="width:'+(w||52)+'px">';
  const hrUI=C.t==='hr'?'<span class="cdty"><label>Panel<input data-chr="pn" value="'+e(H.pn)+'" placeholder="LP1" style="width:70px"></label><label>Circuits<input data-chr="ck" value="'+e(H.ck)+'" placeholder="1,3" style="width:80px"></label><label>Hot'+num('h',H.h)+'</label><label>Neutral'+num('n',H.n)+'</label><label>Ground'+num('g',H.g)+'</label><label>Wire<select data-chr="ws">'+['14','12','10','8','6'].map(v=>'<option'+(H.ws===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
   '<label>Item<select data-chr="item"><option value="">Homerun (auto)</option>'+lin.map(i=>'<option value="'+e(i.id)+'"'+(H.item===i.id?' selected':'')+'>'+e(i.name)+'</option>').join('')+'</select></label>'+(last?'<button data-cd="stop" class="on">Finish homerun</button>':'')+'</span>':'';
- const extra=window.cadBarExtra?cadBarExtra(C):'';
+ const txUI=C.t==='text'?'<span class="cdty"><label>Text<input id="cdTx" value="'+e(C.tx)+'" placeholder="e.g. EXISTING PANEL" style="width:220px"></label><label>Size<select data-ctz>'+[[12,'Small'],[16,'Medium'],[22,'Large'],[30,'Extra large']].map(([v,n])=>'<option value="'+v+'"'+(+C.tsz===v?' selected':'')+'>'+n+'</option>').join('')+'</select></label></span>':'';
+ const one=C.sel.size===1?D().ents.find(x=>C.sel.has(x.id)):null,edUI=one&&one.k==='text'?'<span class="cdty"><label>Edit text<input data-cte value="'+e(one.s)+'" style="width:220px"></label></span>':'';
+ const extra=(window.cadBarExtra?cadBarExtra(C):'')+edUI;
  b.innerHTML='<div class="cdrow"><span class="seg">'+TOOLS.concat(window.CAD_TOOLS||[]).map(([t,n])=>'<button data-ct="'+t+'" class="'+(C.t===t?'on':'')+'">'+n+'</button>').join('')+'</span>'+
   '<label class="cdl">Layer<select data-cl>'+d.ly.map(l=>'<option value="'+e(l.id)+'"'+(l.id===d.cur?' selected':'')+'>'+e(l.n)+'</option>').join('')+'</select></label><span class="cddot" style="background:'+lyr(d.cur).c+'"></span>'+
   '<span style="flex:1"></span>'+(C.sel.size?'<b>'+C.sel.size+' picked</b><button data-cd="clr">Clear</button><button data-cd="del">Delete</button>':'')+'<button data-cd="undo">Undo</button><button data-cd="done" class="on">Done</button></div>'+
-  (extra&&C.sel.size?'<div class="cdrow">'+extra+'</div>':'')+
+  (extra&&C.sel.size&&C.t==='select'?'<div class="cdrow">'+extra+'</div>':'')+
   '<div class="cdrow"><span class="sub">Snap to</span>'+[['end','Ends'],['mid','Middles'],['int','Crossings']].map(([k,n])=>'<button data-cs="'+k+'" class="'+(d.sn[k]?'on':'')+'">'+n+'</button>').join('')+
   '<button data-cs="grid" class="'+(d.sn.grid?'on':'')+'">Grid</button><select data-cg aria-label="Grid size">'+GRIDS.map(([v,n])=>'<option value="'+v+'"'+(Math.abs(+v-d.grid)<1e-4?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
-  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="0, 45 and 90 degrees">Straight</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+hrUI+'</div>';
+  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="0, 45 and 90 degrees">Straight</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+hrUI+txUI+'</div>';
  const sc=b.querySelector('.cdsym canvas');if(sc&&typeof symPrev==='function')symPrev(sc,C.sym,lyr(d.cur).c)}
 function symDlg(){let d=$$('cadSymDlg');if(!d){d=document.createElement('dialog');d.id='cadSymDlg';d.style.width='min(820px,96vw)';document.body.appendChild(d);
   d.addEventListener('click',ev=>{const b=ev.target.closest('[data-csk]');if(b){C.sym=b.dataset.csk;C.symItem='';d.close();bar();info();draw();return}if(ev.target.closest('[data-csx]'))d.close()})}
@@ -4525,8 +4545,8 @@ function symDlg(){let d=$$('cadSymDlg');if(!d){d=document.createElement('dialog'
  d.querySelectorAll('[data-csk]').forEach(b=>{if(typeof symPrev==='function')symPrev(b.querySelector('canvas'),b.dataset.csk)});d.showModal()}
 function on(){if(!S.doc&&!S.img){msg('Open a drawing first.',true);return}if(window.psAuto&&psAuto.end)psAuto.end();if(window.psInst&&psInst.IN.on){psInst.IN.on=false;psInst.bar()}C.on=true;C.p=[];C.hov=null;D();if(S.tool!=='pan')setTool('pan');bar();info();draw()}
 function off(){C.on=false;C.p=[];C.hov=null;C.sel.clear();bar();draw();msg('Drawing saved with this page.')}
-window.cadClick=function(ev){if(!C.on)return false;const last=C.p[C.p.length-1];const q=C.shift&&C.t!=='select'?ptr(ev):(C.t==='select'?ptr(ev):snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr')?last:null));place(q);return true};
-ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch'||C.t==='select')return;const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr')&&last?last:null);if(last)info();draw()});
+window.cadClick=function(ev){if(!C.on)return false;const last=C.p[C.p.length-1];const q=C.shift&&C.t!=='select'?ptr(ev):(C.t==='select'?ptr(ev):snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr'||(C.t==='dim'&&C.p.length===1))?last:null));place(q);return true};
+ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch'||C.t==='select')return;const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr'||(C.t==='dim'&&C.p.length===1))&&last?last:null);if(last)info();draw()});
 ov.addEventListener('pointerleave',()=>{if(C.on&&C.hov){C.hov=null;draw()}});
 document.addEventListener('click',ev=>{if(ev.target.closest('#cadB')){C.on?off():on();return}
  if(C.on&&ev.target.closest('#undo')){ev.stopPropagation();ev.preventDefault();cadUndo();return}
@@ -4537,7 +4557,7 @@ addEventListener('keydown',ev=>{if(ev.key==='Shift')C.shift=true;if(!C.on)return
  if(ev.key==='Escape'){ev.stopImmediatePropagation();if(C.p.length)stop();else if(C.sel.size){C.sel.clear();bar();draw()}return}
  if(ev.key==='Enter'){ev.stopImmediatePropagation();if(C.p.length)stop();return}
  if((ev.key==='Delete'||ev.key==='Backspace')&&C.sel.size){ev.preventDefault();ev.stopImmediatePropagation();delSel();return}
- if(/^[0-9.]$/.test(ev.key)&&C.p.length&&$$('cdA')){ev.preventDefault();const f=$$('cdA');f.focus();f.value+=ev.key}},true);
+ if(/^[0-9.]$/.test(ev.key)&&C.p.length&&$$('cdA')&&C.t!=='text'){ev.preventDefault();const f=$$('cdA');f.focus();f.value+=ev.key}},true);
 addEventListener('keyup',ev=>{if(ev.key==='Shift')C.shift=false});
 const st0=window.setTool;window.setTool=function(t){if(C.on&&t!=='pan'){C.on=false;C.p=[];C.sel.clear();bar()}return st0.apply(this,arguments)};
 window.psCad={hrWires,hrTxt,hrFinish,syncSyms,symName,C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
