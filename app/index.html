@@ -337,7 +337,7 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
 #acSel .bx{position:absolute;border:2px dashed #f0812f;background:rgba(240,129,47,.12)}
 #acBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:41;background:var(--panel);color:var(--ink);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 20px)}
 #acBar button{min-height:44px}#acBar input[type=range]{width:140px}
-#stage canvas.olc{pointer-events:none}
+#stage canvas.olc{pointer-events:none;z-index:2}
 #olBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:var(--panel);color:var(--ink);border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.28);display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:96vw;width:max-content}
 #olBar button{min-height:44px}#olBar .olsw{width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;border:3px solid transparent;box-shadow:0 0 0 1px var(--line)}#olBar .olsw.on{border-color:var(--ink)}
 #olBar .olnud button{min-width:44px;padding:0}
@@ -721,7 +721,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13s-jobtools');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13t-olfix');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3579,6 +3579,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13t',t:'Overlay fix',x:'A sheet laid over the drawing now stays in view when you zoom in close.'},
  {b:'2026-12-13s',t:'Closeout package',x:'Project, Closeout: tap Closeout package to make one printable owner manual with a cover, contents and tabs for as-builts, submittals, warranties, the closeout checklist and any PDFs you attach.'},
  {b:'2026-12-13s',t:'Submittals from the spec book',x:'Project, Submittals: tap From spec book and pick the spec PDF. Pullsheet finds each Division 26 section and what it asks you to submit, and adds the ones you pick to the log.'},
  {b:'2026-12-13s',t:'RFIs on the plan',x:'Tap Add an RFI on the plan, then tap the spot. The RFI goes in the RFI log and a purple mark stays on the drawing. Tap the mark to open it. Any RFI can be pinned from its own page too.',sel:'#rfB'},
