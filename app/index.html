@@ -348,6 +348,7 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
 #cadBar .cdl{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}#cadBar .cddot{width:16px;height:16px;border-radius:50%;flex:none}
 #cadBar .cdty{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-left:6px;border-left:1px solid var(--line)}#cadBar .cdty label{display:flex;gap:4px;align-items:center;font-size:14px;font-weight:600}#cadBar .cdty input{width:96px;min-height:42px;font-size:16px}
 #cadBar .cdsym{display:flex;gap:6px;align-items:center;padding:2px 10px 2px 4px}#cadBar .cdsym canvas{width:36px;height:36px}
+body.field [data-pt="gcr"],body.field [data-pt="bva"],body.field [data-pt="panels"],body.field [data-act="tab"][data-v="lib"],body.field [data-act="tab"][data-v="est"],body.field [data-act="tab"][data-v="pr"],body.field [data-or="open"],body.field [data-co="open"],body.field [data-bp="open"],body.field #cadB,body.field #cadLy,body.field #cadBar,body.field [data-ai]{display:none!important}
 </style>
 </head>
 <body>
@@ -578,7 +579,7 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
     <h3>Totals</h3>
     <select id="grp" class="full" aria-label="Group totals by"><option value="sys">Group by system</option><option value="room">Group by room</option></select>
     <div id="totals"></div>
-    <div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button></div>
+    <div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button> <button data-mode>Mode</button></div>
 </aside>
 </main>
 <section id="asm" class="hide"></section>
@@ -719,7 +720,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13p-dxf');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13q-fieldmode');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -2664,7 +2665,7 @@ function estTsv(){const rows=estRows(),t=estTot(rows),f=n=>+(+n).toFixed(2),L=[]
  rows.forEach(r=>L.push([r.cat,r.c.d,r.c.s||'',r.c.dp||'',r.c.u,f(r.buy),f(r.inst),r.per,f(r.m),f(r.l),f(r.mx),f(r.lx)]));
  L.push([],['Summary'],['Material','','','','','','','','','',f(t.mat)],['Sales tax ('+(+ES.tax||0)+'%)','','','','','','','','','',f(t.tax)],['Assembly install time (hrs)','','','','','','','','','',f(t.ahrs)],['Extra part labor (hrs)','','','','','','','','','',f(t.phrs)],['Labor ('+f(t.hrs)+' hrs at '+f(ES.rate)+'/hr)','','','','','','','','','',f(t.lab)],['Direct cost','','','','','','','','','',f(t.direct)],['Overhead ('+(+ES.oh||0)+'%)','','','','','','','','','',f(t.oh)],['Profit ('+(+ES.pr||0)+'%)','','','','','','','','','',f(t.pr)],['Bid total','','','','','','','','','',f(t.bid)]);
  return L.map(r=>r.map(c=>String(c).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n')}
-function renderAsm(){const sc=$('#asm').scrollTop;
+function renderAsm(){if(window.psField&&psField()&&['lib','est','pr'].includes(A.tab))A.tab='mat';const sc=$('#asm').scrollTop;
  $('#asm').innerHTML='<div class="seg"><button data-act="tab" data-v="mat" class="'+(A.tab==='mat'?'on':'')+'">Material list</button><button data-act="tab" data-v="lib" class="'+(A.tab==='lib'?'on':'')+'">My assemblies</button><button data-act="tab" data-v="est" class="'+(A.tab==='est'?'on':'')+'">Estimate</button><button data-act="tab" data-v="pr" class="'+(A.tab==='pr'?'on':'')+'">Prices</button><button data-act="tab" data-v="pull" class="'+(A.tab==='pull'?'on':'')+'">Pull schedule</button></div>'+(A.tab==='pull'?pullHtml():A.tab==='mat'?matHtml():A.tab==='est'?estHtml():A.tab==='pr'?pbHtml():libHtml());
  if(A.tab==='lib')aprev();$('#asm').scrollTop=sc}
 const asmEl=$('#asm');
@@ -3067,7 +3068,7 @@ function pmTabs(){const nm=k=>k==='dash'?'Overview':k==='photos'?'Photos':k==='p
  const btn=k=>{const c=k==='dash'||k==='photos'||k==='plans'||k==='forms'||k==='panels'||k==='calc'||k==='bva'||k==='look'||k==='gcr'?null:pmCount(k);const bd=k==='photos'?(PM.photos.length?'<i>'+PM.photos.length+'</i>':''):c&&c.open?'<i'+(c.over?' class="red"':'')+'>'+c.open+'</i>':'';return '<button data-pt="'+k+'" class="'+(PT===k?'on':'')+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+NAV_IC[k]+'"/></svg><span>'+nm(k)+'</span>'+bd+'</button>'};
  return '<nav class="pmtabs">'+btn('dash')+PMG.map(([g,ks])=>'<span class="pgl">'+g+'</span>'+ks.map(btn).join('')).join('')+'</nav>'}
 function pmNames(){return [...new Set(PM.dir.map(d=>d.name).filter(Boolean))]}
-function pmRender(){const el=$('#pm');let h='<div class="pmwrap">'+pmTabs()+'<div class="pmmain"><div id="pmWarn" class="warn'+(pmOk?' hide':'')+'">Browser storage is full, so the last change was not saved. Export what you need and delete old photos.</div>';
+function pmRender(){if(window.psField&&psField()&&['gcr','bva','panels'].includes(PT))PT='dash';const el=$('#pm');let h='<div class="pmwrap">'+pmTabs()+'<div class="pmmain"><div id="pmWarn" class="warn'+(pmOk?' hide':'')+'">Browser storage is full, so the last change was not saved. Export what you need and delete old photos.</div>';
  if(PT==='dash')h+=pmDash();else if(PT==='photos')h+=pmPhotos();else if(PT==='plans')h+=pmPlans();else if(PT==='forms')h+=pmForms();else if(PT==='panels')h+=pnHtml();else if(PT==='calc')h+=fcHtml();else if(PT==='bva')h+=bvHtml();else if(PT==='look')h+=lkHtml();else if(PT==='gcr')h+=grHtml();else h+=pmList(PT);
  el.innerHTML=h+'</div></div><datalist id="dlWho">'+pmNames().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist><datalist id="dlLoc">'+(typeof rooms==='function'?rooms().map(z=>'<option value="'+esc(z.name)+'">').join(''):'')+'</datalist>';if(PT==='plans')pmPlansFill();else if(PT==='forms')pmFormsFill();else if(PT==='calc')fcRes()}
 function pmDash(){const p=PM.proj;
@@ -3081,7 +3082,7 @@ function pmDash(){const p=PM.proj;
  const byD=(a,b)=>a[2].localeCompare(b[2]);
  h+='<div class="pm2"><div class="card"><h2>Overdue</h2>'+(od.length?od.sort(byD).map(([k,r])=>pmRow(k,r,1)).join(''):'<div class="sub">Nothing is overdue.</div>')+'</div>';
  h+='<div class="card"><h2>Due in the next 7 days</h2>'+(soon.length?soon.sort(byD).map(([k,r])=>pmRow(k,r,1)).join(''):'<div class="sub">Nothing due this week.</div>')+'</div></div>';
- h+=pmLook();return h+'<div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button></div>'}
+ h+=pmLook();return h+'<div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button> <button data-mode>Mode</button></div>'}
 function pmLook(){const t0=today(),d0=new Date(t0+'T12:00:00'),mon=addDays(t0,-((d0.getDay()+6)%7)),end=addDays(mon,20),n0=dayNum(mon);
  const l=PM.sched.filter(r=>r.start&&(r.finish||r.start)&&!isDone('sched',r)&&(r.finish||r.start)>=mon&&r.start<=end).sort((a,b)=>a.start.localeCompare(b.start));
  let h='<div class="card"><h2>3-week look-ahead</h2><div class="la"><div class="lah"><span class="lal"></span><div class="lat">'+[0,1,2].map(i=>'<b>Week of '+addDays(mon,i*7).slice(5)+'</b>').join('')+'</div></div>';
@@ -3559,6 +3560,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13q',t:'Field and office modes',x:'The iPad app now starts in Field mode: plans, counts, installed work, photos, logs, T&M and field tools, without estimating, pricing and CAD. Windows and the web page show everything. Switch anytime with the Mode button at the bottom of the Takeoff menu.',v:'take',sel:'[data-mode]'},
  {b:'2026-12-13p',t:"DXF in and out",x:"Takeoff menu, Overlays and drawing: Export DXF saves this page of your drawing (and takeoff marks) as a real-size DXF that AutoCAD and other CAD programs open. Import DXF brings an architect or engineer DXF onto the page at scale. DWG cannot be opened here; ask for DXF or PDF.",v:'take',sel:"#cadLy"},
  {b:'2026-12-13o',t:"Layers",x:"Takeoff menu, Overlays and drawing: turn layers on and off (Power, Lighting, Low voltage, Fire alarm, Notes, Other), change their colors and names, or add your own. Hiding a layer also hides the takeoff marks of that system.",v:'take',sel:"#cadLy"},
  {b:'2026-12-13n',t:"Copy, move, turn and array",x:"In Draw to scale, tap Select and pick things (tap them, Box pick or Pick all). Then Move, Copy, Turn or Array them. Copies of symbols are counted too, so you can lay out a row of lights in one go.",v:'take',sel:"#cadB"},
@@ -4713,6 +4715,20 @@ const st0=window.setTool;window.setTool=function(t){if(C.on&&t!=='pan'){C.on=fal
 window.psCad={dxfOut,dxfRead,dxfGeo,dxfImport,Rec,opMove,opRot,opArray,opClick,selEnts,hrWires,hrTxt,hrFinish,syncSyms,symName,C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
 })();
 /* ===== end CAD ===== */
+</script>
+<script>/* ===== Field mode (iPad) / Office mode (Windows, web). Saved per device only, never synced. ===== */
+(function(){
+const KEY='psmode',isPad=()=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.save);
+function mode(){let m=null;try{m=localStorage.getItem(KEY)}catch(e){}return m==='field'||m==='office'?m:(isPad()?'field':'office')}
+window.psField=()=>mode()==='field';
+function apply(){const f=psField();document.body.classList.toggle('field',f);document.querySelectorAll('[data-mode]').forEach(b=>b.textContent=f?'Field mode (switch to Office)':'Office mode (switch to Field)');
+ if(f&&window.psCad&&psCad.C.on)psCad.off()}
+function set(m){try{localStorage.setItem(KEY,m)}catch(e){}apply();if(typeof renderAsm==='function'&&!$('#asm').classList.contains('hide'))renderAsm();if(typeof pmRender==='function'&&!$('#pm').classList.contains('hide'))pmRender();
+ msg(m==='field'?'Field mode: estimating, pricing, orders, panel schedules, reports and CAD tools are hidden on this device. Your data is not changed.':'Office mode: every tool is shown on this device.')}
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-mode]'))set(psField()?'office':'field')});
+apply();dbg('mode '+mode()+(isPad()?' (iPad app)':''));
+window.psMode={mode,set,isPad};
+})();
 </script>
 </body>
 </html>
