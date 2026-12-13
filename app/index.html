@@ -703,7 +703,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13e-bending');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13f-demand');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3372,6 +3372,39 @@ function pnPhase(p,n){const r=Math.floor((n-1)/2);return pnV(p)[2]===3?'ABC'[r%3
 function pnOwner(p,n){for(const k of[n-2,n-4]){const c=p.ck[k];if(c&&+c.p>1&&(n-k)/2<+c.p)return k}return 0}
 function pnLoad(p){const ph={A:0,B:0,C:0};Object.keys(p.ck).forEach(k=>{const n=+k,c=p.ck[k],va=+c.va||0,P=Math.max(1,+c.p||1);if(!va||n>p.sp)return;for(let j=0;j<P;j++)ph[pnPhase(p,n+2*j)]+=va/P});
  const V=pnV(p),tot=ph.A+ph.B+ph.C,amps=V[2]===3?tot/(V[3]*Math.sqrt(3)):tot/V[3];return{ph,tot,amps,ln:V[4],three:V[2]===3}}
+
+/* ---------- demand load (2023 NEC Article 220 Part III/IV, 430.24) ---------- */
+const PND_T=[['','Other (100%)'],['L','General lighting'],['R','Receptacles'],['M','Motor / HVAC'],['K','Kitchen equipment']];
+const PND_OCC=[['other','Office, store, school, other (100%)'],['dwelling','Dwelling units'],['hospital','Hospital'],['hotel','Hotel / motel (no cooking in rooms)'],['warehouse','Warehouse (storage)']];
+function pndGuess(d){d=String(d||'').toLowerCase();if(!d)return'';if(/light|ltg|fixture|lumin|lamp|exit|emerg/.test(d))return'L';if(/recep|rcpt|recp|\brec\b|outlet|gfci|duplex|quad/.test(d))return'R';if(/motor|rtu|ahu|\bhp\b|pump|fan|hvac|\bef-?\d|\bcu-?\d|compressor|condens|elevator|unit heater|\buh-?\d/.test(d))return'M';if(/kitchen|oven|fryer|dish|warmer|range|grill|griddle|steamer|kettle|mixer|cooler|freezer/.test(d))return'K';return''}
+function pndTier(va,tiers){let left=va,out=0,prev=0;for(const [upto,f] of tiers){const span=Math.max(0,Math.min(left,upto-prev));out+=span*f;left-=span;prev=upto;if(left<=0)break}return out}
+function pnDemand(p){const occ=p.occ||'other',C={L:[],R:[],M:[],K:[],'':[]};Object.keys(p.ck).forEach(k=>{const n=+k,c=p.ck[k],va=+c.va||0;if(!va||n>p.sp)return;const t=c.t!==undefined?c.t:pndGuess(c.d);C[t in C?t:''].push({n,va,cont:!!c.cont,d:c.d||''})});
+ const sum=a=>a.reduce((s,x)=>s+x.va,0),rows=[];let tot=0,cont=0;
+ const add=(nm,ref,conn,dem,list)=>{if(!conn)return;rows.push({nm,ref,conn,dem});tot+=dem;const cv=list.filter(x=>x.cont).reduce((s,x)=>s+x.va,0);if(cv)cont+=cv*(dem/conn)};
+ let Lc=sum(C.L),Rc=sum(C.R);
+ const LT={dwelling:[[3000,1],[120000,.35],[1e12,.25]],hospital:[[50000,.4],[1e12,.2]],hotel:[[20000,.5],[100000,.4],[1e12,.3]],warehouse:[[12500,1],[1e12,.5]],other:[[1e12,1]]}[occ];
+ if(occ==='dwelling'){add('General lighting and receptacles','Table 220.45',Lc+Rc,pndTier(Lc+Rc,LT),C.L.concat(C.R))}
+ else{add('General lighting','Table 220.45',Lc,pndTier(Lc,LT),C.L);add('Receptacles','220.47, Table 220.47',Rc,pndTier(Rc,[[10000,1],[1e12,.5]]),C.R)}
+ const K=C.K,Kc=sum(K);if(Kc){const n=K.length,f=n<=2?1:n===3?.9:n===4?.8:n===5?.7:.65,two=K.map(x=>x.va).sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b,0);add('Kitchen equipment ('+n+' unit'+(n>1?'s':'')+', '+Math.round(f*100)+'%)','Table 220.56',Kc,Math.max(Kc*f,two),K)}
+ const M=C.M,Mc=sum(M);if(Mc){const big=Math.max(...M.map(x=>x.va));add('Motors / HVAC (+25% of the largest)','430.24',Mc,Mc+big*.25,[])}
+ add('Other loads','100%',sum(C['']),sum(C['']),C['']);
+ const V=pnV(p),A=x=>V[2]===3?x/(V[3]*Math.sqrt(3)):x/V[3];const extra=cont*.25;
+ return{rows,tot,cont,extra,feed:tot+extra,amps:A(tot),famps:A(tot+extra),occ,C}}
+function pnDemHtml(p){const D=pnDemand(p),e=esc,f=v=>fmt(v,0);const list=Object.keys(p.ck).map(Number).filter(n=>n<=p.sp&&+p.ck[n].va>0).sort((a,b)=>a-b);
+ let h='<div class="card"><div class="pmhead"><h2>Demand load (2023 NEC)</h2></div>';
+ if(!list.length)return h+'<p class="sub" style="margin:0">Type VA on some circuits first.</p></div>';
+ h+='<label class="sub" style="font-weight:700">Occupancy (for the lighting demand factors)<select data-pnocc style="display:block;min-height:44px;font-size:16px;margin-top:3px">'+PND_OCC.map(o=>'<option value="'+o[0]+'"'+((p.occ||'other')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
+ h+='<details style="margin-top:10px"><summary class="sub" style="font-weight:700;cursor:pointer;min-height:36px">Load type of each circuit (guessed from the name, change any that are wrong)</summary><div class="tbw"><table class="tb" style="min-width:0"><tr><th>#</th><th>Circuit</th><th style="text-align:right">VA</th><th>Type</th><th>Continuous (3 hrs+)</th></tr>'+
+  list.map(n=>{const c=p.ck[n],t=c.t!==undefined?c.t:pndGuess(c.d);return '<tr><td>'+n+'</td><td>'+e(c.d||'')+'</td><td style="text-align:right">'+f(+c.va)+'</td><td><select data-pnt="'+n+'" style="min-height:38px">'+PND_T.map(o=>'<option value="'+o[0]+'"'+(t===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td><td><input type="checkbox" data-pncont="'+n+'"'+(c.cont?' checked':'')+' style="width:22px;height:22px"></td></tr>'}).join('')+'</table></div></details>';
+ h+='<div class="tbw" style="margin-top:10px"><table class="tb" style="min-width:0"><tr><th>Load</th><th>NEC</th><th style="text-align:right">Connected VA</th><th style="text-align:right">Demand VA</th></tr>'+D.rows.map(r=>'<tr><td>'+e(r.nm)+'</td><td class="sub">'+e(r.ref)+'</td><td style="text-align:right">'+f(r.conn)+'</td><td style="text-align:right">'+f(r.dem)+'</td></tr>').join('')+
+  '<tr style="font-weight:800"><td>Demand load</td><td></td><td></td><td style="text-align:right">'+f(D.tot)+'</td></tr>'+(D.extra?'<tr><td>Plus 25% of continuous loads</td><td class="sub">215.2(A)(1), 215.3</td><td></td><td style="text-align:right">'+f(D.extra)+'</td></tr>':'')+'</table></div>';
+ h+='<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px"><div><div class="sub">Demand load</div><b style="font-size:20px">'+f(D.tot)+' VA</b><div class="sub">'+fmt(D.amps,1)+' A</div></div><div><div class="sub">For sizing the feeder and its breaker</div><b style="font-size:20px">'+fmt(D.famps,1)+' A</b><div class="sub">'+f(D.feed)+' VA at '+pnV(p)[3]+'V'+(pnV(p)[2]===3?' 3-phase':'')+'</div></div></div>';
+ h+='<p class="sub">2023 NEC: lighting demand from Table 220.45 (dwelling 100% of the first 3,000 VA, 35% to 120,000, 25% over; hospital 40% of the first 50,000, 20% over; hotel/motel 50% of the first 20,000, 40% to 100,000, 30% over; warehouse 100% of the first 12,500, 50% over; all others 100%). Non-dwelling receptacles: Table 220.47, 100% of the first 10 kVA and 50% of the rest. Kitchen equipment: Table 220.56 (3 units 90%, 4 units 80%, 5 units 70%, 6 or more 65%), never less than the two largest. Motors: 430.24, 125% of the largest motor. Continuous loads add 25%. The lighting load must also be at least the unit load for the building area (220.42), which this does not check. Not for dwelling unit services (use the 220.82 optional method or the full standard method). Check the result before you size anything.</p>';
+ return h+'</div>'}
+pmEl.addEventListener('change',ev=>{const t=ev.target,p=typeof pnCur==='function'?pnCur():null;if(!p)return;
+ if(t.matches('[data-pnocc]')){p.occ=t.value;pmSave();pmRender();return}
+ if(t.dataset.pnt){const c=p.ck[+t.dataset.pnt];if(c){c.t=t.value;pmSave();const o=t.closest('details');pmRender();const d=document.querySelector('#pm details');if(d&&o)d.open=true}return}
+ if(t.dataset.pncont){const c=p.ck[+t.dataset.pncont];if(c){c.cont=t.checked;pmSave();pmRender();const d=document.querySelector('#pm details');if(d)d.open=true}return}});
 /* circuits typed on runs in the pull schedule, from every drawing in this project, like "LP1-1,3" */
 function pnRuns(){const out=[],seen={};const pre=prjCur().legacy?'takeoff:':'takeoff:@'+PRJ.cur+':';
  const take=(d,key)=>{if(!d||!Array.isArray(d.items)||!Array.isArray(d.meas))return;d.meas.forEach(m=>{if(!m.ckt)return;const it=d.items.find(i=>i.id===m.item);out.push({ckt:m.ckt,name:it?it.name:'',to:m.to||'',a:it?A.list.find(x=>x.id===it.assemblyId):null})})};
@@ -3399,8 +3432,8 @@ function pnHtml(){const l=pnList(),p=pnCur(),e=esc;
  for(let r=0;r<Math.ceil(p.sp/2);r++){const a=2*r+1,b=2*r+2;h+='<tr>'+cell(a,0)+'<td style="text-align:center;font-weight:800">'+pnPhase(p,a)+'</td>'+cell(b,1)+'</tr>'}
  h+='</table></div>';
  h+='<div class="pnLoad" style="margin-top:12px;display:flex;gap:18px;flex-wrap:wrap"><div><div class="sub">Phase A</div><b>'+fmt(L.ph.A,0)+' VA</b><div class="sub">'+fmt(L.ph.A/L.ln,1)+' A</div></div><div><div class="sub">Phase B</div><b>'+fmt(L.ph.B,0)+' VA</b><div class="sub">'+fmt(L.ph.B/L.ln,1)+' A</div></div>'+(L.three?'<div><div class="sub">Phase C</div><b>'+fmt(L.ph.C,0)+' VA</b><div class="sub">'+fmt(L.ph.C/L.ln,1)+' A</div></div>':'')+
-  '<div><div class="sub">Total connected load</div><b style="font-size:20px">'+fmt(L.tot,0)+' VA</b><div class="sub">'+fmt(L.amps,1)+' A at '+V[3]+'V'+(L.three?' 3-phase':'')+'</div></div></div><p class="sub">Connected load only, as typed. No demand factors are applied. Check your calculation against the NEC before sizing anything.</p>';
- return h+'</div>'}
+  '<div><div class="sub">Total connected load</div><b style="font-size:20px">'+fmt(L.tot,0)+' VA</b><div class="sub">'+fmt(L.amps,1)+' A at '+V[3]+'V'+(L.three?' 3-phase':'')+'</div></div></div><p class="sub">Connected load, as typed. The demand load (NEC demand factors) is below.</p>';
+ return h+'</div>'+pnDemHtml(p)}
 function pnTsv(p){const L=[['Panel',p.name],['Voltage',pnV(p)[1]],['Main',p.main||''],['Bus',p.bus||''],['Location',p.loc||''],['Fed from',p.fed||''],[],['#','Phase','Circuit','VA','Poles','Amps']];
  for(let n=1;n<=p.sp;n++){const own=pnOwner(p,n),c=p.ck[n]||{};L.push([n,pnPhase(p,n),own?'(same breaker as '+own+')':(c.d||''),own?'':(c.va||''),own?'':(c.p||(c.d?1:'')),own?'':(c.a||'')])}
  const T=pnLoad(p);L.push([],['Phase A VA',Math.round(T.ph.A)],['Phase B VA',Math.round(T.ph.B)]);if(T.three)L.push(['Phase C VA',Math.round(T.ph.C)]);L.push(['Total VA',Math.round(T.tot)],['Total A',T.amps.toFixed(1)]);
@@ -3458,6 +3491,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13f',t:'Demand load on panel schedules',x:'Panel schedules now show the demand load using 2023 NEC demand factors (lighting, receptacles, kitchen equipment, motors, continuous loads) and the amps to size the feeder. Check the load type of each circuit.',v:'pm',sel:'#vPm'},
  {b:'2026-12-13e',t:'Conduit bending calculator',x:'Project, Field calculators, Conduit bending: offsets, 3-point and 4-point saddles, kicks, 90° stub-ups and rolling offsets, with the marks measured from the pipe end in sixteenths.',v:'pm',sel:'#vPm'},
  {b:'2026-12-13d',t:'Change order pricing',x:'In Compare with another revision (or Estimate), tap Price the change. Type how much of each item was added or taken out. Pullsheet prices it with your prices, labor rate, overhead and profit, makes a change order you can print, and saves it to Change requests.',v:'take',sel:'#cmpB'},
  {b:'2026-12-13c',t:'Mark installed work',x:'In Takeoff, tap Mark installed work, then tap devices and runs on the plan as they go in. They turn green. Project, Budget vs actual shows the percent installed and the earned hours, and can use it as your percent complete.',v:'take',sel:'#inB'},
