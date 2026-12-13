@@ -547,6 +547,7 @@ body.field [data-pt="gcr"],body.field [data-pt="bva"],body.field [data-pt="panel
     <button id="acB" class="hide" style="width:100%;margin-top:6px;min-height:44px">Auto-count: find matching symbols</button>
     <button id="inB" style="width:100%;margin-top:6px;min-height:44px">Mark installed work</button>
     <div style="display:flex;gap:6px;margin-top:6px"><button id="lgB" style="flex:1;min-height:44px">Count from legend</button><button id="rdB" style="flex:1;min-height:44px">Read notes and specs</button></div>
+    <div style="display:flex;gap:6px;margin-top:6px"><button id="fxB" style="flex:1;min-height:44px">Lighting fixture schedule</button><button id="rfB" style="flex:1;min-height:44px">Add an RFI on the plan</button></div>
     <div class="form" style="margin-top:6px">
       <input id="inName" class="full" placeholder="New item (e.g. Duplex receptacle)">
       <select id="inType"><option value="count">Count</option><option value="linear">Linear</option><option value="route">Conduit run (90°)</option><option value="area">Area</option></select>
@@ -579,7 +580,7 @@ body.field [data-pt="gcr"],body.field [data-pt="bva"],body.field [data-pt="panel
     <h3>Totals</h3>
     <select id="grp" class="full" aria-label="Group totals by"><option value="sys">Group by system</option><option value="room">Group by room</option></select>
     <div id="totals"></div>
-    <div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button> <button data-mode>Mode</button></div>
+    <div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-crash>Problems and crash reports</button> <button data-about>About and legal</button> <button data-mode>Mode</button></div>
 </aside>
 </main>
 <section id="asm" class="hide"></section>
@@ -684,7 +685,7 @@ function draw(){const d=document.getElementById('acctDlg'),e=x=>String(x).replac
   '<div id="acM" class="sub" style="margin-top:8px;color:var(--warn)"></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acNew">Create account</button><span class="sp"></span><button id="acIn" class="on">Sign in</button></div>';
  else h+='<p style="margin:0 0 6px">Signed in as <b>'+e(SY.ses.email)+'</b></p><p class="sub" style="margin:0 0 6px">Last synced: '+ago(SY.at)+(SY.busy?' (syncing…)':'')+'</p>'+(SY.err?'<p class="sub" style="color:var(--warn)">'+e(SY.err)+'</p>':'')+
   (SY.n!=null?'<p class="sub" style="margin:0 0 6px">Saved in your account: '+SY.n+' items (projects, takeoffs, prices, assemblies, settings).</p>':'')+'<p class="sub">Changes save to your account by themselves a few seconds after you make them. Drawings you open are saved to your account too. Find them on any device under Project, Plan sets.</p><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acOut">Sign out</button><span class="sp"></span><button id="acNow" class="on">Sync now</button></div><div class="bar" style="padding:8px 0 0;border:0;background:none"><button id="acAll">Send everything from this device</button></div><p class="sub" style="margin:4px 0 0">Use Send everything on the device with your best data. It copies all of its projects, prices and assemblies to your account, replacing what is there.</p>';
- h+='<div class="bar" style="padding:8px 0 0;border:0;background:none"><span class="sp"></span><button id="acX">Close</button></div>';d.innerHTML=h}
+ if(window.psBk)h+=psBk.html();h+='<div class="bar" style="padding:8px 0 0;border:0;background:none"><span class="sp"></span><button id="acX">Close</button></div>';d.innerHTML=h}
 document.addEventListener('click',async ev=>{const t=ev.target;
  if(t.closest('#acctB,[data-acct]')){const d=document.getElementById('acctDlg');draw();d.showModal();return}
  if(t.closest('#acX'))document.getElementById('acctDlg').close();
@@ -720,7 +721,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13r-speed');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13s-jobtools');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -1014,6 +1015,7 @@ ov.addEventListener('click',e=>{
   if(window.cadClick&&cadClick(e))return;
   if(window.acClick&&acClick(e))return;
   if(window.phClick&&phClick(e))return;
+  if(window.rfiClick&&rfiClick(e))return;
   if(window.inClick&&inClick(e))return;
   if(S.tool==='pan'||S.tool==='note'){const h=notePinAt(ptr(e));if(h){openNote(h.id,false);return}}
   if(S.tool==='mu'){muClick(ptr(e));return}
@@ -3099,7 +3101,7 @@ function pmDash(){const p=PM.proj;
  const byD=(a,b)=>a[2].localeCompare(b[2]);
  h+='<div class="pm2"><div class="card"><h2>Overdue</h2>'+(od.length?od.sort(byD).map(([k,r])=>pmRow(k,r,1)).join(''):'<div class="sub">Nothing is overdue.</div>')+'</div>';
  h+='<div class="card"><h2>Due in the next 7 days</h2>'+(soon.length?soon.sort(byD).map(([k,r])=>pmRow(k,r,1)).join(''):'<div class="sub">Nothing due this week.</div>')+'</div></div>';
- h+=pmLook();return h+'<div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-about>About and legal</button> <button data-mode>Mode</button></div>'}
+ h+=pmLook();return h+'<div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-crash>Problems and crash reports</button> <button data-about>About and legal</button> <button data-mode>Mode</button></div>'}
 function pmLook(){const t0=today(),d0=new Date(t0+'T12:00:00'),mon=addDays(t0,-((d0.getDay()+6)%7)),end=addDays(mon,20),n0=dayNum(mon);
  const l=PM.sched.filter(r=>r.start&&(r.finish||r.start)&&!isDone('sched',r)&&(r.finish||r.start)>=mon&&r.start<=end).sort((a,b)=>a.start.localeCompare(b.start));
  let h='<div class="card"><h2>3-week look-ahead</h2><div class="la"><div class="lah"><span class="lal"></span><div class="lat">'+[0,1,2].map(i=>'<b>Week of '+addDays(mon,i*7).slice(5)+'</b>').join('')+'</div></div>';
@@ -3120,7 +3122,7 @@ function pmFiltered(k){const T=PMT[k];let l=PM[k].slice();const q=PF.q.toLowerCa
  if(PF.st==='__open')l=l.filter(r=>!isDone(k,r));else if(PF.st==='__over')l=l.filter(r=>isOver(k,r));else if(PF.st)l=l.filter(r=>r.status===PF.st);
  if(T.sortd){const s=T.asc?1:-1;l.sort((a,b)=>s*String(a[T.sortd]||'').localeCompare(String(b[T.sortd]||''),'en',{numeric:true}))}else if(T.nonum)l.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));else l.sort((a,b)=>(b.no||0)-(a.no||0));return l}
 function pmList(k){const T=PMT[k];const l=pmFiltered(k);
- let h='<div class="card"><div class="pmhead"><h2>'+T.n+'</h2><span class="sp"></span><button data-pexp="'+k+'">Copy to Excel</button><button class="on" data-pnew="'+k+'">+ New '+(/^[A-Z]{2,}/.test(T.one)||/^T&M/.test(T.one)?T.one:T.one.toLowerCase())+'</button></div>'+
+ let h='<div class="card"><div class="pmhead"><h2>'+T.n+'</h2><span class="sp"></span>'+(k==='sub'?'<button data-spopen>From spec book</button>':'')+(k==='close'?'<button data-cpopen>Closeout package</button>':'')+'<button data-pexp="'+k+'">Copy to Excel</button><button class="on" data-pnew="'+k+'">+ New '+(/^[A-Z]{2,}/.test(T.one)||/^T&M/.test(T.one)?T.one:T.one.toLowerCase())+'</button></div>'+
   '<div class="pmfil"><input id="pmQ" placeholder="Search" value="'+esc(PF.q)+'">'+(T.st?'<select id="pmS"><option value="">All</option><option value="__open"'+(PF.st==='__open'?' selected':'')+'>Open items</option><option value="__over"'+(PF.st==='__over'?' selected':'')+'>Overdue</option>'+T.st.map(s=>'<option'+(PF.st===s[0]?' selected':'')+'>'+s[0]+'</option>').join('')+'</select>':'')+'</div>';
  h+=l.length?l.map(r=>pmRow(k,r)).join(''):'<div class="sub" style="padding:14px 4px">'+(PM[k].length?'Nothing matches.':'No '+T.n.toLowerCase()+' yet. Tap “+ New” to add one.')+'</div>';return h+'</div>'}
 function pmCkHtml(items){return (items.length?items.map((x,i)=>'<label class="ckr"><input type="checkbox" data-ci="'+i+'"'+(x.d?' checked':'')+'><span>'+esc(x.t)+'</span><button type="button" class="x" data-cx="'+i+'" aria-label="Remove">×</button></label>').join(''):'<div class="sub">No items yet.</div>')+'<div class="ckadd"><input id="ckNew" placeholder="Add an item"><button type="button" id="ckAdd">Add</button></div>'}
@@ -3138,7 +3140,7 @@ function pmEdit(k,id,pre){const T=PMT[k];let r=id?PM[k].find(x=>x.id===id):null;
  pmCur={k,r,nw,items:(r.items||[]).map(x=>({t:x.t,d:!!x.d}))};const d=$('#pmDlg');
  d.innerHTML='<h2 style="margin:0 0 8px">'+(nw?'New ':'')+T.one+(!nw&&!T.nonum?' '+T.pre+'-'+String(r.no||0).padStart(3,'0'):'')+'</h2><div class="form" style="max-height:62vh;overflow:auto">'+
   (T.st?'<label class="sub full">Status<select data-f="status">'+T.st.map(s=>'<option'+(s[0]===r.status?' selected':'')+'>'+s[0]+'</option>').join('')+'</select></label>':'')+T.f.map(f=>pmField(f,r[f.k])).join('')+'</div>'+
-  (k==='tm'&&window.tmExtraHtml?tmExtraHtml(r):'')+'<div class="bar" style="padding:10px 0 0;border:0;background:none">'+(nw?'':'<button id="pmDel" class="danger">Delete</button>')+'<span class="sp"></span><button id="pmCancel">Cancel</button><button id="pmSaveB" class="on">Save</button></div>';
+  (k==='tm'&&window.tmExtraHtml?tmExtraHtml(r):'')+(k==='rfi'&&window.rfiPinBar?rfiPinBar(r,nw):'')+'<div class="bar" style="padding:10px 0 0;border:0;background:none">'+(nw?'':'<button id="pmDel" class="danger">Delete</button>')+'<span class="sp"></span><button id="pmCancel">Cancel</button><button id="pmSaveB" class="on">Save</button></div>';
  d.showModal();
  const ck=$('#pmCk');if(ck){const draw=()=>{ck.innerHTML=pmCkHtml(pmCur.items)};draw();
   ck.onclick=e=>{const x=e.target.closest('[data-cx]');if(x){pmCur.items.splice(+x.dataset.cx,1);draw();return}if(e.target.id==='ckAdd'){const i=$('#ckNew');if(i.value.trim()){pmCur.items.push({t:i.value.trim(),d:false});draw();$('#ckNew').focus()}}};
@@ -3577,6 +3579,12 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13s',t:'Closeout package',x:'Project, Closeout: tap Closeout package to make one printable owner manual with a cover, contents and tabs for as-builts, submittals, warranties, the closeout checklist and any PDFs you attach.'},
+ {b:'2026-12-13s',t:'Submittals from the spec book',x:'Project, Submittals: tap From spec book and pick the spec PDF. Pullsheet finds each Division 26 section and what it asks you to submit, and adds the ones you pick to the log.'},
+ {b:'2026-12-13s',t:'RFIs on the plan',x:'Tap Add an RFI on the plan, then tap the spot. The RFI goes in the RFI log and a purple mark stays on the drawing. Tap the mark to open it. Any RFI can be pinned from its own page too.',sel:'#rfB'},
+ {b:'2026-12-13s',t:'Lighting fixture schedule',x:'Tap Lighting fixture schedule and drag a box around the schedule on the plans. Pullsheet reads each fixture type and counts its type letters on every sheet, and can add them to your takeoff.',sel:'#fxB'},
+ {b:'2026-12-13s',t:'Crash reports',x:'If something goes wrong, Pullsheet saves a report on this device. Find it at the bottom of the menu under Problems and crash reports, and send it with one tap.'},
+ {b:'2026-12-13s',t:'Daily cloud backups',x:'When you are signed in, each device saves a full backup to your account once a day (the last 14 are kept). Restore any of them from Account and sync.'},
  {b:'2026-12-13r',t:'Faster drawing',x:'Pages with lots of counts and runs now pan, zoom and follow your pointer more smoothly. Nothing about your takeoffs changed.'},
  {b:'2026-12-13q',t:'Field and office modes',x:'The iPad app now starts in Field mode: plans, counts, installed work, photos, logs, T&M and field tools, without estimating, pricing and CAD. Windows and the web page show everything. Switch anytime with the Mode button at the bottom of the Takeoff menu.',v:'take',sel:'[data-mode]'},
  {b:'2026-12-13p',t:"DXF in and out",x:"Takeoff menu, Overlays and drawing: Export DXF saves this page of your drawing (and takeoff marks) as a real-size DXF that AutoCAD and other CAD programs open. Import DXF brings an architect or engineer DXF onto the page at scale. DWG cannot be opened here; ask for DXF or PDF.",v:'take',sel:"#cadLy"},
@@ -4748,5 +4756,294 @@ apply();dbg('mode '+mode()+(isPad()?' (iPad app)':''));
 window.psMode={mode,set,isPad};
 })();
 </script>
+<script>/* ===== Daily cloud backups + one-tap restore (build 13s). Uses the free account file storage. ===== */
+(function(){
+const KEEP=14,DAY=20*3600e3,LK='psbk:last',MINE=/^(takeoff:|pullsheet:)/,SKIP=/^(takeoff:(log|rend|idb|noidb2)|pullsheet:sync)/;
+const P=()=>window.PSYNC,on=()=>P()&&P().signedIn();
+function devName(){return window.psMode&&psMode.isPad()?'iPad':window.Neutralino||window.NL_OS?'Windows PC':'Web'}
+function devId(){let d=null;try{d=localStorage.getItem('psbk:dev');if(!d){d=Math.random().toString(36).slice(2,8);localStorage.setItem('psbk:dev',d)}}catch(e){}return d||'x'}
+function snap(){const k={};for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(MINE.test(n)&&!SKIP.test(n))k[n]=localStorage.getItem(n)}return{v:1,app:'Pullsheet',at:Date.now(),dev:devName(),id:devId(),keys:k}}
+const pad=n=>String(n).padStart(2,'0');
+function stamp(t){const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())}
+function parse(b){const m=/^(\d{4}-\d\d-\d\d) (\d\d)(\d\d)(\d\d)? (.+?) ([a-z0-9]{1,8})( before restore)?\.json$/.exec(b.name);if(!m)return null;return Object.assign({},b,{when:m[1]+' '+m[2]+':'+m[3],t:new Date(m[1]+'T'+m[2]+':'+m[3]+':'+(m[4]||'00')).getTime(),dev:m[5],id:m[6],pre:!!m[7]})}
+async function list(){return(await P().fList('backups')).map(parse).filter(Boolean).sort((a,b)=>b.t-a.t)}
+const B={busy:0,err:'',last:+(localStorage.getItem(LK)||0),items:null,pick:null};
+async function backup(tag){const s=snap(),txt=JSON.stringify(s),name=stamp(s.at)+' '+s.dev+' '+s.id+(tag?' before restore':'')+'.json';
+ await P().fUp('backups',new File([txt],name,{type:'application/json'}));
+ if(!tag){B.last=s.at;try{localStorage.setItem(LK,String(s.at))}catch(e){}}
+ try{const mine=(await list()).filter(b=>b.id===s.id&&!b.pre),old=mine.slice(KEEP);for(const b of old)await P().fDel(b.path);
+  const pre=(await list()).filter(b=>b.id===s.id&&b.pre).slice(3);for(const b of pre)await P().fDel(b.path)}catch(e){}
+ return txt.length}
+async function auto(){if(!on()||B.busy||Date.now()-B.last<DAY)return;B.busy=1;try{const n=await backup();dbg('backup saved '+Math.round(n/1024)+' KB');B.err=''}catch(e){B.err=e.message;dbg('backup failed '+e.message)}B.busy=0;redraw()}
+async function restore(b){B.busy=1;B.err='';redraw();
+ try{const d=JSON.parse(await(await P().fDown(b.path)).text());if(!d||d.app!=='Pullsheet'||!d.keys)throw new Error('That file is not a Pullsheet backup.');
+  await backup(1);/* safety copy of this device first; stops here if it fails */
+  const keep={};Object.keys(d.keys).forEach(k=>keep[k]=1);const gone=[];for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(MINE.test(n)&&!SKIP.test(n)&&!keep[n])gone.push(n)}
+  gone.forEach(k=>localStorage.removeItem(k));Object.keys(d.keys).forEach(k=>localStorage.setItem(k,d.keys[k]));
+  try{await P().sync(false)}catch(e){}sessionStorage.setItem('psbk:done',b.when+' from '+b.dev);location.reload()}
+ catch(e){B.err=e.message;B.busy=0;redraw()}}
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function html(){if(!on())return'';let h='<div id="bkBox" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><h3 style="margin:0 0 4px">Daily backups</h3><p class="sub" style="margin:0 0 6px">Once a day this device saves a full copy of your projects, takeoffs, prices and assemblies to your account. The last '+KEEP+' are kept for each device. Drawings are saved separately under Plan sets.</p>'+
+ '<p class="sub" style="margin:0 0 6px">Last backup from this device: <b>'+(B.last?stamp(B.last).replace(/ (\d\d)(\d\d)\d\d$/,' $1:$2'):'not yet')+'</b>'+(B.busy?' (working…)':'')+'</p>'+(B.err?'<p class="sub" style="color:var(--warn)">'+esc(B.err)+'</p>':'')+
+ '<div class="bar" style="padding:4px 0 0;border:0;background:none"><button id="bkNow">Back up now</button><span class="sp"></span><button id="bkList">Restore a backup…</button></div>';
+ if(B.items){const tot=B.items.reduce((a,b)=>a+b.size,0);h+='<p class="sub" style="margin:8px 0 4px">'+B.items.length+' backups in your account, '+kb(tot)+' in all (free account limit is 1 GB, shared with drawings).</p>';
+  if(!B.items.length)h+='<p class="sub">No backups yet.</p>';
+  h+=B.items.map((b,i)=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><div style="flex:1"><b>'+esc(b.when)+'</b> · '+esc(b.dev)+(b.id===devId()?' (this device)':'')+(b.pre?' · saved before a restore':'')+'<div class="sub">'+kb(b.size)+'</div></div><button data-bkr="'+i+'"'+(B.pick===i?' class="on" style="background:var(--warn);border-color:var(--warn)"':'')+'>'+(B.pick===i?'Tap again: replace this device':'Restore')+'</button></div>').join('');
+  if(B.pick!=null)h+='<p class="sub" style="margin:6px 0 0">Restore replaces all projects, takeoffs, prices and assemblies on this device with the backup, and sends them to your account. A copy of what is on this device now is saved first, so you can go back.</p>'}
+ return h+'</div>'}
+function redraw(){const d=document.getElementById('acctDlg');if(!d||!d.open)return;const o=document.getElementById('bkBox');if(o)o.outerHTML=html()}
+document.addEventListener('click',async ev=>{const t=ev.target;
+ if(t.closest('#bkNow')){if(B.busy)return;B.busy=1;B.err='';redraw();try{await backup();if(B.items)B.items=await list()}catch(e){B.err=e.message}B.busy=0;redraw()}
+ else if(t.closest('#bkList')){B.pick=null;try{B.items=await list();B.err=''}catch(e){B.err=e.message}redraw()}
+ else{const r=t.closest('[data-bkr]');if(r&&!B.busy){const i=+r.dataset.bkr;if(B.pick===i)restore(B.items[i]);else{B.pick=i;redraw()}}}});
+window.psBk={html,auto,backup,list,snap,B};
+const done=sessionStorage.getItem('psbk:done');if(done){sessionStorage.removeItem('psbk:done');setTimeout(()=>msg('Restored the backup of '+done+'.'),600)}
+addEventListener('load',()=>setTimeout(auto,8000));setInterval(auto,3600e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(auto,5000)});
+})();
+</script>
+
+<script>/* ===== Crash catcher (build 13s): saves errors on this device, never sent anywhere unless the person sends them ===== */
+(function(){
+const K='pscrash',MAX=30;
+const get=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return[]}};
+const put=a=>{try{localStorage.setItem(K,JSON.stringify(a.slice(-MAX)))}catch(e){}};
+const build=()=>{const L=window.LOG||[];for(let i=L.length-1;i>=0;i--){const m=/build (\S+)/.exec(L[i]);if(m)return m[1]}return'?'};
+const where=()=>{const v=['#asm','#pm'].find(s=>{const e=document.querySelector(s);return e&&!e.classList.contains('hide')});return v==='#asm'?'Assemblies':v==='#pm'?'Project':'Takeoff'};
+let lastSig='',lastT=0;
+function save(kind,m,stack,src){m=String(m||'Unknown error');if(/ResizeObserver loop|Script error\.?$/.test(m)&&!stack)return;
+ const sig=m+'|'+src,now=Date.now();if(sig===lastSig&&now-lastT<5000)return;lastSig=sig;lastT=now;
+ const r={t:now,kind,msg:m.slice(0,500),src:src||'',stack:String(stack||'').split('\n').slice(0,8).join('\n').slice(0,1500),build:build(),view:where(),mode:window.psField&&psField()?'Field':'Office',ua:navigator.userAgent,log:(window.LOG||[]).slice(-25)};
+ const a=get();a.push(r);put(a);banner()}
+addEventListener('error',e=>{if(!e||!e.message)return;save('Error',e.message,e.error&&e.error.stack,(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno)});
+addEventListener('unhandledrejection',e=>{const r=e&&e.reason;if(r&&r.name==='AbortError')return;save('Unfinished task',r&&r.message?r.message:String(r),r&&r.stack,'')});
+function banner(){let b=document.getElementById('crB');if(!b){b=document.createElement('div');b.id='crB';b.setAttribute('role','alert');
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;background:#1f2933;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font:600 15px system-ui;max-width:92vw';
+  b.innerHTML='<span>Something went wrong. A report was saved on this device.</span><button data-crash style="min-height:40px">See report</button><button id="crX" aria-label="Close" style="min-height:40px">✕</button>';document.body.appendChild(b)}
+ b.style.display='flex';clearTimeout(banner.t);banner.t=setTimeout(()=>{b.style.display='none'},12000)}
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tm=t=>new Date(t).toLocaleString();
+function text(a){return'Pullsheet problem report\n'+a.map((r,i)=>'\n#'+(i+1)+'  '+tm(r.t)+'\n'+r.kind+': '+r.msg+(r.src?'\nAt: '+r.src:'')+'\nBuild '+r.build+' | '+r.view+' | '+r.mode+' mode\nDevice: '+r.ua+(r.stack?'\nDetails:\n'+r.stack:'')+'\nLast steps:\n'+r.log.join('\n')).join('\n\n----')}
+function dlg(){let d=document.getElementById('crDlg');if(!d){d=document.createElement('dialog');d.id='crDlg';d.style.maxWidth='640px';document.body.appendChild(d)}
+ const a=get().slice().reverse();let h='<h2 style="margin:0 0 6px">Problems and crash reports</h2><p class="sub" style="margin:0 0 8px">When something goes wrong, Pullsheet saves what happened here, on this device only. Nothing is sent unless you send it. Send these to whoever is fixing the app.</p>';
+ if(!a.length)h+='<p><b>No problems saved.</b> Everything has run without errors on this device.</p>';
+ else h+='<div style="max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px">'+a.map(r=>'<div style="padding:8px 10px;border-bottom:1px solid var(--line)"><b>'+esc(tm(r.t))+'</b> · '+esc(r.view)+' · build '+esc(r.build)+'<div style="color:var(--warn);word-break:break-word">'+esc(r.kind+': '+r.msg)+'</div></div>').join('')+'</div>';
+ h+='<p id="crM" class="sub" style="min-height:1.2em;margin:6px 0 0"></p><div class="bar" style="padding:8px 0 0;border:0;background:none;flex-wrap:wrap;gap:8px">'+(a.length?'<button id="crCopy">Copy report</button><button id="crDl">Save report file</button><button id="crMail">Email report</button><span class="sp"></span><button id="crClr">Clear</button>':'<span class="sp"></span>')+'<button id="crClose" class="on">Close</button></div>';
+ d.innerHTML=h;if(!d.open)d.showModal()}
+document.addEventListener('click',async ev=>{const t=ev.target,M=s=>{const m=document.getElementById('crM');if(m)m.textContent=s};
+ if(t.closest('#crX')){document.getElementById('crB').style.display='none';return}
+ if(t.closest('[data-crash]')){const b=document.getElementById('crB');if(b)b.style.display='none';document.querySelectorAll('dialog[open]').forEach(x=>{if(x.id!=='crDlg')x.close()});dlg();return}
+ if(t.closest('#crClose')){document.getElementById('crDlg').close();return}
+ const tx=()=>text(get());
+ if(t.closest('#crCopy')){try{await navigator.clipboard.writeText(tx());M('Copied. Paste it into a message or email.')}catch(e){const ta=document.createElement('textarea');ta.value=tx();document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();M(ok?'Copied. Paste it into a message or email.':'Could not copy here. Use Save report file instead.')}}
+ if(t.closest('#crDl')){const name='Pullsheet problem report '+new Date().toISOString().slice(0,10)+'.txt';let ok=false;if(typeof dlSave==='function')ok=await dlSave(name,tx());
+  if(!ok&&!(typeof DL!=='undefined'&&DL)){const u=URL.createObjectURL(new Blob([tx()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok=true}if(ok)M('Saved '+name+'.')}
+ if(t.closest('#crMail')){let b=tx();if(b.length>1800)b=b.slice(0,1800)+'\n… (shortened: use Save report file for the full report)';location.href='mailto:?subject='+encodeURIComponent('Pullsheet problem report')+'&body='+encodeURIComponent(b)}
+ if(t.closest('#crClr')){const b=t.closest('#crClr');if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to clear';return}put([]);dlg()}});
+window.psCrash={get,save,text,open:dlg};
+})();
+</script>
+
+<script>/* ===== Lighting fixture schedule from the plans (build 13s): reads the PDF text layer, on the device ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+const KW=/^(TYPE|MARK|TAG|SYMBOL|LABEL|FIXTURE|DESCRIPTION|MANUFACTURER|MFR|MFG|MAKE|CATALOG|CAT|MODEL|NUMBER|NO\.?|LAMPS?|SOURCE|LUMENS?|CCT|VOLTS?|VOLTAGE|WATTS?|WATTAGE|INPUT|VA|MOUNTING|MOUNT|REMARKS?|NOTES?|DRIVER|DIMMING|FINISH|LENS|COLOR|TEMP|QTY|EMERGENCY|BALLAST|DESCRIPTION\/?)$/i;
+const TYPECOL=/\b(TYPE|MARK|TAG|SYMBOL|LABEL)\b/i,MARK=/^[A-Z]{0,3}[-.]?\d{0,3}[A-Z]?\d?$/i;
+const FX={d:null,show:false};const key=()=>'pullsheet:fix:'+S.key;
+const load=()=>{try{return JSON.parse(localStorage.getItem(key())||'null')}catch(x){return null}};
+const store_=d=>{try{localStorage.setItem(key(),JSON.stringify(d))}catch(x){msg('Could not save the fixture schedule (device storage is full).',true)}};
+const cy=t=>t.y+t.h/2,cx=t=>t.x+t.w/2;
+function rowsOf(items){const r=[];items.slice().sort((a,b)=>cy(a)-cy(b)).forEach(t=>{const R=r.find(q=>Math.abs(q.y-cy(t))<Math.max(2,t.h*.6));if(R){R.it.push(t)}else r.push({y:cy(t),h:t.h,it:[t]})});r.forEach(R=>R.it.sort((a,b)=>a.x-b.x));return r}
+function joinTx(a){let s='',px=null;a.slice().sort((p,q)=>(Math.abs(cy(p)-cy(q))>p.h*.6?cy(p)-cy(q):p.x-q.x)).forEach(t=>{if(px!==null)s+=' ';s+=t.s.trim();px=1});return s.replace(/\s+/g,' ').trim()}
+function parse(items,bx){const its=items.filter(t=>!t.vert&&cx(t)>bx.x&&cx(t)<bx.x+bx.w&&cy(t)>bx.y&&cy(t)<bx.y+bx.h);if(!its.length)return{err:'No text was found in that box. If this sheet is a scan, the schedule cannot be read (try Ask Claude in Read notes and specs).'};
+ const rows=rowsOf(its);let hi=-1,best=1;rows.forEach((R,i)=>{const n=R.it.filter(t=>t.s.trim().split(/[\s\/#]+/).some(w=>KW.test(w))).length;if(n>best){best=n;hi=i}});
+ if(hi<0){/* no header: first short word of each row is the type */const out=[];rows.forEach(R=>{const f=R.it[0];if(MARK.test(f.s.trim())&&f.s.trim().length<=6)out.push({mark:f.s.trim(),cells:[f.s.trim(),joinTx(R.it.slice(1))]});else if(out.length)out[out.length-1].cells[1]+=' '+joinTx(R.it)});
+  return out.length?{cols:['Type','Description'],rows:out}:{err:'Could not find the fixture types in that box. Drag the box around the whole schedule, headings included.'}}
+ const H=rows[hi];let heads=H.it.map(t=>({x:t.x,w:t.w,s:t.s.trim(),y:cy(t),h:t.h}));
+ /* merge header words that belong to one heading (close together on one line) */
+ heads.sort((a,b)=>a.x-b.x);const hm=[];heads.forEach(t=>{const L=hm[hm.length-1];if(L&&t.x-(L.x+L.w)<t.h*.9){L.s+=' '+t.s;L.w=t.x+t.w-L.x}else hm.push(Object.assign({},t))});heads=hm;
+ const body=rows.slice(hi+1);const below=body.flatMap(R=>R.it);
+ /* two-line headings: words just under the heading row that line up with a heading and come before the first data row */
+ let ti=heads.findIndex(c=>TYPECOL.test(c.s));if(ti<0)ti=0;
+ const colOf=t=>{let k=0,d=1e9;heads.forEach((c,i)=>{const dd=Math.abs(cx(t)-(c.x+c.w/2));if(dd<d){d=dd;k=i}});return k};
+ const anchors=below.filter(t=>colOf(t)===ti&&MARK.test(t.s.trim())&&t.s.trim().length<=6).sort((a,b)=>cy(a)-cy(b));
+ if(!anchors.length)return{err:'Found the headings, but no fixture types under '+heads[ti].s+'. Drag the box around the whole schedule.'};
+ const top=cy(anchors[0])-(anchors.length>1?(cy(anchors[1])-cy(anchors[0]))*.6:H.h*1.5);
+ below.forEach(t=>{if(cy(t)<top&&cy(t)-H.y<H.h*2.2){const c=heads[colOf(t)];c.s+=' '+t.s.trim()}});
+ const out=anchors.map(a=>({mark:a.s.trim(),y:cy(a),parts:heads.map(()=>[])}));
+ below.forEach(t=>{if(cy(t)<top||anchors.includes(t))return;let k=0,d=1e9;out.forEach((r,i)=>{const dd=Math.abs(r.y-cy(t));if(dd<d){d=dd;k=i}});out[k].parts[colOf(t)].push(t)});
+ return{cols:heads.map(c=>c.s.replace(/\s+/g,' ')),ti,rows:out.map(r=>({mark:r.mark,cells:r.parts.map((p,i)=>i===ti?r.mark:joinTx(p))}))}}
+async function countTags(d,say){const marks=new Set(d.rows.map(r=>r.mark)),hits={},all=[];const n=S.pages||1;
+ for(let p=1;p<=n;p++){say&&say('Reading sheet '+p+' of '+n+'…');const T=await psRead.pageText(p);T.items.forEach(t=>{const s=t.s.trim();if(!marks.has(s))return;if(p===d.page&&cx(t)>d.box.x&&cx(t)<d.box.x+d.box.w&&cy(t)>d.box.y&&cy(t)<d.box.y+d.box.h)return;all.push([p,t.x,t.y,t.w,t.h,s])})}
+ const hs=all.map(a=>a[4]).sort((a,b)=>a-b),med=hs.length?hs[hs.length>>1]:0;
+ all.forEach(a=>{if(med&&a[4]>med*1.8)return;(hits[a[0]]=hits[a[0]]||[]).push(a.slice(1))});d.hits=hits;d.counted=Date.now();return d}
+const tagN=(d,m)=>Object.values(d.hits||{}).reduce((s,l)=>s+l.filter(h=>h[4]===m).length,0);
+const itemName=(d,r)=>{const di=d.cols.findIndex(c=>/DESCRIPTION/i.test(c));const desc=di>=0?r.cells[di]:r.cells.find((c,i)=>i!==d.ti&&c)||'';return('Fixture '+r.mark+(desc?' - '+desc:'')).slice(0,60)};
+const itemOf=(d,r)=>S.items.find(i=>i.fix===r.mark)||S.items.find(i=>i.name===itemName(d,r));
+const takeN=it=>it?S.meas.filter(m=>m.item===it.id).reduce((s,m)=>s+(m.type==='count'?m.pts.length:0),0):null;
+function html(){const d=FX.d;let h='<h2 style="margin:0 0 6px">Lighting fixture schedule</h2>';
+ if(!S.doc){return h+'<p>Open the PDF drawing set first. The schedule is read from the text in the PDF.</p><div class="bar" style="border:0;background:none;padding:8px 0 0"><span class="sp"></span><button data-fx="close" class="on">Close</button></div>'}
+ if(!d||!d.rows)return h+'<p class="sub" style="margin:0 0 8px">Go to the sheet that has the fixture schedule, tap <b>Pick the schedule</b>, then drag a box around the whole table, headings included. Pullsheet reads each fixture type and counts its type letters on every sheet.</p>'+(FX.err?'<p style="color:var(--warn)">'+e(FX.err)+'</p>':'')+'<div class="bar" style="border:0;background:none;padding:8px 0 0"><button data-fx="pick" class="on">Pick the schedule</button><span class="sp"></span><button data-fx="close">Close</button></div>';
+ const tot=d.rows.reduce((s,r)=>s+tagN(d,r.mark),0);
+ h+='<p class="sub" style="margin:0 0 6px">From sheet '+d.page+'. <b>On plans</b> counts the type letters printed next to fixtures on all '+(S.pages||1)+' sheets ('+tot+' found). Check them with Show on plan: grid letters or notes with the same letter can be counted by mistake, and fixtures with no printed letter are missed.</p>';
+ h+='<div style="overflow:auto;max-height:46vh;border:1px solid var(--line);border-radius:10px"><table class="fxT" style="border-collapse:collapse;width:100%;font-size:14px"><tr>'+d.cols.map(c=>'<th>'+e(c)+'</th>').join('')+'<th>On plans</th><th>In takeoff</th></tr>'+
+  d.rows.map(r=>{const it=itemOf(d,r),tk=takeN(it);return'<tr>'+r.cells.map((c,i)=>'<td'+(i===d.ti?' style="font-weight:700"':'')+'>'+e(c)+'</td>').join('')+'<td class="r"><b>'+tagN(d,r.mark)+'</b></td><td class="r">'+(tk==null?'–':tk)+'</td></tr>'}).join('')+'</table></div>';
+ h+='<p id="fxM" class="sub" style="min-height:1.2em;margin:6px 0 0">'+(FX.note||'')+'</p><div class="bar" style="border:0;background:none;padding:8px 0 0;flex-wrap:wrap;gap:8px"><button data-fx="add" class="on">Add marks to takeoff</button><button data-fx="show">'+(FX.show?'Hide on plan':'Show on plan')+'</button><button data-fx="csv">Download CSV</button><button data-fx="pick">Pick again</button><span class="sp"></span><button data-fx="close">Close</button></div>';
+ return h}
+function dlg(){let d=$$('fxDlg');if(!d){d=document.createElement('dialog');d.id='fxDlg';d.style.maxWidth='980px';d.style.width='94vw';document.body.appendChild(d);
+  const st=document.createElement('style');st.textContent='.fxT th,.fxT td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.fxT th{position:sticky;top:0;background:var(--panel);font-size:12px;text-transform:uppercase;letter-spacing:.03em}.fxT td.r{text-align:right}';document.head.appendChild(st)}
+ d.innerHTML=html();if(!d.open)d.showModal()}
+function open(){FX.d=S.doc?load():null;if(FX.d)FX.d.k=S.key;FX.err='';FX.note='';dlg();draw()}
+function pick(){$$('fxDlg').close();if(window.psAuto)psAuto.end();if(typeof setTool==='function')setTool('pan');
+ const v=$$('view').getBoundingClientRect(),o=document.createElement('div');o.id='acSel';o.style.left=v.left+'px';o.style.top=v.top+'px';o.style.width=v.width+'px';o.style.height=v.height+'px';
+ o.innerHTML='<div class="bx" style="display:none"></div><div style="position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--panel);color:var(--ink);border-radius:12px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94%"><span>Drag a box around the whole <b>fixture schedule</b>, headings included.</span><button id="fxCx">Cancel</button></div>';
+ document.body.appendChild(o);const bxEl=o.querySelector('.bx');let st=null;o.querySelector('#fxCx').onclick=ev=>{ev.stopPropagation();o.remove();dlg()};
+ o.addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))return;st={x:ev.clientX,y:ev.clientY};o.setPointerCapture(ev.pointerId);bxEl.style.display='block';ev.preventDefault()});
+ o.addEventListener('pointermove',ev=>{if(!st)return;bxEl.style.left=(Math.min(st.x,ev.clientX)-v.left)+'px';bxEl.style.top=(Math.min(st.y,ev.clientY)-v.top)+'px';bxEl.style.width=Math.abs(ev.clientX-st.x)+'px';bxEl.style.height=Math.abs(ev.clientY-st.y)+'px'});
+ o.addEventListener('pointerup',async ev=>{if(!st)return;const r=ov.getBoundingClientRect(),bx={x:(Math.min(st.x,ev.clientX)-r.left)/S.zoom,y:(Math.min(st.y,ev.clientY)-r.top)/S.zoom,w:Math.abs(ev.clientX-st.x)/S.zoom,h:Math.abs(ev.clientY-st.y)/S.zoom};st=null;
+  if(bx.w*S.zoom<30||bx.h*S.zoom<20){bxEl.style.display='none';return}o.remove();await run(bx)})}
+async function run(bx){msg('Reading the schedule…');const T=await psRead.pageText(S.page),r=parse(T.items,bx);FX.err=r.err||'';
+ if(r.err){FX.d=load();if(FX.d&&FX.d.rows){FX.note=r.err}else FX.d=null;dlg();msg(r.err,true);return}
+ const d={k:S.key,page:S.page,box:bx,cols:r.cols,ti:r.ti||0,rows:r.rows,at:Date.now()};FX.d=d;dlg();await countTags(d,s=>{const m=$$('fxM');if(m)m.textContent=s});store_(d);FX.note='Found '+d.rows.length+' fixture types.';dlg();draw();msg('Read '+d.rows.length+' fixture types from the schedule.')}
+function addMarks(){const d=FX.d;if(!d||!d.hits)return;let n=0,k=0;d.rows.forEach(r=>{const hs=[];Object.keys(d.hits).forEach(p=>d.hits[p].forEach(h=>{if(h[4]===r.mark)hs.push([+p,h])}));if(!hs.length)return;
+  let it=itemOf(d,r);if(!it){it={id:uid(),name:itemName(d,r),type:'count',system:'Lighting',color:COLORS[S.items.length%COLORS.length],assemblyId:null,fix:r.mark};S.items.push(it)}else it.fix=r.mark;k++;
+  hs.forEach(([p,h])=>{const x=h[0]+h[2]/2,y=h[1]+h[3]/2;if(S.meas.some(m=>m.item===it.id&&m.page===p&&m.type==='count'&&Math.hypot(m.pts[0].x-x,m.pts[0].y-y)<Math.max(4,h[3]*1.5)))return;S.meas.push({id:uid(),item:it.id,page:p,type:'count',pts:[{x,y}],qty:1,auto:1});n++})});
+ save();panel();draw();FX.note='Added '+n+' marks to '+k+' fixture item'+(k===1?'':'s')+' (on the type letters). Look them over on each sheet; Undo takes them off one at a time.';dlg()}
+async function csv(){const d=FX.d;if(!d)return;const rows=[d.cols.concat(['On plans','In takeoff'])].concat(d.rows.map(r=>{const tk=takeN(itemOf(d,r));return r.cells.concat([tagN(d,r.mark),tk==null?'':tk])}));
+ const tsv=rows.map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n');const name=safeName(prjCur().name+' Fixture schedule')+'.csv';if(!(await dlSave(name,'﻿'+toCsv(tsv)))&&!DL){const u=URL.createObjectURL(new Blob(['﻿'+toCsv(tsv)],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove()}}
+document.addEventListener('click',ev=>{if(ev.target.closest('#fxB')){open();return}const b=ev.target.closest('[data-fx]');if(!b)return;const a=b.dataset.fx;
+ if(a==='close'){$$('fxDlg').close();draw()}else if(a==='pick')pick();else if(a==='add')addMarks();else if(a==='show'){FX.show=!FX.show;if(FX.show){$$('fxDlg').close();msg('Yellow rings mark the fixture type letters found on this sheet. Go to other sheets to check them too. Open Lighting fixture schedule again to hide them.')}else dlg();draw()}else if(a==='csv')csv()});
+const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);const d=FX.d;if(!FX.show||!d||!d.hits||d.k!==S.key)return;const l=d.hits[S.page];if(!l)return;
+ c.save();c.strokeStyle='#f2b705';c.lineWidth=3/S.zoom;l.forEach(h=>{c.beginPath();c.arc(h[0]+h[2]/2,h[1]+h[3]/2,Math.max(h[3],10/S.zoom),0,7);c.stroke()});
+ if(d.page===S.page){c.setLineDash([8/S.zoom,5/S.zoom]);c.strokeRect(d.box.x,d.box.y,d.box.w,d.box.h)}c.restore()};
+window.psFix={open,parse,countTags,FX,load};
+})();
+</script>
+
+<script>/* ===== RFIs pinned to a spot on the drawing (build 13s): PM.rfi[i].pin = {k: drawing key, page, u, v} ===== */
+(function(){
+let placing=null;/* RFI id, or 'new' */
+const COL={Draft:'#8a949d',Open:'#7b3fa0',Answered:'#2a9d4a',Closed:'#5f6b75'};
+const num=r=>'RFI-'+String(r.no||0).padStart(3,'0');
+const onPage=()=>(PM.rfi||[]).filter(r=>r.pin&&r.pin.k===S.key&&r.pin.page===S.page);
+const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);if(!S.key)return;const z=S.zoom;onPage().forEach(r=>{const x=r.pin.u*S.base.w,y=r.pin.v*S.base.h,s=13/z,t=num(r).replace('RFI-0','RFI-').replace('RFI-0','RFI-');
+ c.save();c.fillStyle=COL[r.status]||COL.Open;c.strokeStyle='#fff';c.lineWidth=2/z;c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s,y);c.lineTo(x,y+s);c.lineTo(x-s,y);c.closePath();c.fill();c.stroke();
+ c.fillStyle='#fff';c.font='700 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('?',x,y+.5/z);
+ c.font='700 '+(11/z)+'px system-ui';c.textAlign='left';c.lineWidth=3.5/z;c.strokeStyle='#fff';c.lineJoin='round';const lb=t+(r.subject?' '+String(r.subject).slice(0,28):'');c.strokeText(lb,x+s+3/z,y);c.fillStyle=COL[r.status]||COL.Open;c.fillText(lb,x+s+3/z,y);c.restore()})};
+window.rfiClick=function(e){const q=ptr(e);
+ if(placing){const id=placing;placing=null;const pin={k:S.key,page:S.page,u:q.x/S.base.w,v:q.y/S.base.h};
+  if(id==='new'){pmEdit('rfi',null,{pin,ref:(S.formName||prjCur().name)+', sheet '+S.page});msg('Fill in the RFI and tap Save. It stays pinned to this spot.');return true}
+  const r=(PM.rfi||[]).find(x=>x.id===id);if(r){r.pin=pin;pmSave();draw();msg(num(r)+' is pinned here. Tap the purple mark any time to open it.')}return true}
+ if(S.tool!=='pan'&&S.tool!=='note')return false;let best=null,bd=1e9;onPage().forEach(r=>{const d=Math.hypot(r.pin.u*S.base.w-q.x,r.pin.v*S.base.h-q.y)*S.zoom;if(d<22&&d<bd){bd=d;best=r}});
+ if(best){pmEdit('rfi',best.id);return true}return false};
+window.rfiPinBar=function(r,nw){if(nw&&!r.pin)return'<p class="sub" style="margin:8px 0 0">Save this RFI, then open it again to pin it on the drawing.</p>';
+ const here=r.pin&&r.pin.k===S.key;return'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><span class="sub" style="font-weight:700">On the drawing:</span>'+
+  (r.pin?(nw?'<span class="sub">Pinned on sheet '+r.pin.page+'.</span>':(here?'<button data-rfp="show" data-id="'+r.id+'">Show on plan</button>':'<span class="sub">Pinned on another drawing (sheet '+r.pin.page+').</span>')+'<button data-rfp="move" data-id="'+r.id+'">Move pin</button><button data-rfp="unpin" data-id="'+r.id+'">Remove pin</button>'):'<button data-rfp="pin" data-id="'+r.id+'">Pin on drawing</button>')+'</div>'};
+function goTake(){$('#pmDlg').close();if(typeof showView==='function')showView('take')}
+function startPin(id){if(!S.doc&&!S.img){msg('Open the drawing first, then pin the RFI.',true);return}goTake();placing=id;if(typeof setTool==='function')setTool('pan');msg(id==='new'?'Tap the spot on the plan the question is about.':'Tap the spot on the plan for this RFI.')}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rfp]');if(ev.target.closest('#rfB')){startPin('new');return}if(!b)return;const r=(PM.rfi||[]).find(x=>x.id===b.dataset.id);if(!r)return;const a=b.dataset.rfp;
+ if(a==='pin'||a==='move'){if(r.pin&&r.pin.k!==S.key&&a==='move'){msg('Open the drawing it is pinned on first.',true)}startPin(r.id)}
+ else if(a==='unpin'){delete r.pin;pmSave();draw();$('#pmDlg').close();msg(num(r)+' is no longer pinned.')}
+ else if(a==='show'){goTake();if(S.page!==r.pin.page&&typeof go==='function')go(r.pin.page);setTimeout(()=>{const x=r.pin.u*S.base.w*S.zoom,y=r.pin.v*S.base.h*S.zoom,v=$('#view');v.scrollLeft=x-v.clientWidth/2;v.scrollTop=y-v.clientHeight/2;draw()},120);msg(num(r)+(r.subject?': '+esc(r.subject):''))}});
+window.psRfi={onPage,startPin};
+})();
+</script>
+
+<script>/* ===== Submittal log from the spec book (build 13s): reads section numbers, titles and submittal paragraphs from a text PDF ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+const SP={secs:null,name:'',err:'',div:{'26':true}};
+async function linesOf(pg){const vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();const it=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const m=pdfjsLib.Util.transform(vp.transform,t.transform);return{s:t.str,x:m[4],y:m[5],h:Math.hypot(m[2],m[3])||10}}).sort((a,b)=>a.y-b.y||a.x-b.x);
+ const L=[];it.forEach(t=>{const l=L.find(q=>Math.abs(q.y-t.y)<t.h*.5);if(l)l.it.push(t);else L.push({y:t.y,it:[t]})});return L.sort((a,b)=>a.y-b.y).map(l=>l.it.sort((a,b)=>a.x-b.x).map(t=>t.s).join(' ').replace(/\s+/g,' ').trim()).filter(Boolean)}
+const KIND=[[/^product data/i,'Product data'],[/^shop drawings?/i,'Shop drawing'],[/^samples?/i,'Sample'],[/operation and maintenance|maintenance data|o&m/i,'O&M manual'],[/certif|qualification|test report|field quality|warrant/i,'Certificate']];
+const kindOf=s=>{for(const[r,k]of KIND)if(r.test(s))return k;return'Other'};
+const cap=s=>s.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Or|For|Of|The|To|In|With)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase()).replace(/\b(Led|Nec|Ul|Ac|Dc|Hvac|Spd|Tvss|Vfd|Ats|Ups|Emt|Pvc|Mc|Av|Cctv|Ii|Iii)\b/g,w=>w.toUpperCase());
+const lbl=t=>{const m=/^([^:.]{3,60}):/.exec(t);let x=m?m[1]:t.replace(/\.$/,'');if(x.length>60)x=x.slice(0,60).replace(/\s+\S*$/,'')+'…';return x.charAt(0).toUpperCase()+x.slice(1)};
+function parse(lines){const secs=[];let cur=null,inSub=false,item=null;const SEC=/^SECTION\s+(\d{2})\s?(\d{2})\s?(\d{2})(?:\.(\d{1,2}))?\b\s*[-–:]?\s*(.*)$/i;
+ const close=()=>{if(item&&cur){item.t=item.t.replace(/\s+/g,' ').trim();cur.items.push(item)}item=null};
+ for(let i=0;i<lines.length;i++){const s=lines[i];const m=SEC.exec(s);
+  if(m&&!/^END OF/i.test(s)){close();const num=m[1]+' '+m[2]+' '+m[3]+(m[4]?'.'+m[4]:'');let title=m[5].trim();if(!title||/^\d/.test(title)){const n=lines[i+1]||'';if(n&&!/^PART\s/i.test(n)&&n===n.toUpperCase()){title=n;i++}}
+   if(secs.some(x=>x.num===num)){cur=secs.find(x=>x.num===num)}else{cur={num,div:m[1],title:title.replace(/\s*[-–]\s*$/,''),items:[]};secs.push(cur)}inSub=false;continue}
+  if(!cur)continue;if(/^END OF SECTION/i.test(s)){close();cur=null;inSub=false;continue}
+  if(/^PART\s+[23]\b/i.test(s)){close();inSub=false;continue}
+  const art=/^(\d\.\d{1,2})\s+(.+)$/.exec(s);if(art){close();inSub=/SUBMITTAL/i.test(art[2])&&!/^SUBMITTAL PROCEDURES?$/i.test(art[2].trim());continue}
+  if(/^[A-Z ,&-]*SUBMITTALS?$/.test(s)){close();inSub=true;continue}
+  if(!inSub)continue;const it=/^([A-Z])\.\s+(.+)$/.exec(s);if(it){close();item={t:it[2]};continue}
+  if(/^\d+\.\s/.test(s)){if(item)item.t+=' '+s;continue}if(item)item.t+=' '+s}
+ close();secs.forEach(x=>x.items.forEach(t=>{t.k=kindOf(t.t);t.on=true}));return secs}
+async function read(file){SP.err='';SP.secs=null;SP.name=file.name;render('Opening '+file.name+'…');
+ try{await ensurePdf();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let all=[];
+  for(let p=1;p<=doc.numPages;p++){if(p%5===1)render('Reading page '+p+' of '+doc.numPages+'…');all=all.concat(await linesOf(await doc.getPage(p)))}
+  if(all.length<20){SP.err='This PDF has almost no text (it may be a scan), so the sections cannot be read.';SP.secs=[]}else{SP.secs=parse(all);if(!SP.secs.length)SP.err='No spec sections were found. Pullsheet looks for lines like "SECTION 26 05 19".'}}
+ catch(x){SP.err='Could not read that file: '+(x.message||x)}render()}
+const have=(s,t)=>(PM.sub||[]).some(r=>(r.spec||'').replace(/\s+/g,' ').trim()===s.num&&r.title===cap(s.title)+' - '+lbl(t.t));
+function picked(){const o=[];(SP.secs||[]).forEach(s=>{if(!SP.div[s.div])return;s.items.forEach(t=>{if(t.on&&!have(s,t))o.push([s,t])})});return o}
+function render(note){const d=$$('spDlg');if(!d)return;let h='<h2 style="margin:0 0 6px">Submittals from the spec book</h2><p class="sub" style="margin:0 0 8px">Pick the project manual (spec PDF). Pullsheet finds each section and the items it asks you to submit (product data, shop drawings, samples and more), then adds the ones you pick to the submittal log.</p>';
+ h+='<div class="bar" style="border:0;background:none;padding:0 0 8px"><label class="btn" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600">Pick spec PDF<input id="spF" type="file" accept="application/pdf,.pdf" style="display:none"></label><span class="sub" style="align-self:center;margin-left:8px">'+e(SP.name)+'</span></div>';
+ if(note)h+='<p class="sub">'+e(note)+'</p>';if(SP.err)h+='<p style="color:var(--warn)">'+e(SP.err)+'</p>';
+ const S2=SP.secs;if(S2&&S2.length){const divs=[...new Set(S2.map(s=>s.div))].sort();
+  h+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 8px"><span class="sub" style="font-weight:700;align-self:center">Divisions:</span>'+divs.map(v=>'<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-spd="'+v+'"'+(SP.div[v]?' checked':'')+'>'+v+' <span class="sub">('+S2.filter(s=>s.div===v).length+')</span></label>').join('')+'</div>';
+  const vis=S2.filter(s=>SP.div[s.div]);h+='<div style="max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px">'+(vis.length?vis.map(s=>{const si=S2.indexOf(s);return'<div style="padding:8px 10px;border-bottom:1px solid var(--line)"><b>'+e(s.num)+'</b> '+e(cap(s.title))+
+   (s.items.length?s.items.map((t,j)=>{const dup=have(s,t);return'<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 0 8px"><input type="checkbox" data-spi="'+si+'_'+j+'"'+(t.on&&!dup?' checked':'')+(dup?' disabled':'')+'><span><b>'+e(t.k)+'</b> <span class="sub">'+e(t.t.slice(0,160))+(dup?' (already in the log)':'')+'</span></span></label>'}).join(''):'<div class="sub" style="margin:4px 0 0 8px">No submittal paragraph found in this section.</div>')+'</div>'}).join(''):'<div class="sub" style="padding:10px">Tick a division above.</div>')+'</div>'}
+ const n=picked().length;h+='<p id="spM" class="sub" style="min-height:1.2em;margin:6px 0 0"></p><div class="bar" style="border:0;background:none;padding:8px 0 0"><span class="sp"></span><button data-sp="close">Close</button>'+(S2&&S2.length?'<button data-sp="add" class="on"'+(n?'':' disabled')+'>Add '+n+' to the submittal log</button>':'')+'</div>';d.innerHTML=h}
+function open(){let d=$$('spDlg');if(!d){d=document.createElement('dialog');d.id='spDlg';d.style.maxWidth='860px';d.style.width='94vw';document.body.appendChild(d)}render();d.showModal()}
+function add(){const l=picked();l.forEach(([s,t])=>{PM.seq.sub=(PM.seq.sub||0)+1;PM.sub.push({id:uid(),no:PM.seq.sub,t:Date.now(),status:'Pending',title:cap(s.title)+' - '+lbl(t.t),spec:s.num,kind:t.k,who:'',req:'',sent:'',back:'',notes:t.t.slice(0,600)})});pmSave();$$('spDlg').close();if(typeof pmRender==='function')pmRender();msg('Added '+l.length+' submittals from '+esc(SP.name)+'. Set who is responsible and the dates on each one.')}
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-spopen]')){open();return}const b=ev.target.closest('[data-sp]');if(!b)return;if(b.dataset.sp==='close')$$('spDlg').close();else if(b.dataset.sp==='add')add()});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='spF'&&t.files&&t.files[0]){read(t.files[0]);return}
+ if(t.dataset.spd){SP.div[t.dataset.spd]=t.checked;render();return}if(t.dataset.spi){const[a,b]=t.dataset.spi.split('_').map(Number);SP.secs[a].items[b].on=t.checked;render()}});
+window.psSpec={parse,open,SP};
+})();
+</script>
+
+<script>/* ===== Closeout / O&M package builder (build 13s): one printable document from the job's own records ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+const CP={ab:true,sub:true,subAll:false,clo:true,war:true,files:[],busy:false};
+const pj=()=>PM.proj||{};
+function dlg(note){let d=$$('cpDlg');if(!d){d=document.createElement('dialog');d.id='cpDlg';d.style.width='min(680px,96vw)';document.body.appendChild(d)}
+ const hasDoc=!!(S.doc||S.img),nSub=(PM.sub||[]).length,nClo=(PM.close||[]).length;
+ const ck=(k,l,sub,dis)=>'<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" data-cpk="'+k+'"'+(CP[k]&&!dis?' checked':'')+(dis?' disabled':'')+'><span><b>'+l+'</b><br><span class="sub">'+sub+'</span></span></label>';
+ let h='<h2 style="margin:0 0 6px">Closeout package</h2><p class="sub" style="margin:0 0 6px">Builds one document for the owner: a cover page, a contents page and a tab for each part you pick. Tap Make the package, then choose Save as PDF in the print window.</p>';
+ h+=ck('ab','As-built drawings',hasDoc?'Every sheet of the open drawing ('+e(S.formName||'drawing')+') with your redlines and the AS-BUILT stamp. Set the stamp in Markups, As-built set.':'Open the drawing set first to include it.',!hasDoc);
+ h+=ck('sub','Submittal log',nSub+' submittals.'+' <label style="font-weight:400"><input type="checkbox" data-cpk="subAll"'+(CP.subAll?' checked':'')+'> include ones not approved yet</label>',!nSub);
+ h+=ck('war','Warranties and O&M manuals','Closeout items marked Warranty or O&M manuals, and O&M manual submittals.',false);
+ h+=ck('clo','Closeout checklist',nClo+' closeout items with their status.',!nClo);
+ h+='<div style="margin:10px 0 0"><b>Attach documents</b><br><span class="sub">Warranty letters, O&M manuals, test reports, permit sign-offs (PDF or pictures). Each one gets its own tab.</span><div style="margin-top:6px"><label style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600">Add files<input id="cpF" type="file" multiple accept="application/pdf,.pdf,image/*" style="display:none"></label></div>'+
+  (CP.files.length?'<div style="margin-top:6px">'+CP.files.map((f,i)=>'<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)"><span style="flex:1">'+e(f.name)+' <span class="sub">'+Math.max(1,Math.round(f.size/1024))+' KB</span></span><button data-cpx="'+i+'" aria-label="Remove">✕</button></div>').join('')+'</div>':'')+'</div>';
+ h+='<p id="cpM" class="sub" style="min-height:1.2em;margin:8px 0 0">'+e(note||'')+'</p><div class="bar" style="border:0;background:none;padding:8px 0 0"><span class="sp"></span><button data-cp="close">Close</button><button data-cp="make" class="on"'+(CP.busy?' disabled':'')+'>Make the package</button></div>';
+ d.innerHTML=h;if(!d.open)d.showModal()}
+const say=s=>{const m=$$('cpM');if(m)m.textContent=s};
+async function filePages(f){if(/^image\//.test(f.type)){return[await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read '+f.name));r.readAsDataURL(f)})]}
+ await ensurePdf();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,out=[],n=Math.min(doc.numPages,80);
+ for(let p=1;p<=n;p++){say('Adding '+f.name+', page '+p+' of '+n+'…');const pg=await doc.getPage(p),v1=pg.getViewport({scale:1}),k=Math.min(2.2,1700/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:k});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;out.push(c.toDataURL('image/jpeg',.82));c.width=c.height=0}
+ if(doc.numPages>n)out.push(null);return out}
+const tbl=(cols,rows)=>'<table><tr>'+cols.map(c=>'<th>'+e(c)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>').join('')+'</table>';
+const num=(pre,r)=>pre+'-'+String(r.no||0).padStart(3,'0');
+async function make(){CP.busy=true;dlg('Getting things ready…');const tabs=[];
+ try{const P=pj(),done=['Approved','Approved as noted'];
+  if(CP.ab&&(S.doc||S.img)&&window.psAsBuilt){const html=await psAsBuilt.build(say),imgs=[...html.matchAll(/<img src="(data:[^"]+)">/g)].map(m=>m[1]);tabs.push({t:'As-built drawings',sub:(S.formName||'Drawings')+', '+imgs.length+' sheet'+(imgs.length===1?'':'s'),imgs,land:true})}
+  if(CP.sub&&(PM.sub||[]).length){const l=PM.sub.filter(r=>CP.subAll||done.includes(r.status));tabs.push({t:'Submittal log',sub:l.length+' submittal'+(l.length===1?'':'s')+(CP.subAll?'':' (approved)'),html:l.length?tbl(['No.','Spec','Title','Type','Status','Submitted','Returned'],l.map(r=>[num('SUB',r),r.spec,r.title,r.kind,r.status,r.sent,r.back])):'<p>No approved submittals yet.</p>'})}
+  if(CP.war){const w=(PM.close||[]).filter(r=>/Warranty|O&M/.test(r.kind||'')),o=(PM.sub||[]).filter(r=>r.kind==='O&M manual');
+   tabs.push({t:'Warranties and O&M manuals',sub:(w.length+o.length)+' item'+(w.length+o.length===1?'':'s'),html:(w.length?'<h3>Closeout items</h3>'+tbl(['Item','Type','Status','Responsible','Notes'],w.map(r=>[r.title,r.kind,r.status,r.who,r.notes])):'')+(o.length?'<h3>O&M manual submittals</h3>'+tbl(['No.','Spec','Title','Status'],o.map(r=>[num('SUB',r),r.spec,r.title,r.status])):'')+(!w.length&&!o.length?'<p>No warranty or O&M items are listed yet. Add them under Project, Closeout.</p>':'')})}
+  if(CP.clo&&(PM.close||[]).length)tabs.push({t:'Closeout checklist',sub:PM.close.filter(r=>r.status==='Accepted').length+' of '+PM.close.length+' accepted',html:tbl(['No.','Item','Type','Status','Responsible','Due'],PM.close.map(r=>[num('CLO',r),r.title,r.kind,r.status,r.who,r.due]))});
+  for(const f of CP.files){const imgs=await filePages(f);tabs.push({t:f.name.replace(/\.[a-z0-9]+$/i,''),sub:'Attached document, '+imgs.filter(Boolean).length+' page'+(imgs.length===1?'':'s')+(imgs.includes(null)?' (first 80 shown)':''),imgs:imgs.filter(Boolean)})}
+  if(!tabs.length)throw new Error('Pick at least one part to include.');
+  say('Putting it together…');
+  const today=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+  const cover='<section class="pg cover">'+(CO.logo?'<img class="logo" src="'+CO.logo+'">':'')+'<div class="ttl">Closeout and O&amp;M Manual</div><div class="pj">'+e(P.name||prjCur().name)+'</div>'+(P.no?'<div>Project no. '+e(P.no)+'</div>':'')+(P.addr?'<div>'+e(P.addr)+'</div>':'')+
+   '<div class="meta">'+(P.owner?'<div><b>Owner:</b> '+e(P.owner)+'</div>':'')+(P.gc?'<div><b>General contractor:</b> '+e(P.gc)+'</div>':'')+(CO.name?'<div><b>Electrical contractor:</b> '+e(CO.name)+(CO.lic?' (license '+e(CO.lic)+')':'')+'</div>':'')+(CO.addr?'<div>'+e(CO.addr)+'</div>':'')+((CO.phone||CO.email)?'<div>'+e([CO.phone,CO.email].filter(Boolean).join(' · '))+'</div>':'')+'<div style="margin-top:10px">'+e(today)+'</div></div></section>';
+  const toc='<section class="pg"><h1>Contents</h1><table class="toc">'+tabs.map((t,i)=>'<tr><td class="n">Tab '+(i+1)+'</td><td><b>'+e(t.t)+'</b><br><span class="s">'+e(t.sub)+'</span></td></tr>').join('')+'</table></section>';
+  const body=tabs.map((t,i)=>'<section class="pg tab"><div class="tn">Tab '+(i+1)+'</div><h1>'+e(t.t)+'</h1><p class="s">'+e(t.sub)+'</p></section>'+(t.html?'<section class="pg">'+t.html+'</section>':'')+(t.imgs||[]).map(u=>'<img class="sheet" src="'+u+'">').join('')).join('');
+  const css='@page{margin:12mm}body{font:12px system-ui,Arial,sans-serif;color:#111;margin:0}.pg{page-break-after:always;break-after:page}.cover{text-align:center;padding-top:22vh}.cover .logo{max-height:90px;max-width:300px;margin-bottom:24px}.ttl{font-size:30px;font-weight:800;margin-bottom:18px}.pj{font-size:22px;font-weight:700;margin-bottom:6px}.meta{margin-top:40px;line-height:1.6}h1{font-size:22px;margin:0 0 12px}h3{margin:16px 0 6px}.tab{text-align:center;padding-top:30vh}.tab h1{font-size:28px}.tn{font-size:16px;color:#c05a00;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.s{color:#555}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 6px;text-align:left;vertical-align:top}th{background:#eee}.toc td{border:0;border-bottom:1px solid #ddd;padding:10px 6px;font-size:14px}.toc .n{width:70px;font-weight:800;color:#c05a00}img.sheet{display:block;max-width:100%;max-height:96vh;margin:0 auto;page-break-after:always;break-after:page}';
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+e('Closeout package - '+(P.name||prjCur().name))+'</title><style>'+css+'</style></head><body>'+cover+toc+body+'</body></html>';
+  CP.busy=false;dlg('Ready. In the print window choose Save as PDF. '+tabs.length+' tabs.');const ok=await printDoc(html);if(!ok)say('Could not open the print window on this device.')}
+ catch(x){CP.busy=false;dlg(x.message||String(x))}}
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-cpopen]')){dlg();return}const x=ev.target.closest('[data-cpx]');if(x){CP.files.splice(+x.dataset.cpx,1);dlg();return}const b=ev.target.closest('[data-cp]');if(!b)return;if(b.dataset.cp==='close')$$('cpDlg').close();else if(b.dataset.cp==='make'&&!CP.busy)make()});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.cpk){CP[t.dataset.cpk]=t.checked;return}if(t.id==='cpF'&&t.files){CP.files=CP.files.concat([...t.files]);dlg()}});
+window.psCloseout={open:dlg,make,CP};
+})();
+</script>
+
 </body>
 </html>
