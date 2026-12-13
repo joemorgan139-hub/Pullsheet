@@ -565,6 +565,7 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
     <div id="olList"></div>
     <button id="olAdd" style="width:100%;margin-top:6px;min-height:44px">Lay another sheet over this page</button>
     <button id="cadB" style="width:100%;margin-top:6px;min-height:44px">Draw to scale (lines, boxes, arcs)</button>
+    <div id="cadLy"></div>
     <h3>Rooms</h3>
     <div class="form"><input id="zName" class="full" placeholder="Room name (e.g. Coach’s office)"><button id="zDraw">Draw room</button></div>
     <div id="zList"></div>
@@ -718,7 +719,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13n-edit');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13o-layers');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -837,7 +838,7 @@ function draw(){
   const lw=2.5/S.zoom;c.lineWidth=lw;c.lineJoin='round';c.lineCap='round';c.font=(12/S.zoom)+'px system-ui';
   const col=id=>(S.items.find(i=>i.id===id)||{color:'#888'}).color;
   drawZones(c);
-  S.meas.filter(m=>m.page===S.page&&!m.cad).forEach(m=>shape(c,m.type,m.pts,col(m.item),m.segs,false,lw));
+  S.meas.filter(m=>m.page===S.page&&!m.cad&&!(window.cadHid&&cadHid(m))).forEach(m=>shape(c,m.type,m.pts,col(m.item),m.segs,false,lw));
   drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);if(window.acDraw)acDraw(c);
   if(S.tool==='zone')zonePrev(c);else if(S.pts.length){const it=S.items.find(i=>i.id===S.item);if(it){let p=S.pts.slice();if(S.hover)p.push(S.hover);shape(c,it.type,p,it.color,null,true,lw)}}
   if(S.hover&&!S.pts.length&&(S.tool==='route'||S.tool==='linear')){c.strokeStyle='#2a9d4a';c.lineWidth=2/S.zoom;c.beginPath();c.arc(S.hover.x,S.hover.y,8/S.zoom,0,7);c.stroke()}
@@ -3558,6 +3559,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13o',t:"Layers",x:"Takeoff menu, Overlays and drawing: turn layers on and off (Power, Lighting, Low voltage, Fire alarm, Notes, Other), change their colors and names, or add your own. Hiding a layer also hides the takeoff marks of that system.",v:'take',sel:"#cadLy"},
  {b:'2026-12-13n',t:"Copy, move, turn and array",x:"In Draw to scale, tap Select and pick things (tap them, Box pick or Pick all). Then Move, Copy, Turn or Array them. Copies of symbols are counted too, so you can lay out a row of lights in one go.",v:'take',sel:"#cadB"},
  {b:'2026-12-13m',t:"Dimensions and text",x:"In Draw to scale, tap Dimension and tap two points, then where the line goes. It shows the real length. Tap Text, type it, and tap where it goes. Both go on the Notes and dimensions layer.",v:'take',sel:"#cadB"},
  {b:'2026-12-13l',t:"Circuit homeruns",x:"In Draw to scale, tap Homerun. Type the panel and circuits (like LP1 and 1,3), then tap from the device toward the panel. It draws the arrow, tick marks for hots, neutrals and grounds, and the label, and adds the run to the wire pull schedule with the right wire colors.",v:'take',sel:"#cadB"},
@@ -4443,7 +4445,7 @@ function opArray(rows,cols,dy,dx){const L=selEnts(),k=ppf();if(!L.length)return;
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!r&&!c)continue;const f=p=>({x:p.x+c*dx*k,y:p.y+r*dy*k});L.forEach(x=>{D().ents.push(Object.assign(xfEnt(x,f),{id:uid()}));n++})}
  save();syncSyms();draw();bar();msg('Made '+n+' copies.')}
 function snapshot(){C.undo.push(JSON.stringify(D().ents));if(C.undo.length>60)C.undo.shift()}
-function addEnt(x){snapshot();x.id=uid();x.pg=S.page;x.ly=D().cur;D().ents.push(x);save();if(x.k==='sym')syncSyms();return x}
+function addEnt(x){snapshot();x.id=uid();x.pg=S.page;x.ly=D().cur;{const l=lyr(x.ly);if(l&&l.on===false){l.on=true;C.lsig='';msg('Layer '+e(l.n)+' was hidden, so it is shown again.')}}D().ents.push(x);save();if(x.k==='sym')syncSyms();return x}
 function cadUndo(){if(C.p.length){C.p.pop();draw();bar();return}const s=C.undo.pop();if(s==null){msg('Nothing to undo.');return}D().ents=JSON.parse(s);C.sel.clear();save();syncSyms();draw();bar()}
 function delSel(){if(!C.sel.size)return;snapshot();D().ents=D().ents.filter(x=>!C.sel.has(x.id));const n=C.sel.size;C.sel.clear();save();syncSyms();draw();bar();msg('Deleted '+n+'.')}
 /* placing points */
@@ -4523,7 +4525,7 @@ function mark(c,p,z){const r=7/z;c.save();c.strokeStyle='#00a651';c.lineWidth=2/
  else if(p.t==='int'){c.moveTo(p.x-r,p.y-r);c.lineTo(p.x+r,p.y+r);c.moveTo(p.x+r,p.y-r);c.lineTo(p.x-r,p.y+r)}else if(p.t==='cen')c.arc(p.x,p.y,r,0,T2);
  else if(p.t==='grid'){c.moveTo(p.x-r,p.y);c.lineTo(p.x+r,p.y);c.moveTo(p.x,p.y-r);c.lineTo(p.x,p.y+r)}c.stroke();c.restore()}
 function grid(c,z){const d=D(),k=ppf();if(!C.on||!d.sn.grid||!k)return;const g=d.grid*k;if(g*z<10)return;const nx=S.base.w/g,ny=S.base.h/g;if(nx*ny>60000)return;c.save();c.fillStyle='rgba(0,120,200,.35)';const s=1.6/z;for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)c.fillRect(i*g-s/2,j*g-s/2,s,s);c.restore()}
-const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);const z=S.zoom,lbl=!$$('lbl')||$$('lbl').checked;
+const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);lyPanel();const z=S.zoom,lbl=!$$('lbl')||$$('lbl').checked;
  grid(c,z);
  const E=ents();if(!E.length&&!C.on)return;
  if(C.sel.size){c.save();c.globalAlpha=.35;E.forEach(x=>{if(!C.sel.has(x.id))return;c.strokeStyle='#ffd60a';c.lineWidth=9/z;path(c,x);c.stroke()});c.restore()}
@@ -4539,6 +4541,21 @@ const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);const z=S.zoo
  if(C.t==='sym'&&h){c.save();c.globalAlpha=.5;drawEnt(c,{k:'sym',p:h,s:C.sym,rot:C.rot},col,z);c.restore()}
  C.p.forEach(p=>{c.save();c.fillStyle=col;c.beginPath();c.arc(p.x,p.y,4/z,0,T2);c.fill();c.restore()});
  if(h&&h.t&&h.t!=='orth')mark(c,h,z)};
+/* layers panel (side menu) */
+function lyPanel(){const L=$$('cadLy');if(!L)return;if(!S.doc&&!S.img){if(L.innerHTML)L.innerHTML='';C.lsig='';return}const d=D(),cnt={};d.ents.forEach(x=>{if(x.pg===S.page)cnt[x.ly]=(cnt[x.ly]||0)+1});const sg=JSON.stringify([S.key,S.page,d.ly,cnt,d.cur]);if(sg===C.lsig)return;C.lsig=sg;
+ L.innerHTML='<div class="sub" style="margin:10px 0 4px;font-weight:700">Layers</div>'+d.ly.map(l=>'<div class="olrow"><input type="checkbox" data-lyv="'+e(l.id)+'"'+(l.on!==false?' checked':'')+' style="width:22px;height:22px;flex:none" aria-label="Show '+e(l.n)+'"><input type="color" data-lyc="'+e(l.id)+'" value="'+e(l.c)+'" aria-label="Color" style="width:32px;height:32px;padding:0;border:0;flex:none;background:none"><input data-lyn="'+e(l.id)+'" value="'+e(l.n)+'" aria-label="Layer name" style="flex:1;min-width:0;min-height:38px;font-size:15px"><span class="sub" style="min-width:22px;text-align:right">'+(cnt[l.id]||'')+'</span>'+(d.ly.length>1&&!d.ents.some(x=>x.ly===l.id)?'<button data-lyx="'+e(l.id)+'" aria-label="Remove layer" style="min-height:38px;flex:none">✕</button>':'')+'</div>').join('')+
+  '<div style="display:flex;gap:6px;margin-top:6px"><button data-lya style="flex:1;min-height:42px">Add layer</button><button data-lyall style="flex:1;min-height:42px">Show all</button></div><div class="sub" style="margin-top:4px">Hiding a layer also hides the takeoff marks of that system (for example Lighting).</div>'}
+window.cadHid=function(m){const d=S.cad;if(!d||!Array.isArray(d.ly))return false;const off=d.ly.filter(l=>l.on===false);if(!off.length)return false;const it=S.items.find(i=>i.id===m.item);if(!it)return false;const sy=String(it.system||'').toLowerCase();return off.some(l=>String(l.n).toLowerCase()===sy||String(SYS[l.id]||'').toLowerCase()===sy)};
+document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset)return;const d=D();
+ if(t.dataset.lyv!==undefined){const l=d.ly.find(x=>x.id===t.dataset.lyv);if(l){l.on=t.checked;if(!t.checked)C.sel.forEach(id=>{const x=d.ents.find(y=>y.id===id);if(x&&x.ly===l.id)C.sel.delete(id)})}}
+ else if(t.dataset.lyc!==undefined){const l=d.ly.find(x=>x.id===t.dataset.lyc);if(l)l.c=t.value}
+ else if(t.dataset.lyn!==undefined){const l=d.ly.find(x=>x.id===t.dataset.lyn);if(l&&t.value.trim())l.n=t.value.trim()}
+ else return;save();C.lsig='';lyPanel();bar();draw()});
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-lya],[data-lyx],[data-lyall]');if(!t)return;const d=D();
+ if(t.dataset.lya!==undefined){const id='L'+uid(),cs=['#0f766e','#b45309','#be185d','#4d7c0f','#1e40af'];d.ly.push({id,n:'Layer '+(d.ly.length+1),c:cs[d.ly.length%cs.length],on:true});d.cur=id}
+ else if(t.dataset.lyx!==undefined){if(d.ents.some(x=>x.ly===t.dataset.lyx))return;d.ly=d.ly.filter(l=>l.id!==t.dataset.lyx);if(d.cur===t.dataset.lyx)d.cur=d.ly[0].id}
+ else d.ly.forEach(l=>l.on=true);
+ save();C.lsig='';lyPanel();bar();draw();if(t.dataset.lya!==undefined){const L=$$('cadLy'),ins=L&&L.querySelectorAll('[data-lyn]');if(ins&&ins.length){const f=ins[ins.length-1];f.focus();f.select()}}});
 /* toolbar */
 function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(btn)btn.classList.toggle('on',C.on);if(!C.on){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='cadBar';document.body.appendChild(b);
@@ -4553,6 +4570,7 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
    if(a==='sympick'){symDlg();return}if(a==='symrot'){C.rot=((C.rot||0)+Math.PI/2)%T2;bar();draw();return}
    if(window.cadAct&&cadAct(a,x))return});
   b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl!==undefined){D().cur=t.value;save();bar();draw()}if(t.dataset.cg!==undefined){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(t.dataset.csi!==undefined){C.symItem=t.value}
+   if(t.dataset.cmv!==undefined&&t.value){snapshot();D().ents.forEach(x=>{if(C.sel.has(x.id))x.ly=t.value});const l=lyr(t.value);if(l.on===false)l.on=true;save();C.lsig='';msg('Moved '+C.sel.size+' to '+e(l.n)+'.');bar();draw();return}
    if(t.dataset.ctz!==undefined){C.tsz=+t.value;draw()}if(t.id==='cdTx')C.tx=t.value;if(t.dataset.cte!==undefined){const x=D().ents.find(y=>C.sel.has(y.id));if(x&&x.k==='text'&&t.value.trim()){snapshot();x.s=t.value;save();draw()}}
    if(t.dataset.chr){const f=t.dataset.chr;C.hr[f]=t.value;if(f==='ck'){const n=hrCk(C.hr).length;if(n){C.hr.h=n;C.hr.n=n;bar()}}draw()}if(window.cadChg)cadChg(t)});
   b.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='cdA'||ev.target.id==='cdB')){ev.preventDefault();typed()}});}
@@ -4565,13 +4583,13 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
  const txUI=C.t==='text'?'<span class="cdty"><label>Text<input id="cdTx" value="'+e(C.tx)+'" placeholder="e.g. EXISTING PANEL" style="width:220px"></label><label>Size<select data-ctz>'+[[12,'Small'],[16,'Medium'],[22,'Large'],[30,'Extra large']].map(([v,n])=>'<option value="'+v+'"'+(+C.tsz===v?' selected':'')+'>'+n+'</option>').join('')+'</select></label></span>':'';
  const one=C.sel.size===1?D().ents.find(x=>C.sel.has(x.id)):null,edUI=one&&one.k==='text'?'<span class="cdty"><label>Edit text<input data-cte value="'+e(one.s)+'" style="width:220px"></label></span>':'';
  const O=C.op,ob=(k,n)=>'<button data-cop="'+k+'" class="'+(O&&O.k===k?'on':'')+'">'+n+'</button>';
- let opUI='';if(C.t==='select'){opUI='<span class="cdty">'+ob('box','Box pick')+'<button data-cd="all">Pick all</button>'+(C.sel.size?ob('move','Move')+ob('copy','Copy')+ob('rot','Turn')+ob('arr','Array'):'')+(O?'<button data-cd="opx">Stop</button>':'')+'</span>';
+ let opUI='';if(C.t==='select'){opUI='<span class="cdty">'+ob('box','Box pick')+'<button data-cd="all">Pick all</button>'+(C.sel.size?ob('move','Move')+ob('copy','Copy')+ob('rot','Turn')+ob('arr','Array')+'<select data-cmv aria-label="Put on layer"><option value="">Put on layer…</option>'+d.ly.map(l=>'<option value="'+e(l.id)+'">'+e(l.n)+'</option>').join('')+'</select>':'')+(O?'<button data-cd="opx">Stop</button>':'')+'</span>';
   if(O&&(O.k==='move'||O.k==='copy')&&O.base)opUI+='<span class="cdty"><label>Distance<input id="cdA" inputmode="decimal" placeholder="10\'"></label><label>Angle<input id="cdB" inputmode="decimal" placeholder="°" style="width:64px"></label><button data-cd="go" class="on">'+(O.k==='move'?'Move':'Copy')+'</button></span>';
   if(O&&O.k==='rot'&&O.base)opUI+='<span class="cdty">'+[90,180,270].map(a=>'<button data-crq="'+a+'">'+a+'°</button>').join('')+'<label>Angle<input id="cdA" inputmode="decimal" placeholder="45" style="width:70px"></label><button data-cd="go" class="on">Turn</button></span>';
   if(O&&O.k==='arr'){const V=O.v||{};opUI+='<span class="cdty"><label>Rows<input id="cdR" inputmode="numeric" value="'+e(V.r||2)+'" style="width:56px"></label><label>Row spacing<input id="cdRy" placeholder="10\'" value="'+e(V.dy||'')+'"></label><label>Columns<input id="cdC" inputmode="numeric" value="'+e(V.c||1)+'" style="width:56px"></label><label>Column spacing<input id="cdCx" placeholder="10\'" value="'+e(V.dx||'')+'"></label><button data-cd="go" class="on">Make copies</button></span><span class="sub">Rows go down, columns go right. Use a minus sign for up or left.</span>'}}
  const extra=(window.cadBarExtra?cadBarExtra(C):'')+edUI;
  b.innerHTML='<div class="cdrow"><span class="seg">'+TOOLS.concat(window.CAD_TOOLS||[]).map(([t,n])=>'<button data-ct="'+t+'" class="'+(C.t===t?'on':'')+'">'+n+'</button>').join('')+'</span>'+
-  '<label class="cdl">Layer<select data-cl>'+d.ly.map(l=>'<option value="'+e(l.id)+'"'+(l.id===d.cur?' selected':'')+'>'+e(l.n)+'</option>').join('')+'</select></label><span class="cddot" style="background:'+lyr(d.cur).c+'"></span>'+
+  '<label class="cdl">Layer<select data-cl>'+d.ly.map(l=>'<option value="'+e(l.id)+'"'+(l.id===d.cur?' selected':'')+'>'+e(l.n)+(l.on===false?' (hidden)':'')+'</option>').join('')+'</select></label><span class="cddot" style="background:'+lyr(d.cur).c+'"></span>'+
   '<span style="flex:1"></span>'+(C.sel.size?'<b>'+C.sel.size+' picked</b><button data-cd="clr">Clear</button><button data-cd="del">Delete</button>':'')+'<button data-cd="undo">Undo</button><button data-cd="done" class="on">Done</button></div>'+
   (extra&&C.sel.size&&C.t==='select'?'<div class="cdrow">'+extra+'</div>':'')+
   '<div class="cdrow"><span class="sub">Snap to</span>'+[['end','Ends'],['mid','Middles'],['int','Crossings']].map(([k,n])=>'<button data-cs="'+k+'" class="'+(d.sn[k]?'on':'')+'">'+n+'</button>').join('')+
