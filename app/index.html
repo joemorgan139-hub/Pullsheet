@@ -702,7 +702,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13a-legend');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13b-claude');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3421,6 +3421,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13b',t:'Ask Claude (optional, paid)',x:'In Read notes and specs, tap Ask Claude to ask a question about the sheet, or to read notes from a scanned sheet. It uses your own Anthropic API key, saved only on this device. It shows the rough cost before anything is sent, and nothing is sent until you tap Send.',v:'take',sel:'#rdB'},
  {b:'2026-12-13a',t:'Count from legend',x:'In the Takeoff menu, tap Count from legend and drag a box around the symbol legend. Pullsheet finds each symbol and its name, counts them all on the sheet, and makes a count item for each one. Check them on the plan before you trust the numbers.',v:'take',sel:'#lgB'},
  {b:'2026-12-13a',t:'Read notes and specs',x:'Tap Read notes and specs to see every numbered note on the drawing set and search all the text (specs too, if you open the spec PDF). Tap a result to jump to it on the sheet.',v:'take',sel:'#rdB'},
  {b:'2026-12-12zm',t:'Crew lookahead',x:'Project, Crew lookahead: a 3-week grid of who is where. Add your crew, pick an activity for each person each day, and the bottom rows add up the manpower per day and per activity. Schedule activities show as bars on top. Print it for the trailer wall.',v:'pm',sel:'#vPm'},
@@ -3811,9 +3812,10 @@ let RD={q:'',tab:'notes',busy:false,all:null};
 async function readAll(say){const n=S.pages||1,o=[];for(let p=1;p<=n;p++){say('Reading sheet '+p+' of '+n+'…');o.push(await pageText(p));if(p%5===0)await new Promise(r=>setTimeout(r,0))}return o}
 function rdRender(d){const A=RD.all||[],lines=[].concat(...A.map(x=>x.lines)),notes=[].concat(...A.map(x=>notesOf(x.lines)));RD.notes=notes;RD.lines=lines;
  const noText=!lines.length;let h='<h2 style="margin:0 0 4px">Notes and specs</h2>';
- if(noText){h+='<p>'+(S.doc?'This drawing has no text in it (it is probably a scan or a picture), so there is nothing to read yet. Reading scans needs the Claude option, which is coming next.':'This is a picture, not a PDF, so there is no text to read. Open the PDF version if you have it.')+'</p>'}
+ if(noText){h+='<p>'+(S.doc?'This sheet has no text in it (it is probably a scan), so Pullsheet cannot read it by itself. Claude can read it for you (paid, your own key).':'This is a picture, not a PDF, so Pullsheet cannot read the text by itself. Open the PDF version if you have it, or let Claude read it (paid, your own key).')+'</p>'}
  else{h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rdQ" type="search" placeholder="Search all sheets (e.g. GFCI, AFF, #10, mounting height)" value="'+e(RD.q)+'" style="flex:1;min-width:220px;min-height:44px;font-size:16px"><span class="sub">'+(S.pages||1)+' sheet'+((S.pages||1)===1?'':'s')+' · '+notes.length+' numbered note'+(notes.length===1?'':'s')+'</span></div><div id="rdL" style="margin-top:8px;max-height:58vh;overflow:auto"></div>'}
- h+='<div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px"><button data-rd="x">Close</button><span class="sp"></span>'+(noText?'':'<button data-rd="csv">Download notes</button>')+'</div>';d.innerHTML=h;rdList(d)}
+ if(noText&&window.psAI)h+=psAI.notesHtml();
+ h+='<div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px;flex-wrap:wrap"><button data-rd="x">Close</button><span class="sp"></span><button data-ai="ask">Ask Claude</button>'+(noText?'':'<button data-rd="csv">Download notes</button>')+'</div>';d.innerHTML=h;rdList(d)}
 function hiQ(s,q){const t=e(s);if(!q)return t;const r=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');return t.replace(r,'<mark>$1</mark>')}
 function rdList(d){const L=$$('rdL');if(!L)return;const q=RD.q.trim();let rows;
  if(q){const ql=q.toLowerCase();const hitN=RD.notes.filter(n=>n.t.toLowerCase().includes(ql)),inN=new Set();hitN.forEach(n=>inN.add(n.page+'|'+Math.round(n.y)));
@@ -3845,7 +3847,7 @@ async function legendSymbols(bx){/* bx in base units */const k=Math.min(4,Math.m
   txt=txt.filter(t=>!isSym(t));
   txt.forEach(t=>{const x0=Math.max(0,Math.floor((t.x-bx.x)*k)-2),y0=Math.max(0,Math.floor((t.y-bx.y)*k)-2),x1=Math.min(R.W,Math.ceil((t.x+t.w-bx.x)*k)+2),y1=Math.min(R.H,Math.ceil((t.y+t.h-bx.y)*k)+3);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)B[y*R.W+x]=0})}
  let C=comps(B,R.W,R.H).filter(c=>Math.max(c.w,c.h)>=6&&c.w<R.W*.45&&c.h<R.H*.45&&!(Math.max(c.w,c.h)/Math.max(1,Math.min(c.w,c.h))>12&&Math.max(c.w,c.h)>40));
- /* merge pieces of one symbol */let ch=true;while(ch){ch=false;for(let i=0;i<C.length&&!ch;i++)for(let j=i+1;j<C.length;j++){const a=C[i],b=C[j],gx=Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.w,b.x+b.w)),gy=Math.max(0,Math.max(a.y,b.y)-Math.min(a.y+a.h,b.y+b.h)),lim=Math.max(3,.22*Math.max(a.h,b.h,Math.min(a.w,b.w)));if(gx<=lim&&gy<=lim){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);C[i]={x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y,n:a.n+b.n};C.splice(j,1);ch=true;break}}}
+ /* merge pieces of one symbol */let ch=true;while(ch){ch=false;for(let i=0;i<C.length&&!ch;i++)for(let j=i+1;j<C.length;j++){const a=C[i],b=C[j],gx=Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.w,b.x+b.w)),gy=Math.max(0,Math.max(a.y,b.y)-Math.min(a.y+a.h,b.y+b.h)),lim=Math.max(3,.2*Math.min(Math.max(a.w,a.h),Math.max(b.w,b.h)));if(gx<=lim&&gy<=lim){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);C[i]={x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y,n:a.n+b.n};C.splice(j,1);ch=true;break}}}
  C=C.filter(c=>c.w<R.W*.45&&c.h<R.H*.45&&Math.max(c.w,c.h)>=8);
  /* without a text layer, keep only the leftmost thing on each row (the rest is the label) */
  if(!txt.length){const rows=[];C.sort((a,b)=>a.y-b.y).forEach(c=>{const r=rows.find(r=>c.y<r.y+r.h&&c.y+c.h>r.y);if(r){r.l.push(c);r.y=Math.min(r.y,c.y);r.h=Math.max(r.y+r.h,c.y+c.h)-r.y}else rows.push({y:c.y,h:c.h,l:[c]})});C=rows.map(r=>r.l.sort((a,b)=>a.x-b.x)[0])}
@@ -3876,7 +3878,7 @@ function lgDraw(d){const R=LG.res;let h='<h2 style="margin:0 0 4px">Count from l
  if(R)h+='<label class="sub" style="display:flex;align-items:center;gap:8px;margin-bottom:6px">Fewer<input id="lgThr" type="range" min="0.5" max="0.95" step="0.01" value="'+psAuto.AC.thr+'" style="direction:rtl;flex:1">More</label>';
  h+='<div style="max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:6px">'+LG.syms.map((s,i)=>'<div style="display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px;'+(s.on?'':'opacity:.5')+'"><input type="checkbox" data-lgo="'+i+'"'+(s.on?' checked':'')+' style="width:22px;height:22px"><img src="'+s.img+'" alt="" style="height:44px;max-width:90px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--line)"><input data-lgn="'+i+'" value="'+e(s.name)+'" style="flex:1;min-height:44px;font-size:16px">'+
   (R?'<b style="min-width:48px;text-align:right;font-size:18px">'+(s.on?lgShown(i).length:'–')+'</b>'+(s.on&&lgShown(i).length?'<button data-lga="chk" data-i="'+i+'" style="min-height:44px">Check</button>':''):'')+'</div>').join('')+'</div>';
- h+='<div id="lgM" class="sub" style="margin-top:8px"></div><div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px"><button data-lga="x">Close</button><span class="sp"></span><button data-lga="count"'+(R?'':' class="on"')+'>'+(R?'Count again':'Count them on this sheet')+'</button>'+(R?'<button data-lga="add" class="on">Add all to takeoff</button>':'')+'</div>';d.innerHTML=h}
+ h+='<div id="lgM" class="sub" style="margin-top:8px"></div><div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px;flex-wrap:wrap"><button data-lga="x">Close</button><span class="sp"></span>'+(LG.syms.some(s=>/^Legend symbol \d+$/.test(s.name))?'<button data-ai="lgname">Name them with Claude</button>':'')+'<button data-lga="count"'+(R?'':' class="on"')+'>'+(R?'Count again':'Count them on this sheet')+'</button>'+(R?'<button data-lga="add" class="on">Add all to takeoff</button>':'')+'</div>';d.innerHTML=h}
 async function lgCount(d){const m=$$('lgM'),say=x=>{if(m)m.textContent=x};d.querySelectorAll('[data-lga]').forEach(x=>x.disabled=true);const cache={},bx=LG.box,res=[];
  try{for(let i=0;i<LG.syms.length;i++){const s=LG.syms[i];if(!s.on){res.push([]);continue}say('Counting '+s.name+' ('+(i+1)+' of '+LG.syms.length+')…');await new Promise(r=>setTimeout(r,0));
   const k=await psAuto.core(s.b,{quiet:true,cache,rot:false})||[];res.push(k.filter(c=>!(c.x>bx.x&&c.x<bx.x+bx.w&&c.y>bx.y&&c.y<bx.y+bx.h)))}LG.res=res}catch(err){say('Could not finish: '+(err.message||err))}finally{d.querySelectorAll('[data-lga]').forEach(x=>x.disabled=false)}lgDraw(d)}
@@ -3886,7 +3888,91 @@ function lgAdd(d){let n=0,k=0;LG.syms.forEach((s,i)=>{if(!s.on)return;const l=lg
  save();panel();draw();d.close();msg('Added '+n+' marks to '+k+' item'+(k===1?'':'s')+'. Every mark is on the plan, so look them over. Undo takes them off one at a time.')}
 function lgCheck(i){const s=LG.syms[i],l=lgShown(i);if(!l.length)return;const it=itemFor(s.name.trim()||'Legend symbol');save();panel();const AC=psAuto.AC;AC.cands=LG.res[i].map(c=>Object.assign({},c,{off:false}));AC.item=it.id;LG.res[i]=[];if(typeof pickItem==='function')pickItem(it.id);psAuto.bar();draw()}
 document.addEventListener('click',ev=>{if(ev.target.closest('#lgB'))lgBox();if(ev.target.closest('#rdB'))rdOpen()});
-window.psRead={pageText,notesOf,rdOpen,legendSymbols,lgRun,LG,TX};
+window.psRead={pageText,notesOf,rdOpen,rdRender,legendSymbols,lgRun,lgDraw,renderCrop,jump,LG,TX,RD};
+})();
+</script>
+<script>/* ===== Ask Claude (optional, paid, the user's own Anthropic API key; nothing is sent until they tap Send) ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+const KEY='psai:key',SET='psai:set';/* not takeoff:/pullsheet:, so the key never goes to cloud sync */
+const MODELS=[['claude-opus-5-5','Claude Opus 5.5 (best)',4,20],['claude-sonnet-5-5','Claude Sonnet 5.5 (about half the cost)',2,10]];
+function cfg(){let c={};try{c=JSON.parse(localStorage.getItem(SET)||'{}')||{}}catch(err){}if(!MODELS.some(m=>m[0]===c.model))c.model=MODELS[0][0];return c}
+function key(){return localStorage.getItem(KEY)||''}
+const mdl=()=>MODELS.find(m=>m[0]===cfg().model);
+/* image sizing: the largest size Claude reads without shrinking (high-res tier: 2576 px edge, 4784 visual tokens) */
+function fitSize(w,h){const ok=(a,b)=>Math.ceil(a/28)*28<=2576&&Math.ceil(b/28)*28<=2576&&Math.ceil(a/28)*Math.ceil(b/28)<=4784;if(ok(w,h))return[w,h];const r=w/h;let lo=1,hi=Math.max(w,h);
+ while(lo+1<hi){const m=(lo+hi)>>1;const W=r>=1?m:Math.max(1,Math.round(m*r)),H=r>=1?Math.max(1,Math.round(m/r)):m;if(ok(W,H))lo=m;else hi=m}return r>=1?[lo,Math.max(1,Math.round(lo/r))]:[Math.max(1,Math.round(lo*r)),lo]}
+const vtok=(w,h)=>Math.ceil(w/28)*Math.ceil(h/28);
+async function tiles(nx,ny){/* render the current sheet as nx x ny overlapping tiles */const out=[],ov=.04,bw=S.base.w/nx,bh=S.base.h/ny;
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const bx={x:Math.max(0,(i-ov)*bw),y:Math.max(0,(j-ov)*bh)};bx.w=Math.min(S.base.w,(i+1+ov)*bw)-bx.x;bx.h=Math.min(S.base.h,(j+1+ov)*bh)-bx.y;
+  const [W,H]=fitSize(Math.round(bx.w*20),Math.round(bx.h*20));const k=W/bx.w;const R=await psRead.renderCrop(bx,k);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(R.c,0,0,W,H);
+  out.push({w:W,h:H,data:c.toDataURL('image/jpeg',.85).split(',')[1],label:(nx*ny>1?'Part '+(out.length+1)+' of '+nx*ny+' (row '+(j+1)+', column '+(i+1)+')':'Whole sheet')})}return out}
+function estimate(imgs,textChars,outTok){const m=mdl(),inT=imgs.reduce((t,i)=>t+vtok(i.w,i.h),0)+Math.ceil(textChars/3.5)+600;return{inT,usd:(inT*m[2]+outTok*m[3])/1e6}}
+const money=v=>v<.01?'under 1 cent':v<1?'about '+Math.max(1,Math.round(v*100))+' cents':'about $'+v.toFixed(2);
+async function call(content,schema,maxTok){const k=key();if(!k)throw new Error('No API key yet. Add one in Claude settings.');
+ const body={model:cfg().model,max_tokens:maxTok||16000,output_config:{effort:'medium'},fallbacks:'default',messages:[{role:'user',content}]};if(schema)body.output_config.format={type:'json_schema',schema};
+ let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})}
+ catch(err){throw new Error('Could not reach Claude. Check the internet connection. ('+(err.message||err)+')')}
+ const j=await r.json().catch(()=>({}));if(!r.ok){const m=(j.error&&j.error.message)||('HTTP '+r.status);throw new Error(r.status===401?'Claude did not accept the API key. Check it in Claude settings.':r.status===429?'Claude is busy or your account limit was hit. Try again in a minute.':m)}
+ if(j.stop_reason==='refusal')throw new Error('Claude declined this request.');
+ const text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim(),u=j.usage||{},m=MODELS.find(x=>x[0]===j.model)||mdl();
+ const usd=((u.input_tokens||0)*m[2]+(u.output_tokens||0)*m[3]+(u.cache_read_input_tokens||0)*m[2]*.1)/1e6;return{text,usd,cut:j.stop_reason==='max_tokens'}}
+const img=i=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:i.data}});
+/* ---------- settings ---------- */
+function setOpen(after){let d=$$('aiSet');if(!d){d=document.createElement('dialog');d.id='aiSet';d.style.width='min(560px,96vw)';document.body.appendChild(d);
+  d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-as]');if(!b)return;const a=b.dataset.as,m=$$('asM');
+   if(a==='x'){d.close();return}if(a==='save'||a==='test'){const v=$$('asKey').value.trim();if(v)localStorage.setItem(KEY,v);const c=cfg();c.model=$$('asMod').value;localStorage.setItem(SET,JSON.stringify(c));
+    if(a==='save'){d.close();if(d._after){const f=d._after;d._after=null;f()}return}
+    m.textContent='Testing…';try{const r=await call([{type:'text',text:'Reply with the single word OK.'}],null,64);m.textContent='Key works. That test cost '+money(r.usd)+'.'}catch(err){m.textContent=err.message}}
+   if(a==='del'){localStorage.removeItem(KEY);$$('asKey').value='';m.textContent='Key removed from this device.'}})}
+ d._after=after||null;const c=cfg(),k=key();
+ d.innerHTML='<h2 style="margin:0 0 4px">Claude settings</h2><p class="sub" style="margin:0 0 10px">Claude is optional and paid by you, per use, on your own Anthropic account. Get an API key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (add a few dollars of credit and set a monthly limit there). Your key is saved only on this device. It is not synced and not in backups. A sheet picture goes to Anthropic only when you tap Send.</p>'+
+  '<label class="sub" style="font-weight:700;display:block">API key<input id="asKey" type="password" autocomplete="off" placeholder="'+(k?'Saved (…'+e(k.slice(-4))+'). Type to replace.':'sk-ant-…')+'" style="display:block;width:100%;min-height:44px;font-size:16px;margin-top:3px"></label>'+
+  '<label class="sub" style="font-weight:700;display:block;margin-top:8px">Model<select id="asMod" style="display:block;min-height:44px;font-size:16px;margin-top:3px">'+MODELS.map(m=>'<option value="'+m[0]+'"'+(c.model===m[0]?' selected':'')+'>'+m[1]+'</option>').join('')+'</select></label>'+
+  '<div id="asM" class="sub" style="margin-top:8px"></div><div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px;flex-wrap:wrap"><button data-as="x">Close</button>'+(k?'<button data-as="del">Remove key</button>':'')+'<span class="sp"></span><button data-as="test">Test key</button><button data-as="save" class="on">Save</button></div>';
+ if(!d.open)d.showModal()}
+function need(f){if(key())return f();setOpen(f)}
+/* ---------- confirm + run ---------- */
+function confirmRun(title,est,run){let d=$$('aiRun');if(!d){d=document.createElement('dialog');d.id='aiRun';d.style.width='min(720px,96vw)';document.body.appendChild(d)}
+ d.innerHTML='<h2 style="margin:0 0 4px">'+e(title)+'</h2><p class="sub" style="margin:0">'+e(mdl()[1].replace(/ \(.*/,''))+' · estimated cost '+money(est.usd)+' (about '+est.inT.toLocaleString()+' tokens in).</p><div id="arOut" style="margin-top:10px;white-space:pre-wrap;line-height:1.5;max-height:58vh;overflow:auto"></div><div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px;flex-wrap:wrap"><button data-ar="x">Close</button><button data-ar="set">Claude settings</button><span class="sp"></span><button data-ar="go" class="on">Send</button></div>';
+ d.onclick=async ev=>{const b=ev.target.closest('[data-ar]');if(!b)return;const a=b.dataset.ar;if(a==='x'){d.close();return}if(a==='set'){d.close();setOpen();return}
+  if(a==='go'){b.disabled=true;b.textContent='Working…';const o=$$('arOut');o.textContent='Claude is reading the sheet. This can take a minute.';try{await run(o,d)}catch(err){o.textContent=err.message}b.remove()}};
+ if(!d.open)d.showModal()}
+/* ---------- ask about this sheet ---------- */
+async function askOpen(){if(!S.doc&&!S.img){msg('Open a drawing first.',true);return}need(async()=>{let d=$$('aiAsk');if(!d){d=document.createElement('dialog');d.id='aiAsk';d.style.width='min(640px,96vw)';document.body.appendChild(d)}
+ const P=['What electrical work is shown on this sheet?','List every mounting height on this sheet.','List anything unclear that I should send an RFI about.','List the panels and circuits shown on this sheet.'];
+ d.innerHTML='<h2 style="margin:0 0 4px">Ask Claude about sheet '+S.page+'</h2><p class="sub" style="margin:0 0 8px">Claude looks at a picture of this sheet'+(S.doc?' and its text':'')+'. Small print may be hard for it to read on very large sheets, so check what it tells you.</p>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+P.map(q=>'<button data-aq="'+e(q)+'" style="min-height:40px;font-weight:500">'+e(q)+'</button>').join('')+'</div><textarea id="aqT" rows="3" placeholder="Or type your own question" style="width:100%;font-size:16px;font-family:inherit"></textarea>'+
+  '<div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px"><button data-aq2="x">Close</button><span class="sp"></span><button data-aq2="go" class="on">Next</button></div>';
+ d.onclick=async ev=>{const q=ev.target.closest('[data-aq]');if(q){$$('aqT').value=q.dataset.aq;return}const b=ev.target.closest('[data-aq2]');if(!b)return;if(b.dataset.aq2==='x'){d.close();return}
+  const Q=$$('aqT').value.trim();if(!Q){$$('aqT').focus();return}d.close();msg('Getting the sheet ready…');
+  const T=S.doc?await psRead.pageText(S.page):{lines:[]};let txt=T.lines.map(l=>l.s).join('\n');if(txt.length>40000)txt=txt.slice(0,40000);
+  const im=await tiles(1,1);const est=estimate(im,txt.length+Q.length,1500);
+  confirmRun('Ask Claude',est,async o=>{const content=[img(im[0]),{type:'text',text:'This is sheet '+S.page+' of an electrical construction drawing set'+(S.formName?' ('+S.formName+')':'')+'.'+(txt?'\n\nText found on the sheet:\n'+txt:'')+'\n\nQuestion from the electrician: '+Q+'\n\nAnswer in plain language for a field electrician. Keep it short and use simple lists. If you cannot read something, say so instead of guessing.'}];
+   const r=await call(content,null,4000);o.textContent=r.text+(r.cut?'\n\n(Answer was cut short.)':'')+'\n\n— Cost: '+money(r.usd);msg('Claude answered. Cost '+money(r.usd)+'.')})};
+ d.showModal()})}
+/* ---------- read notes from a scanned sheet ---------- */
+const NK=()=>'psai:notes:'+(S.key||'')+'|'+S.page;
+function savedNotes(){try{return JSON.parse(localStorage.getItem(NK())||'null')}catch(err){return null}}
+function notesHtml(){const sv=savedNotes();let h='';if(sv&&sv.notes&&sv.notes.length){let last='';h+='<div style="max-height:50vh;overflow:auto;margin-top:6px">'+sv.notes.map(n=>{const hd=n.heading||'Notes';const g=hd!==last?'<div class="sub" style="font-weight:800;margin:10px 0 4px;text-transform:uppercase">'+e(hd)+'</div>':'';last=hd;return g+'<div style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;line-height:1.4">'+e(n.text)+'</div>'}).join('')+'</div><p class="sub">Read by Claude on '+e(sv.date)+'. Check it against the sheet.</p>'}
+ return h+'<div style="margin-top:8px"><button data-ai="scan" class="on" style="min-height:44px">'+(sv?'Read sheet '+S.page+' again with Claude':'Read sheet '+S.page+' with Claude')+'</button></div>'}
+async function scanNotes(){need(async()=>{msg('Getting the sheet ready…');const big=Math.max(S.base.w,S.base.h)>1500||!!S.doc;const im=big?await tiles(2,2):await tiles(1,1);
+ const est=estimate(im,0,3000);const rd=$$('rdDlg');if(rd&&rd.open)rd.close();
+ confirmRun('Read notes on sheet '+S.page,est,async o=>{const content=[{type:'text',text:'These pictures are parts of one sheet of an electrical construction drawing. They overlap a little at the edges. Copy out every note on the sheet word for word: general notes, sheet notes, keyed notes, and legend or symbol list entries. Keep each note whole even if it runs across two pictures, and list it once. Do not add anything that is not written on the sheet.'}];im.forEach(i=>{content.push({type:'text',text:i.label+':'});content.push(img(i))});
+  const schema={type:'object',properties:{notes:{type:'array',items:{type:'object',properties:{heading:{type:'string'},text:{type:'string'}},required:['heading','text'],additionalProperties:false}}},required:['notes'],additionalProperties:false};
+  const r=await call(content,schema,8000);let j;try{j=JSON.parse(r.text)}catch(err){throw new Error('Claude sent back something Pullsheet could not read. Try again.')}
+  localStorage.setItem(NK(),JSON.stringify({date:today(),notes:j.notes||[]}));o.textContent='Found '+(j.notes||[]).length+' notes. Cost '+money(r.usd)+'. Opening the list…';
+  setTimeout(()=>{const d=$$('aiRun');if(d)d.close();psRead.rdOpen()},900)})})}
+/* ---------- name legend symbols ---------- */
+async function nameLegend(){const LG=psRead.LG;if(!LG.box||!LG.syms.length)return;need(async()=>{const bx=LG.box,[W,H]=fitSize(Math.round(bx.w*20),Math.round(bx.h*20)),k=W/bx.w;const R=await psRead.renderCrop(bx,k);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(R.c,0,0,W,H);
+ g.lineWidth=2;g.font='bold '+Math.max(14,Math.round(H/40))+'px Arial';LG.syms.forEach((s,i)=>{const x=(s.b.x-bx.x)*k,y=(s.b.y-bx.y)*k,w=s.b.w*k,h=s.b.h*k;g.strokeStyle='#e00';g.strokeRect(x-3,y-3,w+6,h+6);g.fillStyle='#e00';g.fillText(String(i+1),Math.max(0,x-22),y+h/2+6)});
+ const im={w:W,h:H,data:c.toDataURL('image/jpeg',.9).split(',')[1]};const est=estimate([im],0,800);const ld=$$('lgDlg');if(ld&&ld.open)ld.close();
+ confirmRun('Name legend symbols',est,async o=>{const schema={type:'object',properties:{names:{type:'array',items:{type:'object',properties:{n:{type:'integer'},name:{type:'string'}},required:['n','name'],additionalProperties:false}}},required:['names'],additionalProperties:false};
+  const r=await call([img(im),{type:'text',text:'This is the symbol legend from an electrical drawing. Each symbol has a red box and a red number. For each number 1 to '+LG.syms.length+', give the description written next to that symbol in the legend, word for word. If a box is not around a real symbol, give an empty name.'}],schema,2000);
+  let j;try{j=JSON.parse(r.text)}catch(err){throw new Error('Claude sent back something Pullsheet could not read. Try again.')}let n=0;(j.names||[]).forEach(x=>{const s=LG.syms[x.n-1];if(!s)return;if(x.name&&x.name.trim()){s.name=x.name.trim();n++}else s.on=false});
+  o.textContent='Named '+n+' symbols. Cost '+money(r.usd)+'.';setTimeout(()=>{const d=$$('aiRun');if(d)d.close();const l=$$('lgDlg');if(l){psRead.lgDraw(l);l.showModal()}},900)})})}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ai]');if(!b)return;const a=b.dataset.ai;if(a==='ask'){const d=$$('rdDlg');if(d&&d.open)d.close();askOpen()}if(a==='scan')scanNotes();if(a==='lgname')nameLegend();if(a==='set')setOpen()});
+window.psAI={notesHtml,askOpen,setOpen,fitSize,estimate,tiles,call};
 })();
 </script>
 </body>
