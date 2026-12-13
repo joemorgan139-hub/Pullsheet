@@ -718,7 +718,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13k-symbols');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13l-homeruns');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -2772,8 +2772,8 @@ function pullCondTxt(l){const g={};l.forEach(x=>{const e=g[x.lbl]||(g[x.lbl]={n:
 function pullPipe(a){if(!a)return'';const c=(a.comps||[]).find(c=>sizeKind(c)===1&&String(c.u).toUpperCase()==='FT');return c?[c.s,c.d].filter(Boolean).join(' '):''}
 function pullRoom(m,p){if(!p)return'';const id=zoneAt(m.page,p);const z=rooms().find(x=>x.id===id);return z?z.name:''}
 function pullRows(){const out=[];let n=0;const mk=pullMk();
- S.items.forEach(it=>{if(it.type!=='route'&&it.type!=='linear')return;const a=A.list.find(x=>x.id===it.assemblyId);const cond=pullCond(a);
-  S.meas.filter(m=>m.item===it.id).sort((x,y)=>x.page-y.page).forEach(m=>{n++;const pts=m.pts||[];const len=+m.qty||0,pl=len+2*mk,wires=cond.reduce((t,x)=>t+x.n,0);
+ S.items.forEach(it=>{if(it.type!=='route'&&it.type!=='linear')return;const a=A.list.find(x=>x.id===it.assemblyId);const cond0=pullCond(a);
+  S.meas.filter(m=>m.item===it.id).sort((x,y)=>x.page-y.page).forEach(m=>{n++;const cond=Array.isArray(m.hrw)&&m.hrw.length?m.hrw:cond0;const pts=m.pts||[];const len=+m.qty||0,pl=len+2*mk,wires=cond.reduce((t,x)=>t+x.n,0);
    out.push({n,it,m,a,cond,ckt:m.ckt||'',from:m.from!==undefined?m.from:pullRoom(m,pts[0]),to:m.to!==undefined?m.to:pullRoom(m,pts[pts.length-1]),pipe:pullPipe(a),len,pl,wires,tot:pl*wires})})});return out}
 function pullTotals(rows){const g={};rows.forEach(r=>r.cond.forEach(x=>{const k=x.lbl+'|'+x.cl;const e=g[k]||(g[k]={lbl:x.lbl,cl:x.cl,ft:0});e.ft+=x.n*r.pl}));return Object.values(g).sort((a,b)=>a.lbl.localeCompare(b.lbl,'en',{numeric:true})||a.cl.localeCompare(b.cl))}
 function pullHtml(){const rows=pullRows(),mk=pullMk(),done=rows.filter(r=>r.m.pulled).length;
@@ -2781,7 +2781,7 @@ function pullHtml(){const rows=pullRows(),mk=pullMk(),done=rows.filter(r=>r.m.pu
  h+='<div class="form" style="align-items:center"><label class="sub" style="font-weight:700">Makeup at each end '+lenIn('data-pl="mk"',mk)+'</label><span class="sub">Added to both ends of every pull.</span></div>';
  if(!rows.length)return h+'<div class="sub" style="margin-top:10px">No runs yet. On the Takeoff page add a Conduit run (90°) or Linear item, give it an assembly with wire, and draw the runs on the plan.</div></div>';
  h+='<div class="sub" style="margin:10px 0 6px"><b>'+done+' of '+rows.length+'</b> pulled</div><div class="tbw"><table class="tb pullT" style="min-width:980px"><tr><th>Pulled</th><th>#</th><th>Circuit</th><th>From</th><th>To</th><th>Conduit</th><th>Wires</th><th style="text-align:right">Run</th><th style="text-align:right">Pull length</th><th style="text-align:right">Total wire</th><th></th></tr>';
- let last='';rows.forEach(r=>{if(r.it.id!==last){last=r.it.id;h+='<tr><td colspan="11" style="padding-top:10px"><span class="dot" style="background:'+r.it.color+';display:inline-block;vertical-align:middle;margin-right:6px"></span><b>'+esc(r.it.name)+'</b>'+(r.a?' <span class="sub">('+esc(r.a.once?'one-time: '+r.a.name:r.a.name)+')</span>':' <span class="sub" style="color:var(--warn)">no assembly picked, so no wires listed</span>')+'</td></tr>'}
+ let last='';rows.forEach(r=>{if(r.it.id!==last){last=r.it.id;h+='<tr><td colspan="11" style="padding-top:10px"><span class="dot" style="background:'+r.it.color+';display:inline-block;vertical-align:middle;margin-right:6px"></span><b>'+esc(r.it.name)+'</b>'+(r.a?' <span class="sub">('+esc(r.a.once?'one-time: '+r.a.name:r.a.name)+')</span>':(r.m.hrw?' <span class="sub">(wires from the homerun tick marks)</span>':' <span class="sub" style="color:var(--warn)">no assembly picked, so no wires listed</span>'))+'</td></tr>'}
   const id=r.m.id,inp=(f,v,ph,w)=>'<input data-pl="'+f+'" data-id="'+id+'" value="'+esc(v)+'" placeholder="'+ph+'" style="width:'+w+'px;min-height:40px">';
   h+='<tr'+(r.m.pulled?' style="opacity:.6"':'')+'><td><input type="checkbox" data-pl="pulled" data-id="'+id+'"'+(r.m.pulled?' checked':'')+' aria-label="Pulled" style="width:26px;height:26px"></td><td>'+r.n+'<div class="sub">p'+r.m.page+'</div></td><td>'+inp('ckt',r.ckt,'Circuit',90)+'</td><td>'+inp('from',r.from,'From',120)+'</td><td>'+inp('to',r.to,'To',120)+'</td><td>'+esc(r.pipe||'')+'</td><td>'+(pullCondTxt(r.cond).map(esc).join('<br>')||'<span class="sub">none</span>')+'</td><td style="text-align:right">'+fiTxt(r.len)+'</td><td style="text-align:right"><b>'+fiTxt(r.pl)+'</b></td><td style="text-align:right">'+(r.wires?fiTxt(r.tot):'')+'</td><td><button data-pl="show" data-id="'+id+'">Show</button></td></tr>'});
  h+='</table></div>';
@@ -3558,6 +3558,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13l',t:"Circuit homeruns",x:"In Draw to scale, tap Homerun. Type the panel and circuits (like LP1 and 1,3), then tap from the device toward the panel. It draws the arrow, tick marks for hots, neutrals and grounds, and the label, and adds the run to the wire pull schedule with the right wire colors.",v:'take',sel:"#cadB"},
  {b:'2026-12-13k',t:"Place symbols that count",x:"In Draw to scale, tap Symbol, pick one of the standard plan symbols and tap the plan to place it. Every symbol you place is counted in your takeoff (it makes the item for you, or pick an item it counts as).",v:'take',sel:"#cadB"},
  {b:'2026-12-13j',t:"Draw to scale",x:"In Takeoff, tap Draw to scale. Draw lines, boxes, circles and arcs right on the plan. Type a length (like 12 6) and it is drawn to scale. It snaps to ends, middles, crossings and an optional grid. Pick a layer for each drawing.",v:'take',sel:"#cadB"},
  {b:'2026-12-13i',t:'Lay sheets over each other',x:'In Takeoff, tap Lay another sheet over this page. Pick another page of this set (like the architectural or mechanical sheet) or a file from another trade. It shows in its own color on top of your sheet. Change the color and strength, and line it up by tapping the same 2 points on both sheets.',v:'take',sel:'#olAdd'},
@@ -4359,8 +4360,8 @@ window.psOverlay={OL,cur,sync,fwd,inv,add,srcCanvas,FILES};
 const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x)),T2=Math.PI*2;
 const LY0=[['power','Power','#d62828'],['light','Lighting','#1d6fe0'],['lv','Low voltage','#7c3aed'],['fa','Fire alarm','#ea7a00'],['notes','Notes and dimensions','#222222'],['other','Other','#5b6570']];
 const GRIDS=[['0.0416667','1/2"'],['0.0833333','1"'],['0.5','6"'],['1',"1'"],['2',"2'"],['5',"5'"],['10',"10'"]];
-const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'],['arc','Arc'],['sym','Symbol']];
-const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],shift:false,sym:'duplex',symItem:'',rot:0};
+const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'],['arc','Arc'],['sym','Symbol'],['hr','Homerun']];
+const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],shift:false,sym:'duplex',symItem:'',rot:0,hr:{pn:'',ck:'',h:1,n:1,g:1,ws:'12',item:''}};
 const SYS={power:'Power',light:'Lighting',lv:'Low voltage',fa:'Fire alarm'};
 const symName=k=>{const f=(typeof MU_SYMS!=='undefined'?MU_SYMS:[]).find(x=>x[0]===k);return f?f[1]:k};
 const symR=()=>10/S.zoom;
@@ -4377,12 +4378,13 @@ function arcG(a,b,m){const d=2*(a.x*(b.y-m.y)+b.x*(m.y-a.y)+m.x*(a.y-b.y));if(Ma
  const cx=(A*(b.y-m.y)+B*(m.y-a.y)+M*(a.y-b.y))/d,cy=(A*(m.x-b.x)+B*(a.x-m.x)+M*(b.x-a.x))/d,r=Math.hypot(a.x-cx,a.y-cy),a0=Math.atan2(a.y-cy,a.x-cx),a1=Math.atan2(b.y-cy,b.x-cx),am=Math.atan2(m.y-cy,m.x-cx);
  const ccw=!(nA(am-a0)<nA(a1-a0));return{cx,cy,r,a0,a1,ccw,sw:ccw?nA(a0-a1):nA(a1-a0)}}
 const onArc=(g,an)=>g.ccw?nA(g.a0-an)<=g.sw:nA(an-g.a0)<=g.sw;
-function segsOf(x){if(x.k==='line')return[[x.a,x.b]];if(x.k==='rect'){const q=rc(x);return[[q[0],q[1]],[q[1],q[2]],[q[2],q[3]],[q[3],q[0]]]}return[]}
+function segsOf(x){if(x.k==='line')return[[x.a,x.b]];if(x.k==='hr'){const o=[];for(let i=1;i<x.pts.length;i++)o.push([x.pts[i-1],x.pts[i]]);return o}if(x.k==='rect'){const q=rc(x);return[[q[0],q[1]],[q[1],q[2]],[q[2],q[3]],[q[3],q[0]]]}return[]}
 function snapPts(x){if(x.k==='line')return[[x.a,'end'],[x.b,'end'],[mid(x.a,x.b),'mid']];
  if(x.k==='rect'){const q=rc(x);return q.map(p=>[p,'end']).concat(q.map((p,i)=>[mid(p,q[(i+1)%4]),'mid']))}
  if(x.k==='circ')return[[x.c,'cen']].concat([0,1,2,3].map(i=>[{x:x.c.x+x.r*Math.cos(i*Math.PI/2),y:x.c.y+x.r*Math.sin(i*Math.PI/2)},'end']));
  if(x.k==='arc'){const g=arcG(x.a,x.b,x.m),o=[[x.a,'end'],[x.b,'end']];if(g){o.push([{x:g.cx,y:g.cy},'cen']);const am=g.a0+(g.ccw?-1:1)*g.sw/2;o.push([{x:g.cx+g.r*Math.cos(am),y:g.cy+g.r*Math.sin(am)},'mid'])}return o}
  if(x.k==='sym')return[[x.p,'cen']];
+ if(x.k==='hr')return x.pts.map(p=>[p,'end']);
  return[]}
 function xsec(s,t){const [a,b]=s,[c,d]=t,r={x:b.x-a.x,y:b.y-a.y},q={x:d.x-c.x,y:d.y-c.y},den=r.x*q.y-r.y*q.x;if(Math.abs(den)<1e-9)return null;const u=((c.x-a.x)*q.y-(c.y-a.y)*q.x)/den,v=((c.x-a.x)*r.y-(c.y-a.y)*r.x)/den;if(u<-1e-6||u>1+1e-6||v<-1e-6||v>1+1e-6)return null;return{x:a.x+u*r.x,y:a.y+u*r.y}}
 function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const cand=(p,t)=>{const v=dst(p,q);if(v<bd){bd=v;best={x:p.x,y:p.y,t}}};
@@ -4395,15 +4397,27 @@ function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const c
  if(from&&sn.ortho&&!C.shift){const dx=q.x-from.x,dy=q.y-from.y;let L=Math.hypot(dx,dy);const an=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4);if(g)L=Math.round(L/g)*g;return{x:from.x+L*Math.cos(an),y:from.y+L*Math.sin(an),t:g?'grid':'orth'}}
  if(g)return{x:Math.round(q.x/g)*g,y:Math.round(q.y/g)*g,t:'grid'};
  return{x:q.x,y:q.y,t:''}}
-function distTo(x,q){if(x.k==='line'||x.k==='rect')return Math.min.apply(null,segsOf(x).map(s=>segD(q,s[0],s[1])));
+function distTo(x,q){if(x.k==='line'||x.k==='rect'||x.k==='hr')return Math.min.apply(null,segsOf(x).map(s=>segD(q,s[0],s[1])));
  if(x.k==='circ')return Math.abs(dst(q,x.c)-x.r);
  if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(!g)return segD(q,x.a,x.b);if(onArc(g,Math.atan2(q.y-g.cy,q.x-g.cx)))return Math.abs(Math.hypot(q.x-g.cx,q.y-g.cy)-g.r);return Math.min(dst(q,x.a),dst(q,x.b))}
  if(x.k==='sym')return Math.max(0,dst(q,x.p)-symR());
  return 1e9}
 function hit(q){const r=12/S.zoom;let best=null,bd=r;ents().filter(vis).forEach(x=>{const v=distTo(x,q);if(v<bd){bd=v;best=x}});return best}
-function syncSyms(){const d=D();let ch=false;const ids=new Set();
- d.ents.forEach(x=>{if(x.k!=='sym')return;ids.add(x.id);if(x.item&&!S.items.some(i=>i.id===x.item))x.item=null;if(!x.item)return;const m=S.meas.find(m=>m.cad===x.id);
-  if(!m){S.meas.push({id:uid(),item:x.item,page:x.pg,type:'count',pts:[P(x.p)],qty:1,cad:x.id});ch=true}else if(m.item!==x.item||m.page!==x.pg||m.pts[0].x!==x.p.x||m.pts[0].y!==x.p.y){m.item=x.item;m.page=x.pg;m.pts=[P(x.p)];ch=true}});
+function hrCk(x){return String(x.ck||'').split(/[\s,;\/]+/).map(v=>parseInt(v,10)).filter(v=>v>0)}
+function hrTxt(x){const c=hrCk(x);return (x.pn||'')+(c.length?(x.pn?'-':'')+c.join(','):'')}
+function hrVolt(pn){const l=(typeof PM!=='undefined'&&Array.isArray(PM.panels))?PM.panels:[];const p=l.find(q=>String(q.name||'').trim().toLowerCase()===String(pn||'').trim().toLowerCase());return p?String(p.v||'208'):'208'}
+function hrWires(x){const c=hrCk(x),v=hrVolt(x.pn),hv=v==='480',ph=hv?['Brown','Orange','Yellow']:['Black','Red','Blue'],lbl=(x.ws||'12')+' AWG THHN',o=[];
+ for(let i=0;i<(+x.h||0);i++){const n=c[i];o.push({lbl,cl:n?ph[Math.floor((n-1)/2)%3]:ph[i%3],n:1})}
+ if(+x.n>0)o.push({lbl,cl:hv?'Gray':'White',n:+x.n});if(+x.g>0)o.push({lbl,cl:'Green',n:+x.g});
+ const g={};o.forEach(w=>{const k=w.lbl+'|'+w.cl;if(g[k])g[k].n+=w.n;else g[k]=Object.assign({},w)});return Object.values(g)}
+function hrItemFor(){const H=C.hr;if(H.item==='none')return null;if(H.item&&S.items.some(i=>i.id===H.item))return H.item;const f=S.items.find(i=>(i.type==='linear'||i.type==='route')&&/^home ?runs?$/i.test(i.name.trim()));if(f)return f.id;
+ const ly=lyr(D().cur),it={id:uid(),name:'Homerun',type:'linear',system:SYS[ly.id]||'Other',color:ly.c,assemblyId:null};S.items.push(it);save();if(typeof panel==='function')panel();return it.id}
+function syncSyms(){const d=D();let ch=false;const ids=new Set(),k=ppf();
+ d.ents.forEach(x=>{if(x.k!=='sym'&&x.k!=='hr')return;ids.add(x.id);if(x.item&&!S.items.some(i=>i.id===x.item))x.item=null;if(!x.item)return;let m=S.meas.find(m=>m.cad===x.id);
+  const sig=JSON.stringify(x.k==='sym'?[x.p,x.item,x.pg]:[x.pts,x.item,x.pg,x.pn,x.ck,x.h,x.n,x.g,x.ws,k]);if(m&&m.cadSig===sig)return;ch=true;
+  if(!m){m={id:uid(),cad:x.id};S.meas.push(m)}m.cadSig=sig;m.item=x.item;m.page=x.pg;
+  if(x.k==='sym'){m.type='count';m.pts=[P(x.p)];m.qty=1}
+  else{const sc=(S.scales&&S.scales[x.pg])||0;m.type='linear';m.pts=x.pts.map(P);let L=0;for(let i=1;i<x.pts.length;i++)L+=dst(x.pts[i-1],x.pts[i]);m.qty=sc?+(L/sc).toFixed(2):0;m.ckt=hrTxt(x);m.to=x.pn||'';m.hrw=hrWires(x)}});
  const n=S.meas.length;S.meas=S.meas.filter(m=>!m.cad||ids.has(m.cad));if(S.meas.length!==n)ch=true;if(ch){save();if(typeof panel==='function')panel()}}
 function symItemFor(){if(C.symItem==='none')return null;if(C.symItem&&S.items.some(i=>i.id===C.symItem))return C.symItem;const nm=symName(C.sym),f=S.items.find(i=>i.type==='count'&&i.name.trim().toLowerCase()===nm.toLowerCase());if(f)return f.id;
  const ly=lyr(D().cur),it={id:uid(),name:nm,type:'count',system:SYS[ly.id]||'Other',color:ly.c,assemblyId:null};S.items.push(it);save();if(typeof panel==='function')panel();msg('Added the item <b>'+e(nm)+'</b> to your takeoff list. Give it an assembly to price it.');return it.id}
@@ -4419,13 +4433,19 @@ function place(q){const t=C.t,last=C.p[C.p.length-1];
  if(t==='rect'){if(!last){C.p=[P(q)];info();bar();draw();return}if(Math.abs(q.x-last.x)<1e-6||Math.abs(q.y-last.y)<1e-6){msg('Pick the opposite corner.',true);return}addEnt({k:'rect',a:P(last),b:P(q)});C.p=[];info();bar();draw();return}
  if(t==='circ'){if(!last){C.p=[P(q)];info();bar();draw();return}const r=dst(last,q);if(r<1e-6)return;addEnt({k:'circ',c:P(last),r});C.p=[];info();bar();draw();return}
  if(t==='sym'){addEnt({k:'sym',p:P(q),s:C.sym,rot:C.rot,item:symItemFor()});const it=S.items.find(i=>i.id===(D().ents[D().ents.length-1].item));const n=it?S.meas.filter(m=>m.item===it.id).length:0;msg(it?'<b>'+e(it.name)+'</b>: '+n+' counted.':'Placed (not counted).');draw();return}
+ if(t==='hr'){if(last&&dst(last,q)<3/S.zoom){hrFinish();return}C.p.push(P(q));info();bar();draw();return}
  if(t==='arc'){C.p.push(P(q));if(C.p.length===3){const [a,b,m]=C.p;if(!arcG(a,b,m)){msg('Those 3 points are in a straight line. Pick a point off the line for the curve.',true);C.p.pop();return}addEnt({k:'arc',a,b,m});C.p=[]}info();bar();draw();return}}
-function stop(){C.p=[];info();bar();draw()}
+function hrFinish(){if(C.t!=='hr'||C.p.length<2){if(C.t==='hr'&&C.p.length)msg('Tap at least 2 points: start at the device, end toward the panel.',true);return}const H=C.hr;
+ if(!ppf())msg('Set the scale for this page so the homerun gets a length for the pull schedule.',true);
+ const x=addEnt({k:'hr',pts:C.p.map(P),pn:H.pn,ck:H.ck,h:+H.h||0,n:+H.n||0,g:+H.g||0,ws:H.ws,item:hrItemFor()});syncSyms();C.p=[];bar();draw();
+ const m=S.meas.find(m=>m.cad===x.id);msg('Homerun <b>'+e(hrTxt(x)||'no circuit')+'</b>'+(m&&m.qty?' '+cfi(m.qty):'')+' added to the pull schedule (Assemblies, Pull schedule).')}
+function stop(){if(C.t==='hr'&&C.p.length>=2){hrFinish();return}C.p=[];info();bar();draw()}
 function info(){const k=ppf(),t=C.t,last=C.p[C.p.length-1],h=C.hov;let s='';
  if(t==='select')s='Tap lines and shapes to pick them.';
  else if(t==='line')s=!last?'Line: tap the start point.':'Line: tap the next point, or type a length. Tap the last point again (or Stop) to finish.';
  else if(t==='rect')s=!last?'Box: tap one corner.':'Box: tap the opposite corner, or type the width and height.';
  else if(t==='circ')s=!last?'Circle: tap the center.':'Circle: tap the edge, or type the radius.';
+ else if(t==='hr')s=!last?'Homerun: type the panel and circuits below, then tap the device end of the run.':'Homerun: tap each bend toward the panel. Tap the last point again (or Finish) to place the arrow.';
  else if(t==='sym')s='Symbol: tap the plan to place '+e(symName(C.sym))+'. Each one is counted.';
  else if(t==='arc')s=['Arc: tap where it starts.','Arc: tap where it ends.','Arc: tap a point on the curve.'][C.p.length]||'';
  if(last&&h&&k){const L=dst(last,h)/k;if(t==='line')s+=' <b>'+cfi(L)+'</b> at '+Math.round(nA(Math.atan2(-(h.y-last.y),h.x-last.x))*180/Math.PI)%360+'°';if(t==='rect')s+=' <b>'+cfi(Math.abs(h.x-last.x)/k)+' × '+cfi(Math.abs(h.y-last.y)/k)+'</b>';if(t==='circ')s+=' radius <b>'+cfi(L)+'</b>'}
@@ -4439,13 +4459,21 @@ function typed(){const k=ppf(),last=C.p[C.p.length-1],v=id=>{const el=$$(id);ret
  else if(C.t==='circ')place({x:last.x+a*k,y:last.y});
  ['cdA','cdB'].forEach(id=>{const el=$$(id);if(el)el.value=''});const f=$$('cdA');if(f&&C.p.length)f.focus()}
 /* drawing */
-function path(c,x){c.beginPath();if(x.k==='sym'){c.arc(x.p.x,x.p.y,symR()*1.4,0,T2);return}if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
+function path(c,x){c.beginPath();if(x.k==='hr'){x.pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));return}if(x.k==='sym'){c.arc(x.p.x,x.p.y,symR()*1.4,0,T2);return}if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
  else if(x.k==='rect')c.rect(Math.min(x.a.x,x.b.x),Math.min(x.a.y,x.b.y),Math.abs(x.b.x-x.a.x),Math.abs(x.b.y-x.a.y));
  else if(x.k==='circ')c.arc(x.c.x,x.c.y,x.r,0,T2);
  else if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(g)c.arc(g.cx,g.cy,g.r,g.a0,g.a1,g.ccw);else{c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}}}
 function label(c,a,b,txt,z){const m=mid(a,b);let an=Math.atan2(b.y-a.y,b.x-a.x);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;c.save();c.translate(m.x,m.y);c.rotate(an);c.font='600 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='bottom';c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(txt,0,-3/z);c.fillText(txt,0,-3/z);c.restore()}
 function drawEnt(c,x,col,z,lbl){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2/z;if(x.k==='sym'){c.save();c.translate(x.p.x,x.p.y);c.rotate(x.rot||0);c.lineWidth=1.8/z;if(typeof muSym==='function')muSym(c,x.s,symR());c.restore();return}path(c,x);c.stroke();
+ if(x.k==='hr')hrDeco(c,x,col,z);
  const k=ppf();if(lbl&&k){if(x.k==='line'&&dst(x.a,x.b)*z>40)label(c,x.a,x.b,cfi(dst(x.a,x.b)/k),z)}}
+function hrDeco(c,x,col,z){const P2=x.pts;if(P2.length<2)return;const a=P2[P2.length-2],b=P2[P2.length-1],an=Math.atan2(b.y-a.y,b.x-a.x),L=12/z;
+ c.save();c.fillStyle=col;c.beginPath();c.moveTo(b.x,b.y);c.lineTo(b.x-L*Math.cos(an-.4),b.y-L*Math.sin(an-.4));c.lineTo(b.x-L*Math.cos(an+.4),b.y-L*Math.sin(an+.4));c.closePath();c.fill();
+ let bi=1,bl=0;for(let i=1;i<P2.length;i++){const l=dst(P2[i-1],P2[i]);if(l>bl){bl=l;bi=i}}const s0=P2[bi-1],s1=P2[bi],sa=Math.atan2(s1.y-s0.y,s1.x-s0.x),ux=Math.cos(sa),uy=Math.sin(sa),nx=-uy,ny=ux;
+ const T=[];for(let i=0;i<(+x.h||0);i++)T.push('h');for(let i=0;i<(+x.n||0);i++)T.push('n');for(let i=0;i<(+x.g||0);i++)T.push('g');const gap=5/z,m=mid(s0,s1),st=-(T.length-1)*gap/2;
+ c.strokeStyle=col;c.lineWidth=1.8/z;T.forEach((t,i)=>{const cx=m.x+ux*(st+i*gap),cy=m.y+uy*(st+i*gap),hl=(t==='n'?5:8)/z,sk=2/z;c.beginPath();c.moveTo(cx-nx*hl-ux*sk,cy-ny*hl-uy*sk);c.lineTo(cx+nx*hl+ux*sk,cy+ny*hl+uy*sk);c.stroke();if(t==='g'){c.beginPath();c.arc(cx+nx*hl+ux*sk,cy+ny*hl+uy*sk,2.2/z,0,T2);c.fill()}});
+ const tx=hrTxt(x);if(tx){c.font='700 '+(12/z)+'px system-ui';c.textAlign=Math.cos(an)<0?'right':'left';c.textBaseline='middle';const px=b.x+Math.cos(an)*6/z,py=b.y+Math.sin(an)*6/z-12/z;c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(tx,px,py);c.fillText(tx,px,py)}
+ c.restore()}
 function mark(c,p,z){const r=7/z;c.save();c.strokeStyle='#00a651';c.lineWidth=2/z;c.beginPath();
  if(p.t==='end')c.rect(p.x-r,p.y-r,2*r,2*r);else if(p.t==='mid'){c.moveTo(p.x,p.y-r);c.lineTo(p.x+r,p.y+r);c.lineTo(p.x-r,p.y+r);c.closePath()}
  else if(p.t==='int'){c.moveTo(p.x-r,p.y-r);c.lineTo(p.x+r,p.y+r);c.moveTo(p.x+r,p.y-r);c.lineTo(p.x-r,p.y+r)}else if(p.t==='cen')c.arc(p.x,p.y,r,0,T2);
@@ -4458,7 +4486,7 @@ const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);const z=S.zoo
  c.save();c.lineCap='round';c.lineJoin='round';E.forEach(x=>{if(vis(x))drawEnt(c,x,lyr(x.ly).c,z,lbl)});c.restore();
  if(!C.on)return;const h=C.hov,last=C.p[C.p.length-1],col=lyr(D().cur).c;
  if(h&&last){c.save();c.setLineDash([6/z,4/z]);c.globalAlpha=.85;let tmp=null;
-  if(C.t==='line')tmp={k:'line',a:last,b:h};else if(C.t==='rect')tmp={k:'rect',a:last,b:h};else if(C.t==='circ')tmp={k:'circ',c:last,r:dst(last,h)};else if(C.t==='arc')tmp=C.p.length===2?{k:'arc',a:C.p[0],b:C.p[1],m:h}:{k:'line',a:last,b:h};
+  if(C.t==='line')tmp={k:'line',a:last,b:h};else if(C.t==='rect')tmp={k:'rect',a:last,b:h};else if(C.t==='circ')tmp={k:'circ',c:last,r:dst(last,h)};else if(C.t==='hr')tmp=Object.assign({k:'hr',pts:C.p.concat([h])},C.hr);else if(C.t==='arc')tmp=C.p.length===2?{k:'arc',a:C.p[0],b:C.p[1],m:h}:{k:'line',a:last,b:h};
   if(tmp)drawEnt(c,tmp,col,z,true);c.restore()}
  if(C.t==='sym'&&h){c.save();c.globalAlpha=.5;drawEnt(c,{k:'sym',p:h,s:C.sym,rot:C.rot},col,z);c.restore()}
  C.p.forEach(p=>{c.save();c.fillStyle=col;c.beginPath();c.arc(p.x,p.y,4/z,0,T2);c.fill();c.restore()});
@@ -4472,11 +4500,15 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
    if(a==='done'){off();return}if(a==='undo'){cadUndo();return}if(a==='del'){delSel();return}if(a==='stop'){stop();return}if(a==='go'){typed();return}if(a==='clr'){C.sel.clear();bar();draw();return}
    if(a==='sympick'){symDlg();return}if(a==='symrot'){C.rot=((C.rot||0)+Math.PI/2)%T2;bar();draw();return}
    if(window.cadAct&&cadAct(a,x))return});
-  b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl!==undefined){D().cur=t.value;save();bar();draw()}if(t.dataset.cg!==undefined){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(t.dataset.csi!==undefined){C.symItem=t.value}if(window.cadChg)cadChg(t)});
+  b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl!==undefined){D().cur=t.value;save();bar();draw()}if(t.dataset.cg!==undefined){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(t.dataset.csi!==undefined){C.symItem=t.value}
+   if(t.dataset.chr){const f=t.dataset.chr;C.hr[f]=t.value;if(f==='ck'){const n=hrCk(C.hr).length;if(n){C.hr.h=n;C.hr.n=n;bar()}}draw()}if(window.cadChg)cadChg(t)});
   b.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='cdA'||ev.target.id==='cdB')){ev.preventDefault();typed()}});}
  const d=D(),last=C.p[C.p.length-1],keep=id=>{const el=$$(id);return el?e(el.value):''};
  const typ=last&&['line','rect','circ'].includes(C.t)?'<span class="cdty">'+(C.t==='line'?'<label>Length<input id="cdA" inputmode="decimal" placeholder="12\' 6&quot;" value="'+keep('cdA')+'"></label><label>Angle<input id="cdB" inputmode="decimal" placeholder="°" style="width:64px" value="'+keep('cdB')+'"></label>':C.t==='rect'?'<label>Width<input id="cdA" inputmode="decimal" placeholder="10\'" value="'+keep('cdA')+'"></label><label>Height<input id="cdB" inputmode="decimal" placeholder="8\'" value="'+keep('cdB')+'"></label>':'<label>Radius<input id="cdA" inputmode="decimal" placeholder="3\'" value="'+keep('cdA')+'"></label>')+'<button data-cd="go" class="on">Place</button></span>':'';
  const cnt=S.items.filter(i=>i.type==='count');const symUI=C.t==='sym'?'<span class="cdty"><button data-cd="sympick" class="cdsym"><canvas width="64" height="64"></canvas><span>'+e(symName(C.sym))+'</span></button><label>Counts as<select data-csi><option value="">'+e(symName(C.sym))+' (auto)</option>'+cnt.map(i=>'<option value="'+e(i.id)+'"'+(C.symItem===i.id?' selected':'')+'>'+e(i.name)+'</option>').join('')+'<option value="none"'+(C.symItem==='none'?' selected':'')+'>Do not count</option></select></label><button data-cd="symrot">Turn 90° (now '+(Math.round((C.rot||0)*180/Math.PI)%360)+'°)</button></span>':'';
+ const H=C.hr,lin=S.items.filter(i=>i.type==='linear'||i.type==='route'),num=(f,v,w)=>'<input data-chr="'+f+'" value="'+e(v)+'" inputmode="numeric" style="width:'+(w||52)+'px">';
+ const hrUI=C.t==='hr'?'<span class="cdty"><label>Panel<input data-chr="pn" value="'+e(H.pn)+'" placeholder="LP1" style="width:70px"></label><label>Circuits<input data-chr="ck" value="'+e(H.ck)+'" placeholder="1,3" style="width:80px"></label><label>Hot'+num('h',H.h)+'</label><label>Neutral'+num('n',H.n)+'</label><label>Ground'+num('g',H.g)+'</label><label>Wire<select data-chr="ws">'+['14','12','10','8','6'].map(v=>'<option'+(H.ws===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+  '<label>Item<select data-chr="item"><option value="">Homerun (auto)</option>'+lin.map(i=>'<option value="'+e(i.id)+'"'+(H.item===i.id?' selected':'')+'>'+e(i.name)+'</option>').join('')+'</select></label>'+(last?'<button data-cd="stop" class="on">Finish homerun</button>':'')+'</span>':'';
  const extra=window.cadBarExtra?cadBarExtra(C):'';
  b.innerHTML='<div class="cdrow"><span class="seg">'+TOOLS.concat(window.CAD_TOOLS||[]).map(([t,n])=>'<button data-ct="'+t+'" class="'+(C.t===t?'on':'')+'">'+n+'</button>').join('')+'</span>'+
   '<label class="cdl">Layer<select data-cl>'+d.ly.map(l=>'<option value="'+e(l.id)+'"'+(l.id===d.cur?' selected':'')+'>'+e(l.n)+'</option>').join('')+'</select></label><span class="cddot" style="background:'+lyr(d.cur).c+'"></span>'+
@@ -4484,7 +4516,7 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
   (extra&&C.sel.size?'<div class="cdrow">'+extra+'</div>':'')+
   '<div class="cdrow"><span class="sub">Snap to</span>'+[['end','Ends'],['mid','Middles'],['int','Crossings']].map(([k,n])=>'<button data-cs="'+k+'" class="'+(d.sn[k]?'on':'')+'">'+n+'</button>').join('')+
   '<button data-cs="grid" class="'+(d.sn.grid?'on':'')+'">Grid</button><select data-cg aria-label="Grid size">'+GRIDS.map(([v,n])=>'<option value="'+v+'"'+(Math.abs(+v-d.grid)<1e-4?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
-  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="0, 45 and 90 degrees">Straight</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+'</div>';
+  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="0, 45 and 90 degrees">Straight</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+hrUI+'</div>';
  const sc=b.querySelector('.cdsym canvas');if(sc&&typeof symPrev==='function')symPrev(sc,C.sym,lyr(d.cur).c)}
 function symDlg(){let d=$$('cadSymDlg');if(!d){d=document.createElement('dialog');d.id='cadSymDlg';d.style.width='min(820px,96vw)';document.body.appendChild(d);
   d.addEventListener('click',ev=>{const b=ev.target.closest('[data-csk]');if(b){C.sym=b.dataset.csk;C.symItem='';d.close();bar();info();draw();return}if(ev.target.closest('[data-csx]'))d.close()})}
@@ -4493,8 +4525,8 @@ function symDlg(){let d=$$('cadSymDlg');if(!d){d=document.createElement('dialog'
  d.querySelectorAll('[data-csk]').forEach(b=>{if(typeof symPrev==='function')symPrev(b.querySelector('canvas'),b.dataset.csk)});d.showModal()}
 function on(){if(!S.doc&&!S.img){msg('Open a drawing first.',true);return}if(window.psAuto&&psAuto.end)psAuto.end();if(window.psInst&&psInst.IN.on){psInst.IN.on=false;psInst.bar()}C.on=true;C.p=[];C.hov=null;D();if(S.tool!=='pan')setTool('pan');bar();info();draw()}
 function off(){C.on=false;C.p=[];C.hov=null;C.sel.clear();bar();draw();msg('Drawing saved with this page.')}
-window.cadClick=function(ev){if(!C.on)return false;const last=C.p[C.p.length-1];const q=C.shift&&C.t!=='select'?ptr(ev):(C.t==='select'?ptr(ev):snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ')?last:null));place(q);return true};
-ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch'||C.t==='select')return;const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ')&&last?last:null);if(last)info();draw()});
+window.cadClick=function(ev){if(!C.on)return false;const last=C.p[C.p.length-1];const q=C.shift&&C.t!=='select'?ptr(ev):(C.t==='select'?ptr(ev):snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr')?last:null));place(q);return true};
+ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch'||C.t==='select')return;const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ'||C.t==='hr')&&last?last:null);if(last)info();draw()});
 ov.addEventListener('pointerleave',()=>{if(C.on&&C.hov){C.hov=null;draw()}});
 document.addEventListener('click',ev=>{if(ev.target.closest('#cadB')){C.on?off():on();return}
  if(C.on&&ev.target.closest('#undo')){ev.stopPropagation();ev.preventDefault();cadUndo();return}
@@ -4508,7 +4540,7 @@ addEventListener('keydown',ev=>{if(ev.key==='Shift')C.shift=true;if(!C.on)return
  if(/^[0-9.]$/.test(ev.key)&&C.p.length&&$$('cdA')){ev.preventDefault();const f=$$('cdA');f.focus();f.value+=ev.key}},true);
 addEventListener('keyup',ev=>{if(ev.key==='Shift')C.shift=false});
 const st0=window.setTool;window.setTool=function(t){if(C.on&&t!=='pan'){C.on=false;C.p=[];C.sel.clear();bar()}return st0.apply(this,arguments)};
-window.psCad={syncSyms,symName,C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
+window.psCad={hrWires,hrTxt,hrFinish,syncSyms,symName,C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
 })();
 /* ===== end CAD ===== */
 </script>
