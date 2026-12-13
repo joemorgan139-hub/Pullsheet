@@ -343,6 +343,10 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
 #olBar .olnud button{min-width:44px;padding:0}
 .olrow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.olrow .oldot{width:14px;height:14px;border-radius:50%;flex:none}.olrow .olnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .olpick{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}.olpick button{text-align:left;min-height:48px;display:flex;justify-content:space-between;gap:8px}
+#cadBar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;background:var(--panel);color:var(--ink);border-radius:14px;padding:8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:6px;max-width:97vw;width:max-content}
+#cadBar .cdrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#cadBar button{min-height:42px}#cadBar select{min-height:42px;font-size:15px}
+#cadBar .cdl{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}#cadBar .cddot{width:16px;height:16px;border-radius:50%;flex:none}
+#cadBar .cdty{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-left:6px;border-left:1px solid var(--line)}#cadBar .cdty label{display:flex;gap:4px;align-items:center;font-size:14px;font-weight:600}#cadBar .cdty input{width:96px;min-height:42px;font-size:16px}
 </style>
 </head>
 <body>
@@ -556,9 +560,10 @@ body.v-asm #showP,body.v-pm #showP{display:none!important}
     <h3>Markups</h3>
     <div id="muList"></div>
     <div style="display:flex;gap:6px;margin-top:6px"><button id="abRed" style="flex:1;min-height:44px">Redline</button><button id="abSet" style="flex:1;min-height:44px">As-built set</button></div>
-    <h3>Overlays</h3>
+    <h3>Overlays and drawing</h3>
     <div id="olList"></div>
     <button id="olAdd" style="width:100%;margin-top:6px;min-height:44px">Lay another sheet over this page</button>
+    <button id="cadB" style="width:100%;margin-top:6px;min-height:44px">Draw to scale (lines, boxes, arcs)</button>
     <h3>Rooms</h3>
     <div class="form"><input id="zName" class="full" placeholder="Room name (e.g. Coach’s office)"><button id="zDraw">Draw room</button></div>
     <div id="zList"></div>
@@ -712,7 +717,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13i-overlay');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13j-draw');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -751,8 +756,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const ppf=()=>S.scales[S.page]||0;
 const fmt=(n,d=1)=>n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 function msg(h,warn){$('#msg').innerHTML=warn?'<span class="w">'+h+'</span>':h}
-function save(){if(S.key)store.set(S.key,JSON.stringify({items:S.items,meas:S.meas,zones:S.zones,notes:S.notes,marks:S.marks||[],scales:S.scales,pull:S.pull||{},ovl:S.ovl||{}}))}
-function load(){S.ovl={};const r=store.get(S.key);if(r){try{const d=JSON.parse(r);S.ovl=d.ovl||{};S.items=d.items||[];S.meas=d.meas||[];S.zones=d.zones||[];S.notes=d.notes||[];S.marks=d.marks||[];S.scales=d.scales||{};S.pull=d.pull||{}}catch(e){}}S.item=S.items[0]?S.items[0].id:null}
+function save(){if(S.key)store.set(S.key,JSON.stringify({items:S.items,meas:S.meas,zones:S.zones,notes:S.notes,marks:S.marks||[],scales:S.scales,pull:S.pull||{},ovl:S.ovl||{},cad:S.cad||{}}))}
+function load(){S.ovl={};S.cad={};const r=store.get(S.key);if(r){try{const d=JSON.parse(r);S.ovl=d.ovl||{};S.cad=d.cad||{};S.items=d.items||[];S.meas=d.meas||[];S.zones=d.zones||[];S.notes=d.notes||[];S.marks=d.marks||[];S.scales=d.scales||{};S.pull=d.pull||{}}catch(e){}}S.item=S.items[0]?S.items[0].id:null}
 
 /* ---------- file handling ---------- */
 $('#open').onclick=()=>{dbg('Open drawing tapped: going to Plan sets');PT='plans';showView('pm')};
@@ -986,6 +991,7 @@ ov.addEventListener('click',e=>{
   if(Date.now()-lastG<350)return;
   if(S.moveNote){const n=S.notes.find(x=>x.id===S.moveNote);S.moveNote=null;if(n){const q=ptr(e),pin=notePin(n,S.page);if(pin){pin.u=q.x/S.base.w;pin.v=q.y/S.base.h}save();draw();msg('Pin moved.');openNote(n.id,false)}return}
   if(window.olClick&&olClick(e))return;
+  if(window.cadClick&&cadClick(e))return;
   if(window.acClick&&acClick(e))return;
   if(window.phClick&&phClick(e))return;
   if(window.inClick&&inClick(e))return;
@@ -2946,7 +2952,7 @@ async function pageBlob(k){k=k||2.5;if(!S.doc&&!S.img)return null;const bw=S.bas
  return new Promise(r=>c.toBlob(r,'image/png'))}
 /* projects */
 function prjLabel(){const b=$('#prjB');if(b)b.querySelector('span').textContent=prjCur().name}
-function prjReset(){S.items=[];S.meas=[];S.zones=[];S.notes=[];S.marks=[];S.scales={};S.page=1;S.pages=0;S.pts=[];S.cal=[];S.doc=null;S.img=null;S.key=null;S.ovl={};S.item=null;S.hover=null;S.formName='';MU.sel=null;MU.d=null;
+function prjReset(){S.items=[];S.meas=[];S.zones=[];S.notes=[];S.marks=[];S.scales={};S.page=1;S.pages=0;S.pts=[];S.cal=[];S.doc=null;S.img=null;S.key=null;S.ovl={};S.cad={};S.item=null;S.hover=null;S.formName='';MU.sel=null;MU.d=null;
  $('#empty').classList.remove('hide');$('#stage').style.display='';if(typeof M!=='undefined')M.zone='all';hud.getContext('2d').clearRect(0,0,hud.width,hud.height);setTool('pan');$('#pg').textContent='–';scaleInfo();msg('Open a PDF or image drawing to begin.')}
 function prjSwitch(id){if(id===PRJ.cur)return;pmSave();PRJ.cur=id;prjSave();prjAfter()}
 function prjAfter(){prjReset();PM=pmBlank();pmLoad();PT='dash';PF={q:'',st:''};prjLabel();panel();if(!$('#pm').classList.contains('hide'))pmRender()}
@@ -3551,6 +3557,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13j',t:"Draw to scale",x:"In Takeoff, tap Draw to scale. Draw lines, boxes, circles and arcs right on the plan. Type a length (like 12 6) and it is drawn to scale. It snaps to ends, middles, crossings and an optional grid. Pick a layer for each drawing.",v:'take',sel:"#cadB"},
  {b:'2026-12-13i',t:'Lay sheets over each other',x:'In Takeoff, tap Lay another sheet over this page. Pick another page of this set (like the architectural or mechanical sheet) or a file from another trade. It shows in its own color on top of your sheet. Change the color and strength, and line it up by tapping the same 2 points on both sheets.',v:'take',sel:'#olAdd'},
  {b:'2026-12-13h',t:'Weekly GC report',x:'Project, Weekly GC report: pick the week and Pullsheet builds a one-page report from your daily logs, timesheets, photos, open RFIs, change requests, inspections and the lookahead. Add a note, then print it or save it as a PDF.',v:'pm',sel:'#vPm'},
  {b:'2026-12-13g',t:'Compare supplier quotes',x:'In Make order, tap Compare quotes. Email the list to two or three suppliers, type in the prices they send back, and Pullsheet shows who is cheapest on each line and in total, plus the best split.',v:'asm',sel:'#vAsm'},
@@ -4344,6 +4351,142 @@ document.addEventListener('click',ev=>{const t=ev.target;
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.olv){const o=byId(t.dataset.olv);if(o){o.on=t.checked;save();sync()}}});
 window.psOverlay={OL,cur,sync,fwd,inv,add,srcCanvas,FILES};
 })();
+</script>
+<script>/* ===== CAD: draw to scale on its own layer over the PDF ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x)),T2=Math.PI*2;
+const LY0=[['power','Power','#d62828'],['light','Lighting','#1d6fe0'],['lv','Low voltage','#7c3aed'],['fa','Fire alarm','#ea7a00'],['notes','Notes and dimensions','#222222'],['other','Other','#5b6570']];
+const GRIDS=[['0.0416667','1/2"'],['0.0833333','1"'],['0.5','6"'],['1',"1'"],['2',"2'"],['5',"5'"],['10',"10'"]];
+const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'],['arc','Arc']];
+const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],shift:false};
+function D(){if(!S.cad||typeof S.cad!=='object')S.cad={};const d=S.cad;if(!Array.isArray(d.ents))d.ents=[];if(!Array.isArray(d.ly)||!d.ly.length)d.ly=LY0.map(([id,n,c])=>({id,n,c,on:true}));if(!d.cur||!d.ly.some(l=>l.id===d.cur))d.cur=d.ly[0].id;if(!(+d.grid>0))d.grid=1;if(!d.sn)d.sn={end:1,mid:1,int:1,grid:0,ortho:1};return d}
+const lyr=id=>D().ly.find(l=>l.id===id)||D().ly[0];
+const vis=x=>{const l=lyr(x.ly);return !l||l.on!==false};
+const ents=()=>D().ents.filter(x=>x.pg===S.page);
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),dst=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y),P=p=>({x:p.x,y:p.y});
+const nA=v=>((v%T2)+T2)%T2;
+/* feet -> 10' 6-1/4" */
+function cfi(v){v=Math.max(0,+v||0);let f=Math.floor(v),q=Math.round((v-f)*48);if(q>=48){f++;q=0}const i=Math.floor(q/4),r=q%4,fr=r===0?'':r===2?'-1/2':'-'+r+'/4';return f+"' "+i+fr+'"'}
+function rc(x){return[{x:x.a.x,y:x.a.y},{x:x.b.x,y:x.a.y},{x:x.b.x,y:x.b.y},{x:x.a.x,y:x.b.y}]}
+function arcG(a,b,m){const d=2*(a.x*(b.y-m.y)+b.x*(m.y-a.y)+m.x*(a.y-b.y));if(Math.abs(d)<1e-9)return null;const A=a.x*a.x+a.y*a.y,B=b.x*b.x+b.y*b.y,M=m.x*m.x+m.y*m.y;
+ const cx=(A*(b.y-m.y)+B*(m.y-a.y)+M*(a.y-b.y))/d,cy=(A*(m.x-b.x)+B*(a.x-m.x)+M*(b.x-a.x))/d,r=Math.hypot(a.x-cx,a.y-cy),a0=Math.atan2(a.y-cy,a.x-cx),a1=Math.atan2(b.y-cy,b.x-cx),am=Math.atan2(m.y-cy,m.x-cx);
+ const ccw=!(nA(am-a0)<nA(a1-a0));return{cx,cy,r,a0,a1,ccw,sw:ccw?nA(a0-a1):nA(a1-a0)}}
+const onArc=(g,an)=>g.ccw?nA(g.a0-an)<=g.sw:nA(an-g.a0)<=g.sw;
+function segsOf(x){if(x.k==='line')return[[x.a,x.b]];if(x.k==='rect'){const q=rc(x);return[[q[0],q[1]],[q[1],q[2]],[q[2],q[3]],[q[3],q[0]]]}return[]}
+function snapPts(x){if(x.k==='line')return[[x.a,'end'],[x.b,'end'],[mid(x.a,x.b),'mid']];
+ if(x.k==='rect'){const q=rc(x);return q.map(p=>[p,'end']).concat(q.map((p,i)=>[mid(p,q[(i+1)%4]),'mid']))}
+ if(x.k==='circ')return[[x.c,'cen']].concat([0,1,2,3].map(i=>[{x:x.c.x+x.r*Math.cos(i*Math.PI/2),y:x.c.y+x.r*Math.sin(i*Math.PI/2)},'end']));
+ if(x.k==='arc'){const g=arcG(x.a,x.b,x.m),o=[[x.a,'end'],[x.b,'end']];if(g){o.push([{x:g.cx,y:g.cy},'cen']);const am=g.a0+(g.ccw?-1:1)*g.sw/2;o.push([{x:g.cx+g.r*Math.cos(am),y:g.cy+g.r*Math.sin(am)},'mid'])}return o}
+ return[]}
+function xsec(s,t){const [a,b]=s,[c,d]=t,r={x:b.x-a.x,y:b.y-a.y},q={x:d.x-c.x,y:d.y-c.y},den=r.x*q.y-r.y*q.x;if(Math.abs(den)<1e-9)return null;const u=((c.x-a.x)*q.y-(c.y-a.y)*q.x)/den,v=((c.x-a.x)*r.y-(c.y-a.y)*r.x)/den;if(u<-1e-6||u>1+1e-6||v<-1e-6||v>1+1e-6)return null;return{x:a.x+u*r.x,y:a.y+u*r.y}}
+function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const cand=(p,t)=>{const v=dst(p,q);if(v<bd){bd=v;best={x:p.x,y:p.y,t}}};
+ const E=ents().filter(vis);
+ if(sn.end||sn.mid)E.forEach(x=>snapPts(x).forEach(([p,t])=>{if(t==='mid'?sn.mid:sn.end)cand(p,t)}));
+ if(sn.end)C.p.forEach(p=>cand(p,'end'));
+ if(sn.int){const L=[];E.forEach(x=>segsOf(x).forEach(s=>{if(segD(q,s[0],s[1])<r)L.push(s)}));const bd0=bd;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const p=xsec(L[i],L[j]);if(p){const v=dst(p,q);if(v<r&&(!best||best.t==='mid'||v<bd0)){if(v<bd||!best||best.t==='mid'){bd=v;best={x:p.x,y:p.y,t:'int'}}}}}}
+ if(best)return best;
+ const k=ppf(),g=sn.grid&&k?d.grid*k:0;
+ if(from&&sn.ortho&&!C.shift){const dx=q.x-from.x,dy=q.y-from.y;let L=Math.hypot(dx,dy);const an=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4);if(g)L=Math.round(L/g)*g;return{x:from.x+L*Math.cos(an),y:from.y+L*Math.sin(an),t:g?'grid':'orth'}}
+ if(g)return{x:Math.round(q.x/g)*g,y:Math.round(q.y/g)*g,t:'grid'};
+ return{x:q.x,y:q.y,t:''}}
+function distTo(x,q){if(x.k==='line'||x.k==='rect')return Math.min.apply(null,segsOf(x).map(s=>segD(q,s[0],s[1])));
+ if(x.k==='circ')return Math.abs(dst(q,x.c)-x.r);
+ if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(!g)return segD(q,x.a,x.b);if(onArc(g,Math.atan2(q.y-g.cy,q.x-g.cx)))return Math.abs(Math.hypot(q.x-g.cx,q.y-g.cy)-g.r);return Math.min(dst(q,x.a),dst(q,x.b))}
+ return 1e9}
+function hit(q){const r=12/S.zoom;let best=null,bd=r;ents().filter(vis).forEach(x=>{const v=distTo(x,q);if(v<bd){bd=v;best=x}});return best}
+function snapshot(){C.undo.push(JSON.stringify(D().ents));if(C.undo.length>60)C.undo.shift()}
+function addEnt(x){snapshot();x.id=uid();x.pg=S.page;x.ly=D().cur;D().ents.push(x);save();return x}
+function cadUndo(){if(C.p.length){C.p.pop();draw();bar();return}const s=C.undo.pop();if(s==null){msg('Nothing to undo.');return}D().ents=JSON.parse(s);C.sel.clear();save();draw();bar()}
+function delSel(){if(!C.sel.size)return;snapshot();D().ents=D().ents.filter(x=>!C.sel.has(x.id));const n=C.sel.size;C.sel.clear();save();draw();bar();msg('Deleted '+n+'.')}
+/* placing points */
+function place(q){const t=C.t,last=C.p[C.p.length-1];
+ if(t==='select'){const h=hit(q);if(!h){if(C.sel.size){C.sel.clear();msg('Nothing picked.')}}else{if(C.sel.has(h.id))C.sel.delete(h.id);else C.sel.add(h.id);msg(C.sel.size+' picked. Tap more, or use the buttons below.')}draw();bar();return}
+ if(!ppf())msg('Tip: set the scale for this page so lengths are real feet and inches.',true);
+ if(t==='line'){if(!last){C.p=[P(q)];info();bar();draw();return}if(dst(last,q)<3/S.zoom){stop();return}addEnt({k:'line',a:P(last),b:P(q)});C.p=[P(q)];info();bar();draw();return}
+ if(t==='rect'){if(!last){C.p=[P(q)];info();bar();draw();return}if(Math.abs(q.x-last.x)<1e-6||Math.abs(q.y-last.y)<1e-6){msg('Pick the opposite corner.',true);return}addEnt({k:'rect',a:P(last),b:P(q)});C.p=[];info();bar();draw();return}
+ if(t==='circ'){if(!last){C.p=[P(q)];info();bar();draw();return}const r=dst(last,q);if(r<1e-6)return;addEnt({k:'circ',c:P(last),r});C.p=[];info();bar();draw();return}
+ if(t==='arc'){C.p.push(P(q));if(C.p.length===3){const [a,b,m]=C.p;if(!arcG(a,b,m)){msg('Those 3 points are in a straight line. Pick a point off the line for the curve.',true);C.p.pop();return}addEnt({k:'arc',a,b,m});C.p=[]}info();bar();draw();return}}
+function stop(){C.p=[];info();bar();draw()}
+function info(){const k=ppf(),t=C.t,last=C.p[C.p.length-1],h=C.hov;let s='';
+ if(t==='select')s='Tap lines and shapes to pick them.';
+ else if(t==='line')s=!last?'Line: tap the start point.':'Line: tap the next point, or type a length. Tap the last point again (or Stop) to finish.';
+ else if(t==='rect')s=!last?'Box: tap one corner.':'Box: tap the opposite corner, or type the width and height.';
+ else if(t==='circ')s=!last?'Circle: tap the center.':'Circle: tap the edge, or type the radius.';
+ else if(t==='arc')s=['Arc: tap where it starts.','Arc: tap where it ends.','Arc: tap a point on the curve.'][C.p.length]||'';
+ if(last&&h&&k){const L=dst(last,h)/k;if(t==='line')s+=' <b>'+cfi(L)+'</b> at '+Math.round(nA(Math.atan2(-(h.y-last.y),h.x-last.x))*180/Math.PI)%360+'°';if(t==='rect')s+=' <b>'+cfi(Math.abs(h.x-last.x)/k)+' × '+cfi(Math.abs(h.y-last.y)/k)+'</b>';if(t==='circ')s+=' radius <b>'+cfi(L)+'</b>'}
+ msg(s)}
+function typed(){const k=ppf(),last=C.p[C.p.length-1],v=id=>{const el=$$(id);return el?el.value.trim():''};
+ if(!k){msg('Set the scale for this page first (top bar, Set scale).',true);return}
+ if(!last){msg('Tap the first point on the plan first.',true);return}
+ const a=parseLen(v('cdA'));if(!(a>0)){msg('Type a length like 12\' 6" or 12.5',true);return}
+ if(C.t==='line'){let an=parseFloat(v('cdB'));if(isNaN(an))an=C.hov&&dst(C.hov,last)>1e-6?Math.atan2(-(C.hov.y-last.y),C.hov.x-last.x)*180/Math.PI:0;const r=an*Math.PI/180;place({x:last.x+a*k*Math.cos(r),y:last.y-a*k*Math.sin(r)})}
+ else if(C.t==='rect'){const b=parseLen(v('cdB'));if(!(b>0)){msg('Type the height too.',true);return}const sx=C.hov&&C.hov.x<last.x?-1:1,sy=C.hov&&C.hov.y<last.y?-1:1;place({x:last.x+sx*a*k,y:last.y+sy*b*k})}
+ else if(C.t==='circ')place({x:last.x+a*k,y:last.y});
+ ['cdA','cdB'].forEach(id=>{const el=$$(id);if(el)el.value=''});const f=$$('cdA');if(f&&C.p.length)f.focus()}
+/* drawing */
+function path(c,x){c.beginPath();if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
+ else if(x.k==='rect')c.rect(Math.min(x.a.x,x.b.x),Math.min(x.a.y,x.b.y),Math.abs(x.b.x-x.a.x),Math.abs(x.b.y-x.a.y));
+ else if(x.k==='circ')c.arc(x.c.x,x.c.y,x.r,0,T2);
+ else if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(g)c.arc(g.cx,g.cy,g.r,g.a0,g.a1,g.ccw);else{c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}}}
+function label(c,a,b,txt,z){const m=mid(a,b);let an=Math.atan2(b.y-a.y,b.x-a.x);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;c.save();c.translate(m.x,m.y);c.rotate(an);c.font='600 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='bottom';c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(txt,0,-3/z);c.fillText(txt,0,-3/z);c.restore()}
+function drawEnt(c,x,col,z,lbl){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2/z;path(c,x);c.stroke();
+ const k=ppf();if(lbl&&k){if(x.k==='line'&&dst(x.a,x.b)*z>40)label(c,x.a,x.b,cfi(dst(x.a,x.b)/k),z)}}
+function mark(c,p,z){const r=7/z;c.save();c.strokeStyle='#00a651';c.lineWidth=2/z;c.beginPath();
+ if(p.t==='end')c.rect(p.x-r,p.y-r,2*r,2*r);else if(p.t==='mid'){c.moveTo(p.x,p.y-r);c.lineTo(p.x+r,p.y+r);c.lineTo(p.x-r,p.y+r);c.closePath()}
+ else if(p.t==='int'){c.moveTo(p.x-r,p.y-r);c.lineTo(p.x+r,p.y+r);c.moveTo(p.x+r,p.y-r);c.lineTo(p.x-r,p.y+r)}else if(p.t==='cen')c.arc(p.x,p.y,r,0,T2);
+ else if(p.t==='grid'){c.moveTo(p.x-r,p.y);c.lineTo(p.x+r,p.y);c.moveTo(p.x,p.y-r);c.lineTo(p.x,p.y+r)}c.stroke();c.restore()}
+function grid(c,z){const d=D(),k=ppf();if(!C.on||!d.sn.grid||!k)return;const g=d.grid*k;if(g*z<10)return;const nx=S.base.w/g,ny=S.base.h/g;if(nx*ny>60000)return;c.save();c.fillStyle='rgba(0,120,200,.35)';const s=1.6/z;for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)c.fillRect(i*g-s/2,j*g-s/2,s,s);c.restore()}
+const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);const z=S.zoom,lbl=!$$('lbl')||$$('lbl').checked;
+ grid(c,z);
+ const E=ents();if(!E.length&&!C.on)return;
+ if(C.sel.size){c.save();c.globalAlpha=.35;E.forEach(x=>{if(!C.sel.has(x.id))return;c.strokeStyle='#ffd60a';c.lineWidth=9/z;path(c,x);c.stroke()});c.restore()}
+ c.save();c.lineCap='round';c.lineJoin='round';E.forEach(x=>{if(vis(x))drawEnt(c,x,lyr(x.ly).c,z,lbl)});c.restore();
+ if(!C.on)return;const h=C.hov,last=C.p[C.p.length-1],col=lyr(D().cur).c;
+ if(h&&last){c.save();c.setLineDash([6/z,4/z]);c.globalAlpha=.85;let tmp=null;
+  if(C.t==='line')tmp={k:'line',a:last,b:h};else if(C.t==='rect')tmp={k:'rect',a:last,b:h};else if(C.t==='circ')tmp={k:'circ',c:last,r:dst(last,h)};else if(C.t==='arc')tmp=C.p.length===2?{k:'arc',a:C.p[0],b:C.p[1],m:h}:{k:'line',a:last,b:h};
+  if(tmp)drawEnt(c,tmp,col,z,true);c.restore()}
+ C.p.forEach(p=>{c.save();c.fillStyle=col;c.beginPath();c.arc(p.x,p.y,4/z,0,T2);c.fill();c.restore()});
+ if(h&&h.t&&h.t!=='orth')mark(c,h,z)};
+/* toolbar */
+function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(btn)btn.classList.toggle('on',C.on);if(!C.on){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='cadBar';document.body.appendChild(b);
+  b.addEventListener('click',ev=>{const x=ev.target.closest('button');if(!x)return;const a=x.dataset.cd;
+   if(x.dataset.ct){C.t=x.dataset.ct;C.p=[];if(C.t!=='select')C.sel.clear();info();bar();draw();return}
+   if(x.dataset.cs){const sn=D().sn;sn[x.dataset.cs]=sn[x.dataset.cs]?0:1;save();bar();draw();return}
+   if(a==='done'){off();return}if(a==='undo'){cadUndo();return}if(a==='del'){delSel();return}if(a==='stop'){stop();return}if(a==='go'){typed();return}if(a==='clr'){C.sel.clear();bar();draw();return}
+   if(window.cadAct&&cadAct(a,x))return});
+  b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl){D().cur=t.value;save();bar();draw()}if(t.dataset.cg){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(window.cadChg)cadChg(t)});
+  b.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='cdA'||ev.target.id==='cdB')){ev.preventDefault();typed()}});}
+ const d=D(),last=C.p[C.p.length-1],keep=id=>{const el=$$(id);return el?e(el.value):''};
+ const typ=last&&['line','rect','circ'].includes(C.t)?'<span class="cdty">'+(C.t==='line'?'<label>Length<input id="cdA" inputmode="decimal" placeholder="12\' 6&quot;" value="'+keep('cdA')+'"></label><label>Angle<input id="cdB" inputmode="decimal" placeholder="°" style="width:64px" value="'+keep('cdB')+'"></label>':C.t==='rect'?'<label>Width<input id="cdA" inputmode="decimal" placeholder="10\'" value="'+keep('cdA')+'"></label><label>Height<input id="cdB" inputmode="decimal" placeholder="8\'" value="'+keep('cdB')+'"></label>':'<label>Radius<input id="cdA" inputmode="decimal" placeholder="3\'" value="'+keep('cdA')+'"></label>')+'<button data-cd="go" class="on">Place</button></span>':'';
+ const extra=window.cadBarExtra?cadBarExtra(C):'';
+ b.innerHTML='<div class="cdrow"><span class="seg">'+TOOLS.concat(window.CAD_TOOLS||[]).map(([t,n])=>'<button data-ct="'+t+'" class="'+(C.t===t?'on':'')+'">'+n+'</button>').join('')+'</span>'+
+  '<label class="cdl">Layer<select data-cl>'+d.ly.map(l=>'<option value="'+e(l.id)+'"'+(l.id===d.cur?' selected':'')+'>'+e(l.n)+'</option>').join('')+'</select></label><span class="cddot" style="background:'+lyr(d.cur).c+'"></span>'+
+  '<span style="flex:1"></span>'+(C.sel.size?'<b>'+C.sel.size+' picked</b><button data-cd="clr">Clear</button><button data-cd="del">Delete</button>':'')+'<button data-cd="undo">Undo</button><button data-cd="done" class="on">Done</button></div>'+
+  (extra&&C.sel.size?'<div class="cdrow">'+extra+'</div>':'')+
+  '<div class="cdrow"><span class="sub">Snap to</span>'+[['end','Ends'],['mid','Middles'],['int','Crossings']].map(([k,n])=>'<button data-cs="'+k+'" class="'+(d.sn[k]?'on':'')+'">'+n+'</button>').join('')+
+  '<button data-cs="grid" class="'+(d.sn.grid?'on':'')+'">Grid</button><select data-cg aria-label="Grid size">'+GRIDS.map(([v,n])=>'<option value="'+v+'"'+(Math.abs(+v-d.grid)<1e-4?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
+  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="0, 45 and 90 degrees">Straight</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+'</div>'}
+function on(){if(!S.doc&&!S.img){msg('Open a drawing first.',true);return}if(window.psAuto&&psAuto.end)psAuto.end();if(window.psInst&&psInst.IN.on){psInst.IN.on=false;psInst.bar()}C.on=true;C.p=[];C.hov=null;D();if(S.tool!=='pan')setTool('pan');bar();info();draw()}
+function off(){C.on=false;C.p=[];C.hov=null;C.sel.clear();bar();draw();msg('Drawing saved with this page.')}
+window.cadClick=function(ev){if(!C.on)return false;const last=C.p[C.p.length-1];const q=C.shift&&C.t!=='select'?ptr(ev):(C.t==='select'?ptr(ev):snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ')?last:null));place(q);return true};
+ov.addEventListener('pointermove',ev=>{if(!C.on||ev.pointerType==='touch'||C.t==='select')return;const last=C.p[C.p.length-1];C.hov=snap(ptr(ev),(C.t==='line'||C.t==='rect'||C.t==='circ')?last:null);if(last)info();draw()});
+ov.addEventListener('pointerleave',()=>{if(C.on&&C.hov){C.hov=null;draw()}});
+document.addEventListener('click',ev=>{if(ev.target.closest('#cadB')){C.on?off():on();return}
+ if(C.on&&ev.target.closest('#undo')){ev.stopPropagation();ev.preventDefault();cadUndo();return}
+ if(C.on&&ev.target.closest('#done')){ev.stopPropagation();ev.preventDefault();if(C.p.length)stop();else off();return}},true);
+addEventListener('keydown',ev=>{if(ev.key==='Shift')C.shift=true;if(!C.on)return;const inp=ev.target.matches&&ev.target.matches('input,textarea,select');
+ if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'&&!inp){ev.preventDefault();ev.stopImmediatePropagation();cadUndo();return}
+ if(inp)return;
+ if(ev.key==='Escape'){ev.stopImmediatePropagation();if(C.p.length)stop();else if(C.sel.size){C.sel.clear();bar();draw()}return}
+ if(ev.key==='Enter'){ev.stopImmediatePropagation();if(C.p.length)stop();return}
+ if((ev.key==='Delete'||ev.key==='Backspace')&&C.sel.size){ev.preventDefault();ev.stopImmediatePropagation();delSel();return}
+ if(/^[0-9.]$/.test(ev.key)&&C.p.length&&$$('cdA')){ev.preventDefault();const f=$$('cdA');f.focus();f.value+=ev.key}},true);
+addEventListener('keyup',ev=>{if(ev.key==='Shift')C.shift=false});
+const st0=window.setTool;window.setTool=function(t){if(C.on&&t!=='pan'){C.on=false;C.p=[];C.sel.clear();bar()}return st0.apply(this,arguments)};
+window.psCad={C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
+})();
+/* ===== end CAD ===== */
 </script>
 </body>
 </html>
