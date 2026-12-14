@@ -311,6 +311,12 @@ dialog{border-radius:16px}
 #cmpV .leg{display:flex;gap:14px;align-items:center;font-size:14px}#cmpV .leg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 #cmpV .nud button{min-width:44px;padding:0}
 
+/* top bar fits iPad landscape (build 14a) */
+body.v-asm #top .tkOnly,body.v-pm #top .tkOnly{display:none!important}
+@media(min-width:601px) and (max-width:1500px){#top{flex-wrap:wrap;row-gap:6px}.brand b{display:none}}
+.topEnd{display:contents}
+@media(min-width:601px) and (max-width:1300px){.topEnd{display:flex;gap:6px;align-items:center;margin-left:auto}#top{gap:6px;padding-left:8px;padding-right:8px}#top button{padding-left:9px;padding-right:9px}#top .seg button{padding-left:8px;padding-right:8px}#top .prjb{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:600px){#top #undo,#top #done{order:-1}#top.more{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}}
 /* ===== phone layout (iPhone and other narrow screens) ===== */
 body.v-asm #showP,body.v-pm #showP{display:none!important}
 @media(max-width:600px){
@@ -511,7 +517,7 @@ body.field [data-pt="gcr"],body.field [data-pt="bva"],body.field [data-pt="panel
   <div class="seg tkOnly"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
   <span class="sp"></span>
   <div class="seg tkOnly"><button id="tPan" class="on">Pan</button><button id="tMu">Markup</button><button id="tCal">Set scale</button></div>
-  <button id="undo" class="tkOnly">Undo</button><button id="done" class="tkOnly">Done</button><button id="exp">Export</button><button id="acctB" class="acctb" aria-label="Account and sync"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/></svg><i></i></button>
+  <span class="topEnd"><button id="undo" class="tkOnly">Undo</button><button id="done" class="tkOnly">Done</button><button id="exp">Export</button><button id="acctB" class="acctb" aria-label="Account and sync"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/></svg><i></i></button></span>
 </div>
 <div class="msg" id="msg"></div>
 <div class="bar hide" id="markbar"><button id="mkDone" class="on">Finish run</button><button id="mkClear">Clear run</button><button id="undo2">Undo</button><button id="mkStop">Stop marking</button></div>
@@ -732,7 +738,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13u-safety');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-14a-fixes');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -823,12 +829,12 @@ function routeSegs(pts,k,snap){
 function polyFt(p,k){let s=0;for(let i=0;i<p.length-1;i++)s+=dist(p[i],p[i+1]);return s/k}
 function areaSf(p,k){let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a.x*b.y-b.x*a.y}return Math.abs(s)/2/(k*k)}
 function perimFt(p,k){return polyFt(p.concat([p[0]]),k)}
-function parseLen(s){s=String(s).trim().replace(/[”″]/g,'"').replace(/[’′]/g,"'");if(s==='')return NaN;
+function parseLen(s){s=String(s).trim().replace(/[”″]/g,'"').replace(/[’′]/g,"'").replace(/''/g,'"');if(s==='')return NaN;
  if(/^-?\d*\.?\d+$/.test(s))return parseFloat(s);
- const fr=(w,n,d)=>(w?parseFloat(w):0)+(n&&+d?(+n)/(+d):0);
- let m=s.match(/^(\d+(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?\s*(?:"|in|inch|inches)$/i);if(m)return fr(m[1],m[2],m[3])/12;
- m=s.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft|feet|foot|-|\s)\s*(?:(\d+(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?\s*(?:"|in|inch|inches)?)?$/i);
- if(m)return parseFloat(m[1])+(m[2]?fr(m[2],m[3],m[4])/12:0);return NaN}
+ const inch=t=>{t=t.trim();if(t==='')return 0;const m=t.match(/^(\d+(?:\.\d+)?)?(?:(?:\s+|\s*-\s*)?(\d+)\/(\d+))?\s*(?:"|in|inch|inches)?$/i);if(!m||(m[1]==null&&m[2]==null))return NaN;if(m[2]!=null&&!+m[3])return NaN;return (m[1]?parseFloat(m[1]):0)+(m[2]!=null?(+m[2])/(+m[3]):0)};
+ let m=s.match(/^(\d+(?:\.\d+)?)?(?:(?:\s+|\s*-\s*)?(\d+)\/(\d+))?\s*(?:"|in|inch|inches)$/i);if(m&&(m[1]!=null||m[2]!=null)){const v=inch(s);return isNaN(v)?NaN:v/12}
+ m=s.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft|feet|foot)\s*(?:-\s*)?(.*)$/i)||s.match(/^(\d+(?:\.\d+)?)(?:\s*-\s*|\s+)(.+)$/);
+ if(m){const v=inch(m[2]);return isNaN(v)?NaN:parseFloat(m[1])+v/12}return NaN}
 function fmtLen(v){v=+v||0;const neg=v<0;v=Math.abs(v);let f=Math.floor(v+1e-9),i=Math.round((v-f)*12*16)/16;if(i>=12){f++;i=0}
  const r=!i?String(f):f+"' "+(+i.toFixed(2))+'"';return neg?'-'+r:r}
 /* run and linear lengths shown as feet and inches, e.g. 10'4" */
@@ -1061,7 +1067,7 @@ function commit(){
 $('#done').onclick=commit;
 
 addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if(e.key==='Enter')commit();if(e.key==='Escape'){S.pts=[];S.cal=[];MU.d=null;MU.sel=null;draw()}if(S.tool==='mu'&&(e.key==='Delete'||e.key==='Backspace')&&MU.sel){e.preventDefault();muDelete()}if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}});
-function undo(){if(S.tool==='mu'){muUndo();return}if(S.pts.length)S.pts.pop();else if(S.cal.length)S.cal.pop();else if(S.tool==='zone'&&S.zones.length){S.zones.pop();save()}else if(S.tool==='note'&&S.notes.length){S.notes.pop();save()}else if(S.meas.length){S.meas.pop();save()}panel();draw()}
+function undo(){if(document.body.classList.contains('v-asm')||document.body.classList.contains('v-pm'))return;if(S.tool==='mu'){muUndo();return}if(S.pts.length)S.pts.pop();else if(S.cal.length)S.cal.pop();else if(S.tool==='zone'&&S.zones.length){S.zones.pop();save()}else if(S.tool==='note'&&S.notes.length){S.notes.pop();save()}else if(S.meas.length){S.meas.pop();save()}panel();draw()}
 $('#undo').onclick=undo;
 
 /* ---------- scale ---------- */
@@ -2638,7 +2644,7 @@ function money(n){return '$'+(+n||0).toLocaleString('en-US',{minimumFractionDigi
 function hdUrl(c){return 'https://www.homedepot.com/s/'+encodeURIComponent(szName(c).replace(/\s+/g,' ').trim())}
 function pbDate(p){return p&&p.at?new Date(p.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''}
 function pbPer(k){const p=PB[k]||{};return +p.per||(k.split('|')[3]==='FT'?100:1)}
-function perSel(k,u,per){return '<select data-e="per" data-k="'+esc(k)+'" aria-label="Price per">'+[1,10,100,1000].map(p=>'<option value="'+p+'"'+(p===per?' selected':'')+'>'+(p===1?'1 '+u:p+' '+u+(p===10&&u==='FT'?' (stick)':''))+'</option>').join('')+'</select>'}
+function perSel(k,u,per){return '<select data-e="per" data-k="'+esc(k)+'" aria-label="Price per">'+[1,10,100,1000].map(p=>'<option value="'+p+'"'+(p===per?' selected':'')+'>'+(p===1?'1 '+u:p+' '+u+(p===10&&u==='FT'&&/emt|rigid|imc|pvc|conduit|strut|channel|thread|rod|pipe|unistrut/i.test(String(k).split('|')[0])?' (stick)':''))+'</option>').join('')+'</select>'}
 function pbName(k){const x=k.split('|');return [x[1],x[0],x[2]].filter(Boolean).join(' ')}
 function csvParse(t){const R=[];let row=[],f='',q=false;t=String(t).replace(/^\ufeff/,'');for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','||ch==='\t'){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);R.push(row);row=[];f=''}else f+=ch}if(f!==''||row.length){row.push(f);R.push(row)}return R}
 function pbTsv(){const L=[['Part','Size','Depth','Unit','Price','Per','Extra labor hrs','Updated']];Object.keys(PB).sort().forEach(k=>{const p=PB[k],x=k.split('|');if(!(+p.m)&&!(+p.l))return;L.push([x[0],x[1],x[2],x[3],+p.m||0,pbPer(k),+p.l||0,pbDate(p)])});return L.map(r=>r.map(c=>String(c).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n')}
@@ -3012,6 +3018,7 @@ $('#prjDlg').addEventListener('click',e=>{const d=$('#prjDlg'),t=e.target;
  d.close();prjSwitch(id)});
 $('#prjB').onclick=prjDlg;prjLabel();
 /* opening a drawing */
+const PDFFONTS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/';
 const PDFCDN=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/'];
 function ensurePdf(){if(window.pdfjsLib){if(!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc=PDFCDN[0]+'pdf.worker.min.js';return Promise.resolve()}
   const load=i=>new Promise((res,rej)=>{if(i>=PDFCDN.length)return rej(new Error('PDF library did not load. Check your connection and try again.'));
@@ -3022,9 +3029,9 @@ async function openDrawing(f,o){o=o||{};if(!f)return;dbg('open',f.name,'type='+f
   try{
     if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
       await ensurePdf();dbg('pdf lib ready, worker',pdfjsLib.GlobalWorkerOptions.workerSrc);const buf=new Uint8Array(await f.arrayBuffer());dbg('read bytes',buf.length);
-      try{S.doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,useSystemFonts:false}).promise}
-      catch(e1){dbg('getDocument failed',e1);const CDN=PDFCDN[PDFCDN.cur||0];try{const wt=await (await fetch(CDN+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([wt],{type:'application/javascript'}));S.doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice()}).promise}
-        catch(e2){dbg('worker blob retry failed',e2);try{S.doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableWorker:true}).promise}catch(e3){dbg('no-worker retry failed',e3);throw new Error('Could not open this PDF ('+((e1&&e1.message)||e1)+'). Try again, or export it as an image.')}}}
+      try{S.doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,useSystemFonts:false}).promise}
+      catch(e1){dbg('getDocument failed',e1);const CDN=PDFCDN[PDFCDN.cur||0];try{const wt=await (await fetch(CDN+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([wt],{type:'application/javascript'}));S.doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice()}).promise}
+        catch(e2){dbg('worker blob retry failed',e2);try{S.doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice(),disableWorker:true}).promise}catch(e3){dbg('no-worker retry failed',e3);throw new Error('Could not open this PDF ('+((e1&&e1.message)||e1)+'). Try again, or export it as an image.')}}}
       S.pages=S.doc.numPages;dbg('pdf opened, pages',S.pages);
     }else{
       const url=URL.createObjectURL(f);const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('Could not read that image.'));im.src=url});S.img=im;S.pages=1;
@@ -3396,11 +3403,11 @@ function fcBox(){const b=FC_BOX[+FC.bb],vol=(FC.bb==='x'?+FC.bx||0:(b?b[1]:0))+(
  const big=Object.keys(FC.bc).filter(s=>+FC.bc[s]>0).sort((a,b)=>FC_BV[b]-FC_BV[a])[0]||FC.bds;
  const dv=+FC.bdv||0;if(dv){need+=dv*2*FC_BV[FC.bds];lines.push(dv+' device yoke'+(dv>1?'s':'')+' × 2 × #'+FC.bds+' = '+fmt(dv*2*FC_BV[FC.bds],2))}
  if(+FC.bcl){need+=FC_BV[big];lines.push('Internal cable clamps (1 × #'+big+') = '+fmt(FC_BV[big],2))}
- const st=+FC.bst||0;if(st){need+=st*FC_BV[big];lines.push(st+' fixture stud/hickey × #'+big+' = '+fmt(st*FC_BV[big],2))}
+ const st=Math.min(2,+FC.bst||0);if(st){need+=st*FC_BV[big];lines.push((st>1?'Fixture stud and hickey (1 each)':'Fixture stud or hickey (1 for the type)')+' × #'+big+' = '+fmt(st*FC_BV[big],2))}
  const g=+FC.bg||0;if(g){const q=1+Math.max(0,g-4)*.25;need+=q*FC_BV[FC.bgs];lines.push(g+' ground wire'+(g>1?'s':'')+' (counts as '+fmt(q,2)+') × #'+FC.bgs+' = '+fmt(q*FC_BV[FC.bgs],2))}
  return{vol,need,lines,ok:vol>=need-1e-9}}
 const fcSel=(k,opts,cur)=>'<select data-fc="'+k+'" style="min-height:44px;font-size:16px">'+opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select>';
-const fcNum=(k,v,w)=>'<input data-fc="'+k+'" type="number" inputmode="decimal" min="0" step="any" value="'+esc(v)+'" style="width:'+(w||100)+'px;min-height:44px;font-size:16px">';
+const fcNum=(k,v,w)=>'<input data-fc="'+k+'" type="number" inputmode="decimal" min="0" step="any" value="'+esc(v==null?'':v)+'" style="width:'+(w||100)+'px;min-height:44px;font-size:16px">';
 const fcL=(l,x)=>'<label class="sub" style="font-weight:700;display:block">'+l+'<div style="margin-top:3px">'+x+'</div></label>';
 function fcRes(){const el=document.getElementById('fcRes');if(!el)return;let h='';const good=t=>'<b style="color:var(--ok,#2f9e5b)">'+t+'</b>',bad=t=>'<b style="color:var(--warn)">'+t+'</b>';
  if(FC.tab==='vd'){const r=fcVD(FC);if(!r){el.innerHTML='';return}const m3=fcVDmin(FC,3),m5=fcVDmin(FC,5);
@@ -3423,7 +3430,7 @@ function fcHtml(){const t=FC.tab;let h='<div class="card"><div class="pmhead"><h
  if(t==='bend')h+=bnHtml(row);
  if(t==='box'){h+=row(fcL('Box',fcSel('bb',FC_BOX.map((b,i)=>[String(i),b[0]+' ('+b[1]+' cu in)']).concat([['x','Other (type the volume)']]),FC.bb))+(FC.bb==='x'?fcL('Box volume (cu in)',fcNum('bx',FC.bx,100)):'')+fcL('Ring or extension (cu in, marked on it)',fcNum('br',FC.br,100)));
   h+='<div class="sub" style="font-weight:700;margin-bottom:4px">Wires coming into the box (not grounds, not pigtails)</div>'+row(['14','12','10','8','6'].map(s=>fcL('#'+s,'<input data-fcb="'+s+'" type="number" inputmode="numeric" min="0" value="'+esc(FC.bc[s]||0)+'" style="width:80px;min-height:44px;font-size:16px">')).join(''));
-  h+=row(fcL('Devices (switch or receptacle yokes)',fcNum('bdv',FC.bdv,80))+fcL('Biggest wire on the devices',fcSel('bds',['14','12','10'].map(x=>[x,'#'+x]),FC.bds))+fcL('Internal cable clamps',fcSel('bcl',[['0','No'],['1','Yes']],FC.bcl))+fcL('Fixture studs or hickeys',fcNum('bst',FC.bst,80)));
+  h+=row(fcL('Devices (switch or receptacle yokes)',fcNum('bdv',FC.bdv,80))+fcL('Biggest wire on the devices',fcSel('bds',['14','12','10'].map(x=>[x,'#'+x]),FC.bds))+fcL('Internal cable clamps',fcSel('bcl',[['0','No'],['1','Yes']],FC.bcl))+fcL('Fixture stud / hickey',fcSel('bst',[['0','None'],['1','Stud or hickey'],['2','Both']],String(Math.min(2,+FC.bst||0)))));
   h+=row(fcL('Ground wires',fcNum('bg',FC.bg,80))+fcL('Biggest ground',fcSel('bgs',['14','12','10','8','6'].map(x=>[x,'#'+x]),FC.bgs)));
   h+='<div id="fcRes" style="margin:6px 0 10px"></div><p class="sub">Box volumes from NEC Table 314.16(A). Volume per wire from Table 314.16(B). Counting follows 314.16(B): each wire in counts once, each device yoke counts twice (biggest wire on it), all clamps count once, each stud or hickey counts once, and up to 4 grounds count once with each extra ground counting 1/4 (2020 and later NEC). Wires that start and end in the box (pigtails) do not count. Use the volume stamped on the box if it is different.</p>'}
  return h+'</div>'}
@@ -3592,6 +3599,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-14a',t:'Fixes from testing',x:'Drawing text that was missing on some PDFs now shows. You can type lengths like 12\'-6" the way plans write them. The top bar fits on iPad, Undo only works on the takeoff screen, and Done on the drawing bar keeps a homerun you were still drawing. Box fill counts studs and hickeys the NEC way.'},
  {b:'2026-12-13u',t:'Safety fixes',x:'PDFs can no longer run hidden code, backups and synced data are checked before use, an older copy from another device can no longer replace your newer work, and you now get a warning if the device runs out of storage.'},
  {b:'2026-12-13t',t:'Overlay fix',x:'A sheet laid over the drawing now stays in view when you zoom in close.'},
  {b:'2026-12-13s',t:'Closeout package',x:'Project, Closeout: tap Closeout package to make one printable owner manual with a cover, contents and tabs for as-builts, submittals, warranties, the closeout checklist and any PDFs you attach.'},
@@ -3672,7 +3680,7 @@ setTimeout(()=>{if(document.querySelector('dialog[open]'))return;const o=st();if
 <script>/* ===== Compare two revisions of a drawing: red = only on the old one, blue = only on the new one ===== */
 (function(){
 const C={old:null,neu:null,dx:0,dy:0,mode:'diff',z:1,W:0,H:0,newDoc:null,newImg:null,newPage:1,newPages:1,newName:''};
-async function pdfOpen(buf){await ensurePdf();try{return await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false}).promise}catch(e){return await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableWorker:true}).promise}}
+async function pdfOpen(buf){await ensurePdf();try{return await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false}).promise}catch(e){return await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice(),disableWorker:true}).promise}}
 function lumOf(cv){const g=cv.getContext('2d',{willReadFrequently:true}),d=g.getImageData(0,0,cv.width,cv.height).data,L=new Uint8ClampedArray(cv.width*cv.height);for(let i=0,j=0;j<L.length;i+=4,j++)L[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;return L}
 async function renderTo(doc,img,page,W){const c=document.createElement('canvas');let w,h;
  if(doc){const pg=await doc.getPage(page),v1=pg.getViewport({scale:1}),k=W/v1.width;w=W;h=Math.round(v1.height*k);c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);await pg.render({canvasContext:g,viewport:pg.getViewport({scale:k})}).promise}
@@ -4317,7 +4325,7 @@ function cur(){return (S.ovl&&S.ovl[S.page])||[]}
 function list(){if(!S.ovl||typeof S.ovl!=='object')S.ovl={};return S.ovl[S.page]||(S.ovl[S.page]=[])}
 function byId(id){return cur().find(o=>o.id===id)}
 async function openSrc(f){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){await ensurePdf();const buf=new Uint8Array(await f.arrayBuffer());let doc;
-  try{doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false}).promise}catch(x){doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableWorker:true}).promise}
+  try{doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false}).promise}catch(x){doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice(),disableWorker:true}).promise}
   return{doc,pages:doc.numPages,name:f.name,size:f.size}}
  const url=URL.createObjectURL(f),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=()=>j(new Error('Could not open that image.'));im.src=url});return{img:im,pages:1,name:f.name,size:f.size}}
 async function savedList(){if(typeof fsAll!=='function'||NOIDB)return[];const l=await fsAll(r=>(r.kind==='plan'||r.kind==='ovl')&&r.pid===PRJ.cur);return l||[]}
@@ -4327,7 +4335,7 @@ async function srcDoc(o){if(o.src==='page')return S.doc||S.img?{doc:S.doc,img:S.
 function tint(cv,col){const g=cv.getContext('2d'),id=g.getImageData(0,0,cv.width,cv.height),d=id.data;const R=col?parseInt(col.slice(1,3),16):0,G=col?parseInt(col.slice(3,5),16):0,B=col?parseInt(col.slice(5,7),16):0;
  for(let i=0;i<d.length;i+=4){const l=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8,a=255-l;if(a<14){d[i+3]=0;continue}if(col){d[i]=R;d[i+1]=G;d[i+2]=B}d[i+3]=a>180?255:Math.round(a*1.4)}g.putImageData(id,0,0)}
 async function srcCanvas(o){const key=(o.src==='page'?'p:'+S.key:'f:'+o.fk)+':'+o.pg+':'+(o.col||'own');if(SRC.has(key))return SRC.get(key);
- const D=await srcDoc(o);if(!D)return null;const cv=document.createElement('canvas'),cap=Math.min(typeof PCAP==='function'?PCAP():4e6,4e6);let w,h,sc;
+ const D=await srcDoc(o);if(!D)return null;const cv=document.createElement('canvas'),cap=Math.min(typeof PCAP==='function'?PCAP()*1.6:4e6,8e6);let w,h,sc;
  if(D.doc){const pg=await D.doc.getPage(Math.min(o.pg,D.doc.numPages));const v1=pg.getViewport({scale:1});w=v1.width;h=v1.height;sc=Math.min(3,Math.sqrt(cap/(w*h)));const vp=pg.getViewport({scale:sc});cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:g,viewport:vp}).promise}
  else{w=D.img.naturalWidth;h=D.img.naturalHeight;sc=Math.min(1,Math.sqrt(cap/(w*h)));cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(D.img,0,0,cv.width,cv.height)}
  tint(cv,o.col);const r={cv,sc,w,h};while(SRC.size>=4){const k0=SRC.keys().next().value,o0=SRC.get(k0);o0.cv.width=o0.cv.height=0;SRC.delete(k0)}SRC.set(key,r);return r}
@@ -4697,7 +4705,7 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
   b.addEventListener('click',ev=>{const x=ev.target.closest('button');if(!x)return;const a=x.dataset.cd;
    if(x.dataset.ct){C.t=x.dataset.ct;C.p=[];C.op=null;if((C.t==='dim'||C.t==='text')&&D().ly.some(l=>l.id==='notes'&&l.on!==false))D().cur='notes';if(C.t!=='select')C.sel.clear();info();bar();draw();return}
    if(x.dataset.cs){const sn=D().sn;sn[x.dataset.cs]=sn[x.dataset.cs]?0:1;save();bar();draw();return}
-   if(a==='done'){off();return}if(a==='undo'){cadUndo();return}if(a==='del'){delSel();return}if(a==='stop'){stop();return}if(a==='go'){typed();return}if(a==='clr'){C.sel.clear();bar();draw();return}
+   if(a==='done'){if(C.p.length)stop();off();return}if(a==='undo'){cadUndo();return}if(a==='del'){delSel();return}if(a==='stop'){stop();return}if(a==='go'){typed();return}if(a==='clr'){C.sel.clear();bar();draw();return}
    if(x.dataset.cop){const k=x.dataset.cop;if(C.op&&C.op.k===k){C.op=null}else{C.op={k,orig:[...C.sel]};if(k!=='box'&&!C.sel.size){C.op=null;msg('Pick something first.',true)}}info();bar();draw();return}
    if(x.dataset.crq){if(C.op&&C.op.base){opRot(C.op.base,+x.dataset.crq);C.op=null;bar();draw();msg('Turned.')}return}
    if(a==='opx'){C.op=null;info();bar();draw();return}
@@ -4805,7 +4813,7 @@ const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024)
 function html(){if(!on())return'';let h='<div id="bkBox" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><h3 style="margin:0 0 4px">Daily backups</h3><p class="sub" style="margin:0 0 6px">Once a day this device saves a full copy of your projects, takeoffs, prices and assemblies to your account. The last '+KEEP+' are kept for each device. Drawings are saved separately under Plan sets.</p>'+
  '<p class="sub" style="margin:0 0 6px">Last backup from this device: <b>'+(B.last?stamp(B.last).replace(/ (\d\d)(\d\d)\d\d$/,' $1:$2'):'not yet')+'</b>'+(B.busy?' (working…)':'')+'</p>'+(B.err?'<p class="sub" style="color:var(--warn)">'+esc(B.err)+'</p>':'')+
  '<div class="bar" style="padding:4px 0 0;border:0;background:none"><button id="bkNow">Back up now</button><span class="sp"></span><button id="bkList">Restore a backup…</button></div>';
- if(B.items){const tot=B.items.reduce((a,b)=>a+b.size,0);h+='<p class="sub" style="margin:8px 0 4px">'+B.items.length+' backups in your account, '+kb(tot)+' in all (free account limit is 1 GB, shared with drawings).</p>';
+ if(B.items){const tot=B.items.reduce((a,b)=>a+b.size,0);h+='<p class="sub" style="margin:8px 0 4px">'+B.items.length+' backup'+(B.items.length===1?'':'s')+' in your account, '+kb(tot)+' in all (free account limit is 1 GB, shared with drawings).</p>';
   if(!B.items.length)h+='<p class="sub">No backups yet.</p>';
   h+=B.items.map((b,i)=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><div style="flex:1"><b>'+esc(b.when)+'</b> · '+esc(b.dev)+(b.id===devId()?' (this device)':'')+(b.pre?' · saved before a restore':'')+'<div class="sub">'+kb(b.size)+'</div></div><button data-bkr="'+i+'"'+(B.pick===i?' class="on" style="background:var(--warn);border-color:var(--warn)"':'')+'>'+(B.pick===i?'Tap again: replace this device':'Restore')+'</button></div>').join('');
   if(B.pick!=null)h+='<p class="sub" style="margin:6px 0 0">Restore replaces all projects, takeoffs, prices and assemblies on this device with the backup, and sends them to your account. A copy of what is on this device now is saved first, so you can go back.</p>'}
@@ -4990,7 +4998,7 @@ function parse(lines){const secs=[];let cur=null,inSub=false,item=null;const SEC
   if(/^\d+\.\s/.test(s)){if(item)item.t+=' '+s;continue}if(item)item.t+=' '+s}
  close();secs.forEach(x=>x.items.forEach(t=>{t.k=kindOf(t.t);t.on=true}));return secs}
 async function read(file){SP.err='';SP.secs=null;SP.name=file.name;render('Opening '+file.name+'…');
- try{await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(await file.arrayBuffer())}).promise;let all=[];
+ try{await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:new Uint8Array(await file.arrayBuffer())}).promise;let all=[];
   for(let p=1;p<=doc.numPages;p++){if(p%5===1)render('Reading page '+p+' of '+doc.numPages+'…');all=all.concat(await linesOf(await doc.getPage(p)))}
   if(all.length<20){SP.err='This PDF has almost no text (it may be a scan), so the sections cannot be read.';SP.secs=[]}else{SP.secs=parse(all);if(!SP.secs.length)SP.err='No spec sections were found. Pullsheet looks for lines like "SECTION 26 05 19".'}}
  catch(x){SP.err='Could not read that file: '+(x.message||x)}render()}
@@ -5032,7 +5040,7 @@ function dlg(note){let d=$$('cpDlg');if(!d){d=document.createElement('dialog');d
  d.innerHTML=h;if(!d.open)d.showModal()}
 const say=s=>{const m=$$('cpM');if(m)m.textContent=s};
 async function filePages(f){if(/^image\//.test(f.type)){return[await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read '+f.name));r.readAsDataURL(f)})]}
- await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(await f.arrayBuffer())}).promise,out=[],n=Math.min(doc.numPages,80);
+ await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:new Uint8Array(await f.arrayBuffer())}).promise,out=[],n=Math.min(doc.numPages,80);
  for(let p=1;p<=n;p++){say('Adding '+f.name+', page '+p+' of '+n+'…');const pg=await doc.getPage(p),v1=pg.getViewport({scale:1}),k=Math.min(2.2,1700/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:k});
   const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;out.push(c.toDataURL('image/jpeg',.82));c.width=c.height=0}
  if(doc.numPages>n)out.push(null);return out}
@@ -5063,5 +5071,6 @@ window.psCloseout={open:dlg,make,CP};
 })();
 </script>
 
+<script>/* top bar scroll hint (phone) */(function(){const t=document.getElementById('top');if(!t)return;const u=()=>t.classList.toggle('more',t.scrollWidth>t.clientWidth+4&&t.scrollLeft+t.clientWidth<t.scrollWidth-4);t.addEventListener('scroll',u,{passive:true});addEventListener('resize',u);try{new ResizeObserver(u).observe(t)}catch(e){}setTimeout(u,500)})();</script>
 </body>
 </html>
