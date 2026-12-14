@@ -397,6 +397,9 @@ body.field [data-pt="r3"]{display:none!important}
 .coCode b{font-size:28px;letter-spacing:.14em}
 .prjCo{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--acc,#e8862a);color:#fff;margin-left:6px;vertical-align:2px}
 body.noprice [data-act="tab"][data-v="est"],body.noprice [data-act="tab"][data-v="pr"],body.noprice [data-co="open"],body.noprice [data-bp="open"],body.noprice [data-qc="open"],body.crew [data-mode]{display:none!important}
+
+/* 14h: field crew view only */
+body.crew #tMu,body.crew #tCal,body.crew #items .x,body.crew #items .cp,body.crew #inName,body.crew #inType,body.crew #inSys,body.crew #inAsm,body.crew label:has(#inColor),body.crew #addItem,body.crew #acB,body.crew #lgB,body.crew #olAdd,body.crew #cadB,body.crew #abRed,body.crew #abSet,body.crew #preset,body.crew #undo,body.crew #undo2,body.crew #done,body.crew [data-fd="count"],body.crew [data-fd="run"],body.crew [data-fd="undo"],body.crew [data-fd="done"],body.crew #routeOpts,body.crew #cont{display:none!important}
 </style>
 <style>/* ===== layout 14c ===== */
 #top{flex-wrap:wrap}
@@ -844,6 +847,19 @@ async function signIn(email,pw,create){if(!SY.on)throw new Error('Sign-in is not
  if(create){const d=await api('/auth/v1/signup',{m:'POST',b:{email,password:pw},auth:false});if(!d.access_token)return'Check your email and tap the link to confirm, then sign in here.';keep(d)}
  else keep(await api('/auth/v1/token?grant_type=password',{m:'POST',b:{email,password:pw},auth:false}));
  SY.meta={};SY.last='';SY.init=false;saveMeta();SY.signing=1;try{if(window.psCo)try{await psCo.load()}catch(e){}await sync(true)}finally{SY.signing=0}if(SY.err)return'Signed in, but the first sync failed: '+SY.err;sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));location.reload();return''}
+/* ---- sign out and remove this person's work from a shared device. Only after everything is safely in the account. ---- */
+async function wipe(b){const say=x=>{const m=document.getElementById('acWM')||(()=>{const d=document.createElement('p');d.id='acWM';d.className='sub';b.closest('.bar').after(d);return d})();m.textContent=x;m.style.color='var(--warn)'};
+ if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to clear';say('This saves everything to your account, makes a backup there, then removes your projects, plans, photos, prices and settings from this device. You get them back by signing in again.');return}
+ if(!navigator.onLine){say('You are offline. Connect first so nothing is lost.');return}
+ b.disabled=true;b.textContent='Saving to your account…';
+ try{if(window.psPhotos&&psPhotos.phUpAll)try{await psPhotos.phUpAll()}catch(e){}
+  for(let i=0;i<3;i++){while(SY.busy)await new Promise(r=>setTimeout(r,100));await sync(false);while(SY.busy)await new Promise(r=>setTimeout(r,100));if(!Object.keys(SY.meta).some(k=>SY.meta[k]&&SY.meta[k].d))break}
+  if(SY.err||Object.keys(SY.meta).some(k=>SY.meta[k]&&SY.meta[k].d)){b.disabled=false;b.textContent='Sign out and clear this device';delete b.dataset.s;say('Some changes did not reach your account ('+(SY.err||'still sending')+'). Nothing was removed. Try again in a minute.');return}
+  b.textContent='Making a backup…';if(window.psBk&&psBk.backup){const ok=await psBk.backup().catch(()=>false);if(ok===false){b.disabled=false;b.textContent='Sign out and clear this device';delete b.dataset.s;say('The backup could not be saved. Nothing was removed.');return}}
+  b.textContent='Clearing…';out(true);const keep=/^(psmode|pslay:|psbk:dev)/,kill=[];for(let i=0;i<LS.length;i++){const k=LS.key(i);if(!keep.test(k)&&/^(takeoff:|pullsheet:|psai:|psbk:|psdrive:|pscrash|psrun|psfix)/.test(k))kill.push(k)}kill.forEach(k=>oDel.call(LS,k));
+  await Promise.all(['takeoff-files','pullsheet-photos','pullsheet-history','pullsheet-sync'].map(n=>new Promise(r=>{try{const q=indexedDB.deleteDatabase(n);q.onsuccess=q.onerror=q.onblocked=()=>r()}catch(e){r()}})));
+  try{sessionStorage.clear()}catch(e){}location.reload()}
+ catch(e){b.disabled=false;b.textContent='Sign out and clear this device';delete b.dataset.s;say('Stopped: '+e.message+'. Nothing was removed.')}}
 /* ---- screen ---- */
 function ago(t){if(!t)return'not yet';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' hr ago'}
 function ui(){const b=document.getElementById('acctB');if(b){b.classList.toggle('on',!!SY.ses);b.title=SY.ses?'Signed in: '+SY.ses.email:'Sign in to save across devices';const d=b.querySelector('i');if(d)d.style.background=!SY.ses?'#8a949d':SY.err?'#e0393e':SY.busy?'#f2b705':'#2f9e5b'}
@@ -855,7 +871,7 @@ function draw(){const d=document.getElementById('acctDlg'),e=x=>String(x).replac
   '<label class="sub" style="display:block;font-weight:700;margin-top:8px">Password<input id="acP" type="password" autocomplete="current-password" style="width:100%;font-size:17px;min-height:46px;margin-top:4px"></label>'+
   '<div id="acM" class="sub" style="margin-top:8px;color:var(--warn)"></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acNew">Create account</button><span class="sp"></span><button id="acIn" class="on">Sign in</button></div>';
  else h+='<p style="margin:0 0 6px">Signed in as <b>'+e(SY.ses.email)+'</b></p><p class="sub" style="margin:0 0 6px">Last synced: '+ago(SY.at)+(SY.busy?' (syncing…)':'')+'</p>'+(SY.err?'<p class="sub" style="color:var(--warn)">'+e(SY.err)+'</p>':'')+
-  (SY.n!=null?'<p class="sub" style="margin:0 0 6px">Saved in your account: '+SY.n+' items (projects, takeoffs, prices, assemblies, settings).</p>':'')+'<p class="sub">Changes save to your account by themselves a few seconds after you make them. Drawings you open are saved to your account too. Find them on any device under Project, Plan sets.</p><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acOut">Sign out</button><span class="sp"></span><button id="acNow" class="on">Sync now</button></div><div class="bar" style="padding:8px 0 0;border:0;background:none"><button id="acAll">Send everything from this device</button></div><p class="sub" style="margin:4px 0 0">Use Send everything on the device with your best data. It copies all of its projects, prices and assemblies to your account, replacing what is there.</p>';
+  (SY.n!=null?'<p class="sub" style="margin:0 0 6px">Saved in your account: '+SY.n+' items (projects, takeoffs, prices, assemblies, settings).</p>':'')+'<p class="sub">Changes save to your account by themselves a few seconds after you make them. Drawings you open are saved to your account too. Find them on any device under Project, Plan sets.</p><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acOut">Sign out</button><button id="acWipe" title="For a shared iPad or PC">Sign out and clear this device</button><span class="sp"></span><button id="acNow" class="on">Sync now</button></div><div class="bar" style="padding:8px 0 0;border:0;background:none"><button id="acAll">Send everything from this device</button></div><p class="sub" style="margin:4px 0 0">Use Send everything on the device with your best data. It copies all of its projects, prices and assemblies to your account, replacing what is there.</p>';
  if(window.psCo)h+=psCo.html();if(window.psBk)h+=psBk.html();h+='<div class="bar" style="padding:8px 0 0;border:0;background:none"><span class="sp"></span><button id="acX">Close</button></div>';d.innerHTML=h}
 document.addEventListener('click',async ev=>{const t=ev.target;
  if(t.closest('#acctB,[data-acct]')){const d=document.getElementById('acctDlg');draw();d.showModal();return}
@@ -863,6 +879,7 @@ document.addEventListener('click',async ev=>{const t=ev.target;
  if(t.closest('#acNow'))sync(false);
  if(t.closest('#acAll')){const b=t.closest('#acAll');if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to send everything';return}const now=Date.now();for(let i=0;i<LS.length;i++){const k=LS.key(i);if(MINE.test(k)&&!SKIP.test(k))SY.meta[k]={t:now,d:1}}saveMeta();SY.inbox={};await sync(false);draw()}
  if(t.closest('#acOut')){out(true);ui();draw()}
+ if(t.closest('#acWipe')){wipe(t.closest('#acWipe'));return}
  const inB=t.closest('#acIn'),nwB=t.closest('#acNew');if(inB||nwB){const em=document.getElementById('acE').value.trim(),pw=document.getElementById('acP').value,m=document.getElementById('acM');
   if(!em||pw.length<6){m.textContent='Type your email and a password of at least 6 characters.';return}m.style.color='var(--mute)';m.textContent=nwB?'Creating your account…':'Signing in…';
   try{const note=await signIn(em,pw,!!nwB);if(note){m.style.color='var(--mute)';m.textContent=note}else draw()}catch(e){m.style.color='var(--warn)';m.textContent=/invalid/i.test(e.message)?'That email and password do not match.':e.message}}});
@@ -876,7 +893,7 @@ const FB='pullsheet';
 const fname=n=>String(n||'file').replace(/[^\w.\- ()]+/g,'_').replace(/\s+/g,' ').trim().slice(0,150);
 async function hdr(){if(!SY.on||!SY.ses||!await fresh())throw new Error('Sign in first (cloud button at the top).');return{apikey:SB_KEY,Authorization:'Bearer '+SY.ses.access_token}}
 function enc(p){return p.split('/').map(encodeURIComponent).join('/')}
-function fBase(pid){return CO&&/^cp_[a-z0-9]+/.test(pid)?'co/'+CO.cid+'/'+pid:SY.ses.uid+'/'+pid}
+function fBase(pid){if(pid==='@forms')return CO?'co/'+CO.cid+'/forms':SY.ses.uid+'/forms';return CO&&/^cp_[a-z0-9]+/.test(pid)?'co/'+CO.cid+'/'+pid:SY.ses.uid+'/'+pid}
 async function fList(pid){const h=await hdr();const pre=fBase(pid)+'/';const r=await fetch(SB_URL+'/storage/v1/object/list/'+FB,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({prefix:pre,limit:1000,sortBy:{column:'created_at',order:'desc'}})});
  if(!r.ok)throw new Error('Could not list drawings ('+r.status+')');return(await r.json()).filter(x=>x.id).map(x=>({path:pre+x.name,name:x.name.replace(/^\d+__/,''),size:+(x.metadata&&x.metadata.size)||0,at:x.created_at}))}
 async function fUp(pid,file){const h=await hdr();if(file.size>50*1024*1024)throw new Error(file.name+' is over 50 MB, the free account limit.');
@@ -895,7 +912,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-14g-company');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-14h-fieldtools');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -918,7 +935,7 @@ addEventListener('unhandledrejection',e=>dbg('REJECTION',e.reason&&e.reason.mess
 addEventListener('securitypolicyviolation',e=>dbg('CSP blocked',e.violatedDirective,e.blockedURI));
 ['error','warn'].forEach(k=>{const o=console[k];console[k]=function(){dbg('console.'+k,[].slice.call(arguments).join(' ').slice(0,300));return o.apply(console,arguments)}});
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" onload="dbg('pdf.js script loaded from cdnjs')" onerror="dbg('pdf.js script FAILED to load from cdnjs')"></script>
+
 <script>
 const $=s=>document.querySelector(s);
 window.psUpdateReady=b=>{dbg('update ready',b);const n=document.getElementById('updNote');if(n){n.textContent='Pullsheet update ready ('+b+'). Tap to load it.';n.classList.remove('hide');n.onclick=()=>location.reload()}};
@@ -927,7 +944,6 @@ const COLORS=['#d62828','#0a6a8f','#2a9d4a','#e08a00','#7b3fa0','#00897b','#c218
 let zd=null;const M={zone:'all'};const ZC=['#0a6a8f','#c2185b','#2a9d4a','#e08a00','#7b3fa0','#00897b','#d62828','#5d4037'];
 const UNIT={count:'EA',linear:'FT',route:'FT',area:'SF'};
 const pc=$('#pc'),ov=$('#ov'),view=$('#view'),hud=$('#hud');
-if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){psFull(k,e);return false}}};
 function psFull(k,e){if(typeof dbg==='function')dbg('SAVE FAILED',k,e&&e.name);const now=Date.now();if(now-(psFull.t||0)<15000)return;psFull.t=now;let b=document.getElementById('stFull');if(!b){b=document.createElement('div');b.id='stFull';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:10000;background:#b42318;color:#fff;border-radius:12px;padding:12px 14px;max-width:92vw;font:600 15px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center';document.body.appendChild(b)}b.innerHTML='<span>This device is out of storage space. Your last change was NOT saved. Remove photos or old projects, or download a backup, then try again.</span><button id="stFullX" style="min-height:40px">OK</button>';b.style.display='flex';b.querySelector('#stFullX').onclick=()=>{b.style.display='none'}}
@@ -3178,19 +3194,26 @@ $('#prjDlg').addEventListener('click',e=>{const d=$('#prjDlg'),t=e.target;
  d.close();prjSwitch(id)});
 $('#prjB').onclick=prjDlg;prjLabel();
 /* opening a drawing */
-const PDFFONTS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/';
-const PDFCDN=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/'];
-function ensurePdf(){if(window.pdfjsLib){if(!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc=PDFCDN[0]+'pdf.worker.min.js';return Promise.resolve()}
-  const load=i=>new Promise((res,rej)=>{if(i>=PDFCDN.length)return rej(new Error('PDF library did not load. Check your connection and try again.'));
-    const sc=document.createElement('script');sc.src=PDFCDN[i]+'pdf.min.js';sc.onload=()=>{dbg('script loaded',PDFCDN[i]);if(window.pdfjsLib){PDFCDN.cur=i;pdfjsLib.GlobalWorkerOptions.workerSrc=PDFCDN[i]+'pdf.worker.min.js';res()}else load(i+1).then(res,rej)};sc.onerror=()=>{dbg('script failed',PDFCDN[i]);load(i+1).then(res,rej)};document.head.appendChild(sc)});
-  return load(0)}
+const PDFFONTS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/standard_fonts/';
+/* pdf.js: newest first (4.10.38, ES module), then the older 3.11.174 if a device cannot load it */
+const PDFSRC=[{b:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/',m:'pdf.min.mjs',w:'pdf.worker.min.mjs',mod:1},{b:'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/',m:'pdf.min.mjs',w:'pdf.worker.min.mjs',mod:1},{b:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',m:'pdf.min.js',w:'pdf.worker.min.js'},{b:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/',m:'pdf.min.js',w:'pdf.worker.min.js'}].concat(window.psDesk||window.NL_OS?[{b:'/pdfjs/',m:'pdf.min.js',w:'pdf.worker.min.js'}]:[]);
+const PDFCDN=PDFSRC;
+function pdfWorker(){const s=PDFSRC[PDFSRC.cur||0];return s.b+s.w}
+function ensurePdf(){if(window.pdfjsLib&&pdfjsLib.getDocument){if(!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc=pdfWorker();return Promise.resolve()}
+  if(ensurePdf.p)return ensurePdf.p;
+  const load=async i=>{if(i>=PDFSRC.length)throw new Error('PDF library did not load. Check your connection and try again.');const s=PDFSRC[i];
+    try{if(s.mod){window.pdfjsLib=await import(s.b+s.m)}else{await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=s.b+s.m;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+      if(!window.pdfjsLib||!pdfjsLib.getDocument)throw new Error('no pdfjsLib');PDFSRC.cur=i;pdfjsLib.GlobalWorkerOptions.workerSrc=s.b+s.w;dbg('pdf.js',pdfjsLib.version||'','from',s.b)}
+    catch(err){dbg('pdf.js failed from',s.b,err&&err.message);try{window.pdfjsLib=undefined}catch(x){}return load(i+1)}};
+  return ensurePdf.p=load(0).catch(err=>{ensurePdf.p=null;throw err})}
+setTimeout(()=>ensurePdf().catch(()=>{}),50)
 async function openDrawing(f,o){o=o||{};if(!f)return;dbg('open',f.name,'type='+f.type,'size='+f.size,'pdfjsLib='+!!window.pdfjsLib);
   S.key=o.key||drawKey(f.name,f.size);S.formName=o.label||'';S.items=[];S.meas=[];S.zones=[];S.notes=[];S.marks=[];S.scales={};S.page=1;S.pts=[];S.cal=[];S.doc=null;S.img=null;
   try{
     if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
       await ensurePdf();dbg('pdf lib ready, worker',pdfjsLib.GlobalWorkerOptions.workerSrc);const buf=new Uint8Array(await f.arrayBuffer());dbg('read bytes',buf.length);
       try{S.doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,useSystemFonts:false}).promise}
-      catch(e1){dbg('getDocument failed',e1);const CDN=PDFCDN[PDFCDN.cur||0];try{const wt=await (await fetch(CDN+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([wt],{type:'application/javascript'}));S.doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice()}).promise}
+      catch(e1){dbg('getDocument failed',e1);try{const wt=await (await fetch(pdfWorker())).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([wt],{type:'text/javascript'}));S.doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice()}).promise}
         catch(e2){dbg('worker blob retry failed',e2);try{S.doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:buf.slice(),disableWorker:true}).promise}catch(e3){dbg('no-worker retry failed',e3);throw new Error('Could not open this PDF ('+((e1&&e1.message)||e1)+'). Try again, or export it as an image.')}}}
       S.pages=S.doc.numPages;dbg('pdf opened, pages',S.pages);
     }else{
@@ -3257,18 +3280,18 @@ const PMT={
  dir:{n:'Directory',one:'Contact',pre:'',st:null,title:'name',who:'',due:'',nonum:1,
   f:[F('name','Name','text'),F('co','Company'),F('role','Role / trade'),F('ph','Phone','tel'),F('em','Email','email'),F('notes','Notes','area',0,1)]}
 };
-const PMG=[['Documents',['plans','forms','panels','r3']],['Field',['task','sched','look','log','time','punch','insp','chk','safety','photos']],['Coordination',['rfi','sub','draw','meet','dir']],['Commercial',['gcr','bva','co','tm','deliv','close']],['Tools',['calc']]];
+const PMG=[['Documents',['plans','forms','panels','r3']],['Field',['task','sched','look','log','dr','time','punch','insp','chk','safety','photos']],['Coordination',['rfi','sub','draw','meet','dir']],['Commercial',['gcr','bva','co','tm','deliv','close']],['Tools',['calc']]];
 const pmTone={n:'chip',w:'chip w',g:'chip g',b:'chip b'};
 const isDone=(k,r)=>{const T=PMT[k];return T.st?T.done.includes(r.status):false};
 const isOver=(k,r)=>{const T=PMT[k];if(!T.st||isDone(k,r))return false;const d=T.due&&r[T.due];return !!d&&d<today()};
 function pmCount(k){const l=PM[k]||[];const T=PMT[k];const open=T&&T.st?l.filter(r=>!isDone(k,r)).length:l.length;return{open,over:T&&T.st?l.filter(r=>isOver(k,r)).length:0,all:l.length}}
-const NAV_IC={r3:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',gcr:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4',look:'M3 5h18v15H3zM3 10h18M8 3v4M16 3v4M7 14h3M12 14h3M7 17h3',bva:'M4 20V10M10 20V4M16 20v-7M3 20h18',calc:'M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 15h1M12 15h1M9 18h1M12 18h1M15 14v4',panels:'M5 3h14v18H5zM12 3v18M8 7h2M8 11h2M8 15h2M14 7h2M14 11h2M14 15h2',plans:'M4 5h16v14H4zM4 10h16M9 10v9',forms:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5',dash:'M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-5H4zM14 9h6V4h-6z',task:'M5 12l4 4 10-10',sched:'M4 6h10M4 12h14M4 18h8',log:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',time:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',punch:'M5 4v16M5 5h12l-2 4 2 4H5',insp:'M9 11l3 3 8-8M4 4h10v4M4 8v12h14v-6',chk:'M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8',safety:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v5M12 16h.01',photos:'M4 7h4l2-2h4l2 2h4v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',rfi:'M12 17h.01M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M4 4h16v12H9l-5 4z',sub:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',draw:'M3 5h18v14H3zM3 9h18M9 9v10',meet:'M4 20v-2a4 4 0 0 1 4-4h2M16 20v-2a4 4 0 0 0-4-4M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM15 10a3 3 0 1 0 0-6',dir:'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM8 15c1-2 5-2 6 0',co:'M4 12a8 8 0 0 1 14-5l2-2v6h-6l2-2a5 5 0 1 0 1 5',tm:'M4 6h16v12H4zM8 10h8M8 14h5',deliv:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',close:'M5 4h14v16H5zM9 12l2 2 4-4'};
-function pmTabs(){const nm=k=>k==='dash'?'Overview':k==='photos'?'Photos':k==='plans'?'Plan sets':k==='forms'?'Forms':k==='panels'?'Panel schedules':k==='calc'?'Field calculators':k==='bva'?'Budget vs actual':k==='look'?'Crew lookahead':k==='gcr'?'Weekly GC report':k==='r3'?'3D room layout':PMT[k].n;
- const btn=k=>{const c=k==='dash'||k==='photos'||k==='plans'||k==='forms'||k==='panels'||k==='calc'||k==='bva'||k==='look'||k==='gcr'||k==='r3'?null:pmCount(k);const bd=k==='photos'?(PM.photos.length?'<i>'+PM.photos.length+'</i>':''):c&&c.open?'<i'+(c.over?' class="red"':'')+'>'+c.open+'</i>':'';return '<button data-pt="'+k+'" class="'+(PT===k?'on':'')+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+NAV_IC[k]+'"/></svg><span>'+nm(k)+'</span>'+bd+'</button>'};
+const NAV_IC={dr:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7M9 8h3',r3:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',gcr:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4',look:'M3 5h18v15H3zM3 10h18M8 3v4M16 3v4M7 14h3M12 14h3M7 17h3',bva:'M4 20V10M10 20V4M16 20v-7M3 20h18',calc:'M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 15h1M12 15h1M9 18h1M12 18h1M15 14v4',panels:'M5 3h14v18H5zM12 3v18M8 7h2M8 11h2M8 15h2M14 7h2M14 11h2M14 15h2',plans:'M4 5h16v14H4zM4 10h16M9 10v9',forms:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5',dash:'M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-5H4zM14 9h6V4h-6z',task:'M5 12l4 4 10-10',sched:'M4 6h10M4 12h14M4 18h8',log:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',time:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',punch:'M5 4v16M5 5h12l-2 4 2 4H5',insp:'M9 11l3 3 8-8M4 4h10v4M4 8v12h14v-6',chk:'M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8',safety:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v5M12 16h.01',photos:'M4 7h4l2-2h4l2 2h4v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',rfi:'M12 17h.01M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M4 4h16v12H9l-5 4z',sub:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',draw:'M3 5h18v14H3zM3 9h18M9 9v10',meet:'M4 20v-2a4 4 0 0 1 4-4h2M16 20v-2a4 4 0 0 0-4-4M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM15 10a3 3 0 1 0 0-6',dir:'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM8 15c1-2 5-2 6 0',co:'M4 12a8 8 0 0 1 14-5l2-2v6h-6l2-2a5 5 0 1 0 1 5',tm:'M4 6h16v12H4zM8 10h8M8 14h5',deliv:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',close:'M5 4h14v16H5zM9 12l2 2 4-4'};
+function pmTabs(){const nm=k=>k==='dash'?'Overview':k==='photos'?'Photos':k==='plans'?'Plan sets':k==='forms'?'Forms':k==='panels'?'Panel schedules':k==='calc'?'Field calculators':k==='bva'?'Budget vs actual':k==='look'?'Crew lookahead':k==='gcr'?'Weekly GC report':k==='r3'?'3D room layout':k==='dr'?'Daily report':PMT[k].n;
+ const btn=k=>{const c=k==='dash'||k==='photos'||k==='plans'||k==='forms'||k==='panels'||k==='calc'||k==='bva'||k==='look'||k==='gcr'||k==='r3'||k==='dr'?null:pmCount(k);const bd=k==='photos'?(PM.photos.length?'<i>'+PM.photos.length+'</i>':''):c&&c.open?'<i'+(c.over?' class="red"':'')+'>'+c.open+'</i>':'';return '<button data-pt="'+k+'" class="'+(PT===k?'on':'')+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+NAV_IC[k]+'"/></svg><span>'+nm(k)+'</span>'+bd+'</button>'};
  return '<nav class="pmtabs">'+btn('dash')+PMG.map(([g,ks])=>'<span class="pgl">'+g+'</span>'+ks.map(btn).join('')).join('')+'</nav>'}
 function pmNames(){return [...new Set(PM.dir.map(d=>d.name).filter(Boolean))]}
 function pmRender(){if(window.psField&&psField()&&['gcr','bva','panels','r3'].includes(PT))PT='dash';const el=$('#pm');let h='<div class="pmwrap">'+pmTabs()+'<div class="pmmain"><div id="pmWarn" class="warn'+(pmOk?' hide':'')+'">Browser storage is full, so the last change was not saved. Export what you need and delete old photos.</div>';
- if(PT==='dash')h+=pmDash();else if(PT==='photos')h+=pmPhotos();else if(PT==='plans')h+=pmPlans();else if(PT==='forms')h+=pmForms();else if(PT==='panels')h+=pnHtml();else if(PT==='calc')h+=fcHtml();else if(PT==='bva')h+=bvHtml();else if(PT==='look')h+=lkHtml();else if(PT==='gcr')h+=grHtml();else if(PT==='r3')h+=(window.r3Html?r3Html():'');else h+=pmList(PT);
+ if(PT==='dash')h+=pmDash();else if(PT==='photos')h+=pmPhotos();else if(PT==='plans')h+=pmPlans();else if(PT==='forms')h+=pmForms();else if(PT==='panels')h+=pnHtml();else if(PT==='calc')h+=fcHtml();else if(PT==='bva')h+=bvHtml();else if(PT==='look')h+=lkHtml();else if(PT==='gcr')h+=grHtml();else if(PT==='r3')h+=(window.r3Html?r3Html():'');else if(PT==='dr')h+=(window.drHtml?drHtml():'');else h+=pmList(PT);
  el.innerHTML=h+'</div></div><datalist id="dlWho">'+pmNames().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist><datalist id="dlLoc">'+(typeof rooms==='function'?rooms().map(z=>'<option value="'+esc(z.name)+'">').join(''):'')+'</datalist>';if(PT==='plans')pmPlansFill();else if(PT==='forms')pmFormsFill();else if(PT==='calc')fcRes()}
 function pmDash(){const p=PM.proj;
  let h='<div class="card"><h2>Project</h2><div class="form">'+[['name','Project name'],['no','Job number'],['addr','Address'],['gc','General contractor'],['owner','Owner']].map(([k,l])=>'<label class="sub">'+l+'<input data-pj="'+k+'" value="'+esc(p[k]||'')+'"></label>').join('')+'</div></div>';
@@ -3797,6 +3820,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-14h',t:'Daily report, payroll, crew map and quote reader',x:'Project, Daily report: one page for the GC from the daily log, timesheets, installed work, deliveries, inspections and photos, with Get weather. Timesheets, Payroll export: hours per worker per day for a week, as a spreadsheet. Takeoff, Crew locations: pin where each crew works today. Compare supplier quotes, Read their quote (PDF): fills in the prices for you to check. The 3D room NEC check now shows voltage drop and panel load, form templates are shared through your account or company, field crew get a view-only takeoff, and Account has Sign out and clear this device for shared iPads.'},
  {b:'2026-12-14g',t:'Company members and roles',x:'Account and sync, Company: the owner starts a company, invites people with an 8-letter code (texted or emailed, good for 7 days) and sets each person as Project manager, Superintendent or Field crew, with Prices and All projects switches. In Projects, Move to company or Create company project, then tick who works on each one. The server checks every read and write, so people only get the projects and prices their role allows.'},
  {b:'2026-12-14f',t:'3D room layout',x:'Project, Tools, 3D room layout (Office mode): draw an electrical room to scale, add panels, switchboards, transformers, disconnects, boxes and doors, drag them into place and run conduit between them. The NEC check (2023, a helper, not an inspection) shows working space, doors, dedicated space, handle height, bends and fill, and Material lists the conduit and fittings with no extra.'},
  {b:'2026-12-14e',t:'Smarter auto-count',x:'Auto-count is stricter: it now checks the lines inside each symbol, so look-alikes (a quad for a duplex, a J-box for a plain circle) are left out. Tap Add another example to box a second one, for example one turned sideways. When you tap a wrong find, others that look like it are skipped too.'},
@@ -9789,6 +9813,7 @@ function check(r){const out=[];const add=(st,o,art,t)=>out.push({st,id:o&&o.id,n
    if(o.handle!=null&&o.handle!==''&&+o.handle>79)add('bad',o,'240.24(A), 404.8(A)','Highest handle is '+ftin(+o.handle)+' above the floor. Keep it at 6\'-7" or lower.');
    else if(o.handle!=null&&o.handle!=='')add('ok',o,'240.24(A), 404.8(A)','Highest handle '+ftin(+o.handle)+' is at or under 6\'-7".');
    const A=+o.a||0;
+   if(o.pid&&typeof pnDemand==='function'){const pn=(PM.panels||[]).find(p=>p.id===o.pid);if(pn){let D=null;try{D=pnDemand(pn)}catch(err){}if(D&&D.tot>0){const fa=D.famps;add(A&&fa>A?'bad':A?'ok':'info',o,'220.40, 408.30','Calculated load from panel schedule "'+(pn.name||'Panel')+'": '+Math.round(fa)+'A (demand, plus 25% of continuous loads)'+(A?(fa>A?', more than the '+A+'A rating.':', within the '+A+'A rating.'):'. Type the amps to compare.'))}}}
    if(A>=1200&&o.w>72){const n=r.doors.length;add(n>=2?'chk':'bad',o,'110.26(C)(2)',n>=2?'1200A or more and over 6 ft wide: check there is an entrance at each end of the working space (24" wide, 6\'-6" high), or a clear exit.':'1200A or more and over 6 ft wide: needs an entrance at each end of the working space. This room has '+n+' door'+(n===1?'':'s')+'.')}
    if(A>=800){r.doors.forEach(d=>{const dp=doorPt(d,r),dist=Math.max(0,Math.max(ws.x0-dp.x,dp.x-ws.x1,0)**2+Math.max(ws.z0-dp.z,dp.z-ws.z1,0)**2)**.5;if(dist<=300){if(d.swing!=='out'||!d.panic)add('bad',o,'110.26(C)(3)','Door '+(r.doors.indexOf(d)+1)+' is within 25 ft of the working space of '+A+'A equipment: it must swing out and have listed panic hardware.');else add('ok',o,'110.26(C)(3)','Door '+(r.doors.indexOf(d)+1)+' swings out with panic hardware.')}})}
    if(T.ded){const top=Math.min(r.h,o.y+o.h+72),z={x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:0,y1:top};const f=r.objs.filter(p=>p.id!==o.id&&TYPES[p.type]&&TYPES[p.type].foreign&&hit(z,bb(p)));
@@ -9796,8 +9821,15 @@ function check(r){const out=[];const add=(st,o,art,t)=>out.push({st,id:o&&o.id,n
   }});
  r.runs.forEach((run,i)=>{const g=route(run,r);if(!g)return;const nm='Run '+(i+1)+' ('+(run.size||'3/4"')+' '+(run.t||'EMT')+')',o={id:run.id,name:nm,type:'jbox'};const deg=g.bends*90+(+run.xb||0);
   add(deg>360?'bad':'ok',o,CT[run.t||'EMT'].art,deg>360?deg+'° of bends: more than 360° between pull points. Add a pull box.':deg+'° of bends (360° or less between pull points).');
-  const W=(run.wires||[]).filter(w=>+w.n>0&&FC_THHN[w.s]);if(W.length&&(run.t||'EMT')==='EMT'){const n=W.reduce((t,w)=>t+(+w.n),0),A=W.reduce((t,w)=>t+(+w.n)*FC_THHN[w.s],0),pct=n===1?53:n===2?31:40,c=FC_EMT.find(x=>x[0]===(run.size||'3/4"'));if(c){const f=A/c[1]*100;add(f<=pct+1e-6?'ok':'bad',o,'Ch. 9 Table 1','Fill '+f.toFixed(1)+'% of '+pct+'% allowed ('+n+' THHN).')}}});
+  const W=(run.wires||[]).filter(w=>+w.n>0&&FC_THHN[w.s]);if(W.length&&(run.t||'EMT')==='EMT'){const n=W.reduce((t,w)=>t+(+w.n),0),A=W.reduce((t,w)=>t+(+w.n)*FC_THHN[w.s],0),pct=n===1?53:n===2?31:40,c=FC_EMT.find(x=>x[0]===(run.size||'3/4"'));if(c){const f=A/c[1]*100;add(f<=pct+1e-6?'ok':'bad',o,'Ch. 9 Table 1','Fill '+f.toFixed(1)+'% of '+pct+'% allowed ('+n+' THHN).')}}
+  const vd=runVD(run,r,g);if(vd)add(vd.pct>3?'chk':'ok',o,'210.19(A), 215.2(A) notes','Voltage drop '+vd.pct.toFixed(1)+'% ('+vd.vd.toFixed(1)+'V) at '+Math.round(vd.I)+'A over '+ftin(g.len)+' of #'+vd.s+' copper'+(vd.from?' (load: '+vd.from+')':'')+(vd.pct>3?'. Over the 3% the code recommends. Consider a bigger wire.':'.'));
+  else if((run.wires||[]).length)add('info',o,'210.19(A), 215.2(A) notes','Type the load amps (or link the panel at either end to its schedule) to check voltage drop.')});
  return out}
+function runVD(run,r,g){if(typeof fcVD!=='function'||typeof FC_CM==='undefined')return null;const W=(run.wires||[]).filter(w=>+w.n>0&&FC_CM[w.s]);if(!W.length)return null;
+ const s=W.map(w=>w.s).sort((a,b)=>FC_CM[b]-FC_CM[a])[0];let I=+run.amps||0,V=+run.vv||0,ph=run.ph||'',from='';
+ const pn=[obj(run.b),obj(run.a)].map(o=>o&&o.pid&&(PM.panels||[]).find(p=>p.id===o.pid)).find(Boolean);
+ if(pn){let pv=null;try{pv=pnV(pn)}catch(err){}if(pv){if(!I){try{I=pnDemand(pn).famps;from=(pn.name||'panel')+' demand load'}catch(err){}}if(!V)V=pv[3];if(!ph)ph=String(pv[2])}}
+ if(!I||!V)return null;const x=fcVD({vi:I,vl:g.len/12,vv:V,vs:s,vp:1,vm:'cu',vph:ph==='3'?'3':'1'});return x?Object.assign(x,{I,s,from}):null}
 function doorPt(d,r){const at=(+d.at||0)+(+d.w||36)/2;return d.wall==='N'?{x:at,z:0}:d.wall==='S'?{x:at,z:r.l}:d.wall==='W'?{x:0,z:at}:{x:r.w,z:at}}
 function status(r){const c=check(r);return{bad:c.filter(x=>x.st==='bad').length,chk:c.filter(x=>x.st==='chk').length,ok:c.filter(x=>x.st==='ok').length}}
 /* ---------- material list (exact, no extra) ---------- */
@@ -9904,11 +9936,12 @@ function side(){const p=$$('r3p');if(!p)return;const r=room();document.querySele
   else if(run){const g=route(run,r),A=obj(run.a),B=obj(run.b);h='<h3>Conduit run</h3><p class="sub">'+e(A?(A.name||TYPES[A.type].n):'?')+' to '+e(B?(B.name||TYPES[B.type].n):'?')+(g?' · '+ftin(g.len)+' · '+g.bends+' bend'+(g.bends===1?'':'s'):'')+'</p>'+
    '<div class="r3row">'+fld('Size',sel('u.size',run.size||'3/4"',SIZES.map(s=>[s,s])))+fld('Type',sel('u.t',run.t||'EMT',Object.keys(CT).map(k=>[k,CT[k].n])))+fld('Run height',tin('u.e',g?ftin(g.E):'',''))+'</div>'+
    fld('Extra bends not shown (degrees, offsets and kicks)',tin('u.xb',run.xb||'','0'))+
+   '<h3>Load (for voltage drop)</h3><div class="r3row">'+fld('Load amps',tin('u.amps',run.amps||'','From the panel schedule'))+fld('Volts',sel('u.vv',run.vv||'',[['','From the panel'],['120','120V'],['208','208V'],['240','240V'],['277','277V'],['480','480V']]))+fld('Phase',sel('u.ph',run.ph||'',[['','From the panel'],['1','Single phase'],['3','Three phase']]))+'</div>'+(()=>{const v=g&&runVD(run,r,g);return v?'<p class="sub">Voltage drop '+v.pct.toFixed(1)+'% at '+Math.round(v.I)+'A on #'+v.s+(v.from?' ('+e(v.from)+')':'')+'.</p>':''})()+
    '<h3>Wires (THHN, for fill)</h3>'+(run.wires||[]).map((w,i)=>'<div class="r3row">'+fld('How many',tin('w.'+i+'.n',w.n))+fld('Size',sel('w.'+i+'.s',w.s,Object.keys(FC_THHN).map(s=>[s,'#'+s])))+'<button data-r3a="wdel" data-i="'+i+'">Remove</button></div>').join('')+'<button data-r3a="wadd">+ Add wires</button> <button data-r3a="udel">Delete run</button>'}
   else h='<p class="sub" style="margin-top:8px">Tap something in the room to change it, or add equipment with the buttons under the view.</p>'}
  else if(SIDE==='nec'){const c=check(r),ic={bad:'✗',ok:'✓',chk:'?',info:'•'},cl={bad:'#c1121f',ok:'#2b8a3e',chk:'#b26b00',info:'#55606a'};const by={};c.forEach(x=>{(by[x.name]=by[x.name]||[]).push(x)});
   h='<h3>NEC 2023 check</h3><p class="sub">A helper, not an inspection. Article numbers are for reference: check the code book and your inspector. Tap an item to select it.</p>'+(c.length?Object.keys(by).map(n=>'<div class="r3card" data-r3go="'+e(by[n][0].id)+'"><b>'+e(n)+'</b>'+by[n].map(x=>'<div class="r3ck" style="color:'+cl[x.st]+'"><i>'+ic[x.st]+'</i><span><small>'+e(x.art)+'</small> '+e(x.t)+'</span></div>').join('')+'</div>').join(''):'<p>Add equipment to check it.</p>')+
-  '<p class="sub">Checks: working space depth, width and height (110.26(A)), things in the working space, entrance for large equipment (110.26(C)(2)), doors near 800A equipment (110.26(C)(3)), dedicated space above panels and switchboards (110.26(E)(1)), handle height (240.24(A), 404.8(A)), bends between pull points (358.26, 344.26, 352.26) and EMT fill (Chapter 9).</p><button data-r3a="print">Print or PDF</button>'}
+  '<p class="sub">Checks: working space depth, width and height (110.26(A)), things in the working space, entrance for large equipment (110.26(C)(2)), doors near 800A equipment (110.26(C)(3)), dedicated space above panels and switchboards (110.26(E)(1)), handle height (240.24(A), 404.8(A)), bends between pull points (358.26, 344.26, 352.26), EMT fill (Chapter 9), voltage drop on runs with wires (informational notes to 210.19(A) and 215.2(A), recommendations only) and the calculated load from the panel schedule against the panel rating (220.40, 408.30).</p><button data-r3a="print">Print or PDF</button>'}
  else if(SIDE==='mat'){const rows=mats(r);h='<h3>Material for this room</h3><p class="sub">Exact quantities, no extra added. Conduit lengths follow the runs as drawn. Couplings are per 10 ft stick, straps within 3 ft of each end and every 10 ft.</p>'+(rows.length?'<table class="r3t"><tr><th>Qty</th><th></th><th>Item</th></tr>'+rows.map(x=>'<tr><td><b>'+x[1]+'</b></td><td>'+x[2]+'</td><td>'+e(x[3])+'</td></tr>').join('')+'</table><div class="r3row"><button data-r3a="csv">Spreadsheet</button><button data-r3a="print">Print or PDF</button></div>':'<p>Nothing placed yet.</p>')}
  p.innerHTML=h}
 function setF(k,v,t){const r=room();const parts=k.split('.');let changed=true;
@@ -10049,6 +10082,246 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-co
  if(a==='start')start();else if(a==='join')join();else if(a==='open')openDlg();else if(a==='leave')leave(b)});
 window.psCo={load,html,openDlg,newProject,move,rename,removeProject,apply,projects,LIST};
 addEventListener('load',()=>{apply();setTimeout(load,1500)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+})();
+</script>
+<script>/* ===== Field crew: view-only takeoff (build 14h). Crew can look, mark installed work, add photos and RFIs, but not change counts, runs, scale or items. ===== */
+(function(){
+const crew=()=>document.body.classList.contains('crew');
+const say=()=>msg('View only. As field crew you can look at the takeoff, mark installed work, and add photos and RFIs. Ask your foreman to change counts.',true);
+const pk=window.pickItem;
+if(typeof pk==='function')window.pickItem=function(id){if(!crew())return pk.apply(this,arguments);S.item=id;S.pts=[];if(typeof setTool==='function')setTool('pan');say()};
+const BLOCK='#items .x,#items .cp,#addItem,#tCal,#tMu,#cadB,#olAdd,#abRed,#abSet,#acB,#lgB,#undo,#undo2,#done,[data-fd="count"],[data-fd="run"],[data-fd="undo"],[data-fd="done"],#preset,#cont';
+['click','pointerdown','change','input'].forEach(t=>document.addEventListener(t,ev=>{if(!crew())return;const el=ev.target.closest&&ev.target.closest(BLOCK);if(!el)return;ev.stopPropagation();ev.preventDefault();if(t==='click')say()},true));
+/* a stray tool left on from before: put it back to Pan */
+setInterval(()=>{if(crew()&&window.S&&S.tool&&!['pan','note'].includes(S.tool)&&!(window.psInst&&psInst.IN&&psInst.IN.on)&&typeof setTool==='function')setTool('pan')},1500);
+})();
+</script>
+<script>/* ===== Form templates in the account / company (build 14h). Files: <uid>/forms/... or co/<company>/forms/... ===== */
+(function(){
+const P=()=>window.PSYNC,on=()=>P()&&P().signedIn(),co=()=>on()&&P().co.get(),boss=()=>!co()||P().co.boss();
+const where=()=>co()?'the company ('+esc(co().name||'')+')':'your account';
+async function list(){return await P().fList('@forms')}
+async function fill(){const box=document.getElementById('fsTplCloud');if(!box)return;
+ if(!on()){box.innerHTML='<div class="sub">Sign in to keep templates in your account'+(' and share them with your company')+'.</div>';return}
+ box.innerHTML='<div class="sub">Checking '+where()+'…</div>';let l;try{l=await list()}catch(err){box.innerHTML='<div class="sub" style="color:var(--warn)">'+esc(err.message)+'</div>';return}
+ const loc=(await fsAll(r=>r.kind==='tpl'))||[];const same=(c,r)=>c.size===r.size&&c.name===P().fname(r.fname||r.name);
+ const up=loc.filter(r=>!l.some(c=>same(c,r)));
+ let h='<div class="pmhead" style="margin:8px 0 4px"><h3 style="margin:0;font-size:13px">Shared in '+where()+'</h3><span class="sp"></span>'+(up.length&&boss()?'<button data-cf="upall" class="on">Share '+up.length+' from this device</button>':'')+'</div>';
+ h+=l.length?l.map(c=>'<div class="pmr" style="cursor:default"><span class="grow"><span class="nm">'+esc(c.name.replace(/\.[^.]+$/,''))+'</span><span class="sub">'+mbs(c.size)+(loc.some(r=>same(c,r))?' · also on this device':'')+'</span></span><button data-cf="fill" data-p="'+esc(c.path)+'" data-n="'+esc(c.name)+'" class="on">Fill out</button>'+(boss()?'<button data-cf="del" data-p="'+esc(c.path)+'" class="danger">Remove</button>':'')+'</div>').join(''):'<div class="sub" style="padding:6px 0">No shared templates yet.'+(boss()?' Upload forms above; they are shared automatically.':'')+'</div>';
+ box.innerHTML=h}
+async function share(f){if(!on()||!boss())return;try{const l=await list();if(l.some(c=>c.size===f.size&&c.name===P().fname(f.name)))return;await P().fUp('@forms',f)}catch(err){msg('The form is on this device, but it was not shared: '+esc(err.message),true)}}
+const pf=window.pmFormsFill;if(typeof pf==='function')window.pmFormsFill=async function(){await pf.apply(this,arguments);const t=document.getElementById('fsTpl');if(t&&!document.getElementById('fsTplCloud')){const d=document.createElement('div');d.id='fsTplCloud';t.after(d)}fill()};
+const pa=window.fsAddFiles;if(typeof pa==='function')window.fsAddFiles=async function(files,kind){const r=await pa.apply(this,arguments);if(kind==='tpl'){for(const f of files)await share(f);fill()}return r};
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-cf]');if(!b)return;const a=b.dataset.cf;
+ try{if(a==='fill'){b.disabled=true;b.textContent='Getting it…';const n=b.dataset.n,bl=await P().fDown(b.dataset.p);const nm=n.replace(/\.[^.]+$/,''),type=bl.type||(/\.pdf$/i.test(n)?'application/pdf':'image/jpeg');
+   const loc=(await fsAll(r=>r.kind==='tpl'&&(r.fname||r.name)===n&&r.size===bl.size))||[];let id=loc[0]&&loc[0].id;
+   if(!id){id=uid()+uid();await fsPut({id,pid:'*',kind:'tpl',name:nm,fname:n,size:bl.size,type,blob:new File([bl],n,{type}),t:Date.now()})}fsFill(id)}
+  else if(a==='del'){if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again';return}await P().fDel(b.dataset.p);fill()}
+  else if(a==='upall'){b.disabled=true;const loc=(await fsAll(r=>r.kind==='tpl'))||[];let n=0;for(const r of loc){b.textContent='Sharing '+(++n)+' of '+loc.length+'…';await share(new File([r.blob],r.fname||r.name,{type:r.type}))}fill()}}
+ catch(err){b.disabled=false;b.textContent='Try again';msg(esc(err.message),true)}});
+})();
+</script>
+<script>/* ===== Daily report PDF for the GC (build 14h): one day from Daily log, Timesheets, installed work, deliveries, inspections, safety and photos. Weather from Open-Meteo (free, no key). ===== */
+(function(){
+const e=x=>esc(x==null?'':String(x));
+function G(){if(!PM.dr||typeof PM.dr!=='object')PM.dr={};const g=PM.dr;if(!g.d)g.d=today();return g}
+const dn=d=>{const x=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));return x.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})};
+function inst(d){const out={};const pre=prjCur().legacy?'takeoff:':'takeoff:@'+PRJ.cur+':';const seen={};
+ const take=(dd)=>{if(!dd||!Array.isArray(dd.items)||!Array.isArray(dd.meas))return;dd.items.forEach(it=>{const q=dd.meas.filter(m=>m.item===it.id&&m.done===d).reduce((s,m)=>s+(+m.qty||0),0);if(q){const k=it.name+'|'+it.type;out[k]=out[k]||{nm:it.name,t:it.type,q:0};out[k].q+=q}})};
+ take(S);if(S.key)seen[S.key]=1;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||seen[k]||!k.startsWith(pre))continue;if(prjCur().legacy&&k.startsWith('takeoff:@'))continue;try{take(JSON.parse(localStorage.getItem(k)))}catch(err){}}
+ return Object.values(out)}
+function data(d){const log=(PM.log||[]).filter(r=>r.date===d),L=log[0]||{};const ts=(PM.time||[]).filter(r=>r.date===d);
+ const by={};ts.forEach(r=>{const w=(r.who||'').trim()||'Worker';by[w]=by[w]||{w,reg:0,ot:0,loc:new Set()};by[w].reg+=+r.reg||0;by[w].ot+=+r.ot||0;if(r.loc)by[w].loc.add(r.loc)});
+ const men=Object.values(by),hrs=men.reduce((s,m)=>s+m.reg+m.ot,0);
+ const cat=(k,f)=>log.map(r=>r[k]).filter(Boolean).join('\n');
+ return{log,L,men,n:men.length||+L.crew||0,hrs:hrs||+L.hrs||0,wx:log.map(r=>r.wx).filter(Boolean).join('; '),work:cat('work'),delay:cat('delay'),deliv:cat('deliv'),vis:cat('vis'),safe:cat('safe'),
+  dl:(PM.deliv||[]).filter(r=>r.eta===d||r.recv===d),insp:(PM.insp||[]).filter(r=>r.date===d),saf:(PM.safety||[]).filter(r=>r.date===d),tm:(PM.tm||[]).filter(r=>r.date===d),
+  ph:(PM.photos||[]).filter(r=>r.date===d).slice(-8),inst:inst(d),rfi:(PM.rfi||[]).filter(r=>r.t&&dstr(new Date(r.t))===d)}}
+function doc(){const g=G(),d=g.d,R=data(d),P=PM.proj||{},acc=(getComputedStyle(document.documentElement).getPropertyValue('--acc')||'#f2b705').trim();
+ const sec=(t,b)=>b?'<h3>'+t+'</h3>'+b:'',txt=s=>s?'<div>'+e(s).replace(/\n/g,'<br>')+'</div>':'';const U={count:'EA',linear:'ft',route:'ft',area:'sq ft'};
+ let h='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Daily report '+e(d)+'</title><style>@page{size:letter;margin:10mm}body{font:11.5px/1.4 -apple-system,system-ui,Segoe UI,Arial,sans-serif;color:#1a1f26;margin:0}'+
+  '.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid '+acc+';padding-bottom:6px}.hd img{max-height:46px;max-width:180px}h1{font-size:17px;margin:0}h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 3px;color:#333}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:2px 4px;text-align:left;vertical-align:top}th{font-size:9.5px;text-transform:uppercase;color:#666}.r{text-align:right}.box{display:flex;gap:16px;margin-top:8px}.box div{flex:1;border:1px solid #ddd;border-radius:6px;padding:5px 8px}.box b{font-size:15px}.ph{display:flex;gap:6px;flex-wrap:wrap}.ph figure{margin:0;width:23%}.ph img{width:100%;height:110px;object-fit:cover;border-radius:4px}.ph figcaption{font-size:9px;color:#555}.sg{margin-top:24px;display:flex;gap:30px}.sg div{flex:1;border-top:1px solid #333;padding-top:3px;font-size:10px;color:#555}</style></head><body>'+
+  '<div class="hd"><div>'+(CO.logo?'<img src="'+CO.logo+'">':'<b style="font-size:15px">'+e(CO.name||'')+'</b>')+'<h1>Daily report: '+e(P.name||'Project')+'</h1><div>'+e(dn(d))+(P.no?' · Job '+e(P.no):'')+(P.addr?' · '+e(P.addr):'')+'</div></div><div style="text-align:right">'+e(CO.name||'')+(P.gc?'<br>For '+e(P.gc):'')+(g.by?'<br>Prepared by '+e(g.by):'')+'</div></div>';
+ h+='<div class="box"><div><span style="color:#666">Weather</span><br><b>'+e(R.wx||'Not recorded')+'</b></div><div><span style="color:#666">Workers on site</span><br><b>'+(R.n||0)+'</b></div><div><span style="color:#666">Hours</span><br><b>'+fmt(R.hrs||0,1)+'</b></div></div>';
+ if(R.men.length)h+=sec('Manpower','<table><tr><th>Worker</th><th>Area / task</th><th class="r">Regular</th><th class="r">Overtime</th></tr>'+R.men.map(m=>'<tr><td>'+e(m.w)+'</td><td>'+e([...m.loc].join(', '))+'</td><td class="r">'+fmt(m.reg,1)+'</td><td class="r">'+(m.ot?fmt(m.ot,1):'')+'</td></tr>').join('')+'</table>');
+ h+=sec('Work performed',txt(R.work)||'<div style="color:#666">No daily log for this day.</div>');
+ if(R.inst.length)h+=sec('Installed today (marked on the plans)','<table>'+R.inst.map(x=>'<tr><td>'+e(x.nm)+'</td><td class="r">'+fmt(x.q,x.t==='count'?0:1)+' '+(U[x.t]||'')+'</td></tr>').join('')+'</table>');
+ h+=sec('Delays and issues',txt(R.delay));
+ const dl=(R.deliv?'<div>'+e(R.deliv).replace(/\n/g,'<br>')+'</div>':'')+(R.dl.length?'<ul style="margin:2px 0;padding-left:16px">'+R.dl.map(r=>'<li>'+e(r.title)+(r.who?' ('+e(r.who)+')':'')+' – '+e(r.status)+'</li>').join('')+'</ul>':'');h+=sec('Deliveries',dl);
+ h+=sec('Inspections',R.insp.length?'<ul style="margin:2px 0;padding-left:16px">'+R.insp.map(r=>'<li>'+e(r.title||r.kind)+(r.who?' ('+e(r.who)+')':'')+': <b>'+e(r.status)+'</b>'+(r.notes?' – '+e(r.notes):'')+'</li>').join('')+'</ul>':'');
+ h+=sec('Visitors',txt(R.vis));
+ const sf=txt(R.safe)+(R.saf.length?'<ul style="margin:2px 0;padding-left:16px">'+R.saf.map(r=>'<li>'+e(r.kind||'')+': '+e(r.title)+'</li>').join('')+'</ul>':'');h+=sec('Safety',sf);
+ if(R.tm.length)h+=sec('T&amp;M work','<ul style="margin:2px 0;padding-left:16px">'+R.tm.map(r=>'<li>TM-'+String(r.no||'').padStart(3,'0')+' '+e(r.title)+(r.hrs?' ('+e(r.hrs)+' hrs)':'')+' – '+e(r.status)+'</li>').join('')+'</ul>');
+ if(R.rfi.length)h+=sec('RFIs sent today','<ul style="margin:2px 0;padding-left:16px">'+R.rfi.map(r=>'<li>RFI-'+String(r.no||'').padStart(3,'0')+' '+e(r.subject)+'</li>').join('')+'</ul>');
+ if(g.ph!==false&&R.ph.length)h+=sec('Photos','<div class="ph">'+R.ph.map(p=>'<figure><img data-phid="'+e(p.id)+'" src="'+phSrc(p)+'"><figcaption>'+e(p.cap||p.loc||'')+'</figcaption></figure>').join('')+'</div>');
+ h+='<div class="sg"><div>Foreman / superintendent</div><div>General contractor (received)</div></div>';
+ return h+'</body></html>'}
+/* weather */
+const WMO={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Snow showers',95:'Thunderstorms',96:'Thunderstorms, hail',99:'Thunderstorms, hail'};
+async function geo(){const P=PM.proj||{},a=String(P.addr||'').trim();if(!a)throw new Error('Type the job address in Project overview first (city or ZIP is enough).');
+ if(P.geo&&P.geo.a===a)return P.geo;const zip=(a.match(/\b(\d{5})(?:-\d{4})?\b(?!.*\b\d{5}\b)/)||[])[1];const parts=a.split(',').map(s=>s.trim()).filter(Boolean);
+ const tries=[zip,parts.length>1?parts[parts.length-2].replace(/\d+/g,'').trim():'',parts[0]].filter(Boolean);
+ for(const q of tries){const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name='+encodeURIComponent(q));if(!r.ok)continue;const j=await r.json();const x=j.results&&j.results[0];if(x){P.geo={a,lat:x.latitude,lon:x.longitude,name:x.name+(x.admin1?', '+x.admin1:'')};pmSave();return P.geo}}
+ throw new Error('Could not find "'+a+'" on the map. Try a city and state, or a ZIP code.')}
+async function weather(d){const g=await geo();const past=d<today();const base=past&&(Date.now()-new Date(d).getTime())>80*864e5?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast';
+ const r=await fetch(base+'?latitude='+g.lat+'&longitude='+g.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&start_date='+d+'&end_date='+d);
+ if(!r.ok)throw new Error('The weather service did not answer ('+r.status+').');const j=await r.json(),D=j.daily;if(!D||!D.time||!D.time.length)throw new Error('No weather for that day.');
+ const t=Math.round,pr=+D.precipitation_sum[0]||0;return (WMO[D.weather_code[0]]||'Weather')+', high '+t(D.temperature_2m_max[0])+'°F, low '+t(D.temperature_2m_min[0])+'°F'+(pr>=.01?', '+pr.toFixed(2)+' in precipitation':'')+', wind to '+t(D.wind_speed_10m_max[0])+' mph'}
+window.drHtml=function(){const g=G(),R=data(g.d);
+ let h='<div class="card"><div class="pmhead"><h2>Daily report</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><button data-dr="prev" style="min-height:44px">◀ Day before</button><label class="sub" style="font-weight:700">Day<input type="date" data-drf="d" value="'+e(g.d)+'" style="display:block;min-height:44px;font-size:16px"></label><button data-dr="next" style="min-height:44px">Next day ▶</button>'+
+  '<label class="sub" style="font-weight:700">Prepared by<input data-drf="by" value="'+e(g.by||'')+'" style="display:block;min-height:44px;font-size:16px;width:180px"></label><label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-drf="ph"'+(g.ph!==false?' checked':'')+' style="width:22px;height:22px"> Photos</label><span style="flex:1"></span>'+
+  '<button data-dr="log" style="min-height:44px">'+(R.log.length?'Edit daily log':'Write daily log')+'</button><button data-dr="wx" style="min-height:44px">Get weather</button><button data-dr="dl" style="min-height:44px">Download</button><button data-dr="print" class="on" style="min-height:44px">Print or PDF</button></div>'+
+  '<p class="sub" style="margin:6px 0">'+(R.log.length?'':'No daily log for this day yet. ')+R.n+' worker'+(R.n===1?'':'s')+', '+fmt(R.hrs,1)+' hours, '+R.inst.length+' item'+(R.inst.length===1?'':'s')+' installed, '+R.ph.length+' photo'+(R.ph.length===1?'':'s')+'. It pulls from Daily log, Timesheets, installed marks, Deliveries, Inspections, Safety, T&amp;M and Photos. Get weather fills the log\'s Weather from the job address (Open-Meteo, free).</p>'+
+  '<div id="drMsg" class="sub"></div><iframe id="drPrev" title="Preview" style="width:100%;height:720px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:6px"></iframe></div>';
+ setTimeout(()=>{const f=document.getElementById('drPrev');if(f)f.srcdoc=doc()},0);return h};
+function shift(n){const g=G(),x=new Date(+g.d.slice(0,4),+g.d.slice(5,7)-1,+g.d.slice(8,10));x.setDate(x.getDate()+n);g.d=dstr(x);pmSave();pmRender()}
+pmEl.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset.drf)return;const g=G(),k=t.dataset.drf;if(k==='d'){if(/^\d{4}-\d\d-\d\d$/.test(t.value))g.d=t.value;pmSave();pmRender();return}if(k==='ph')g.ph=t.checked;else g[k]=t.value;pmSave();const f=document.getElementById('drPrev');if(f)f.srcdoc=doc()});
+pmEl.addEventListener('click',async ev=>{const b=ev.target.closest('[data-dr]');if(!b)return;ev.stopPropagation();const g=G(),a=b.dataset.dr,m=document.getElementById('drMsg'),say=(x,bad)=>{if(m){m.textContent=x;m.style.color=bad?'var(--warn)':''}};
+ if(a==='prev')return shift(-1);if(a==='next')return shift(1);
+ if(a==='log'){const r=(PM.log||[]).find(x=>x.date===g.d);if(r)pmEdit('log',r.id);else pmEdit('log',null,{date:g.d});return}
+ if(a==='wx'){b.disabled=true;b.textContent='Getting weather…';try{const w=await weather(g.d);let r=(PM.log||[]).find(x=>x.date===g.d);if(!r){pmEdit('log',null,{date:g.d,wx:w});say('Weather: '+w+'. Fill in the rest of the log and tap Save.');return}r.wx=w;pmSave();pmRender();setTimeout(()=>{const n=document.getElementById('drMsg');if(n)n.textContent='Weather saved to the daily log: '+w},0)}catch(err){say(err.message||'Could not get the weather.',true)}finally{b.disabled=false;b.textContent='Get weather'}return}
+ const nm=safeName('Daily report '+((PM.proj||{}).name||'')+' '+g.d);
+ if(a==='dl'){const ok=await dlSave(nm+'.html',doc());say(ok?'Saved.':'Download is not available here. Use Print or PDF.');return}
+ if(a==='print'){const ok=await printDoc(doc());say(ok?'Ready. Pick Save as PDF to keep it.':'Printing is not available here.')}});
+window.psDaily={doc,data,weather,geo,G};
+})();
+</script>
+<script>/* ===== Payroll export from Timesheets (build 14h): one week, hours per worker per day, CSV for payroll and a printable sheet. ===== */
+(function(){
+const e=x=>esc(x==null?'':String(x)),$$=id=>document.getElementById(id);
+const st={wk:''};
+const mon=d=>{const x=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));x.setDate(x.getDate()-((x.getDay()+6)%7));return dstr(x)};
+const days=wk=>{const x=new Date(+wk.slice(0,4),+wk.slice(5,7)-1,+wk.slice(8,10));return Array.from({length:7},(_,i)=>{const y=new Date(x);y.setDate(x.getDate()+i);return dstr(y)})};
+const dn=d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getDay()]+' '+(+d.slice(5,7))+'/'+(+d.slice(8,10));
+function calc(){const D=days(st.wk),T=(PM.time||[]).filter(r=>D.includes(r.date)),W={};
+ T.forEach(r=>{const w=(r.who||'').trim()||'(no name)';const o=W[w]=W[w]||{w,reg:0,ot:0,d:{}};o.reg+=+r.reg||0;o.ot+=+r.ot||0;const x=o.d[r.date]=o.d[r.date]||{reg:0,ot:0};x.reg+=+r.reg||0;x.ot+=+r.ot||0});
+ return{D,T,W:Object.values(W).sort((a,b)=>a.w.localeCompare(b.w))}}
+function csv(){const C=calc(),P=PM.proj||{},R=[['Worker','Date','Day','Regular hours','Overtime hours','Area / task','Job','Job number']];
+ C.T.slice().sort((a,b)=>(a.who||'').localeCompare(b.who||'')||a.date.localeCompare(b.date)).forEach(r=>R.push([(r.who||'').trim(),r.date,dn(r.date).split(' ')[0],+r.reg||0,+r.ot||0,r.loc||'',P.name||'',P.no||'']));
+ R.push([]);R.push(['Weekly totals']);R.push(['Worker','Week starting','','Regular hours','Overtime hours']);C.W.forEach(w=>R.push([w.w,st.wk,'',w.reg,w.ot]));
+ return R.map(r=>r.map(x=>{x=String(x);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(',')).join('\r\n')}
+function doc(){const C=calc(),P=PM.proj||{},f=v=>v?fmt(v,v%1?2:0):'';
+ return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Payroll hours '+e(st.wk)+'</title><style>@page{size:letter landscape;margin:10mm}body{font:12px/1.4 -apple-system,system-ui,Segoe UI,Arial,sans-serif;margin:0;color:#111}h1{font-size:17px;margin:0}table{width:100%;border-collapse:collapse;margin-top:8px}td,th{border:1px solid #ccc;padding:3px 5px;text-align:center}td:first-child,th:first-child{text-align:left}th{font-size:10px;text-transform:uppercase;color:#555}.w{color:#c1121f;font-weight:700}.sg{margin-top:30px;display:flex;gap:40px}.sg div{flex:1;border-top:1px solid #333;font-size:10px;color:#555;padding-top:3px}</style></head><body>'+
+  '<div style="display:flex;justify-content:space-between"><div><h1>Payroll hours: week of '+e(dn(C.D[0]))+' to '+e(dn(C.D[6]))+'</h1>'+e(P.name||'')+(P.no?' · Job '+e(P.no):'')+'</div><div>'+e(CO.name||'')+'<br>Printed '+e(today())+'</div></div>'+
+  '<table><tr><th>Worker</th>'+C.D.map(d=>'<th>'+e(dn(d))+'<br>Reg / OT</th>').join('')+'<th>Regular</th><th>Overtime</th><th>Total</th></tr>'+
+  C.W.map(w=>'<tr><td>'+e(w.w)+'</td>'+C.D.map(d=>{const x=w.d[d];return '<td>'+(x?f(x.reg)+(x.ot?' / '+f(x.ot):''):'')+'</td>'}).join('')+'<td'+(w.reg>40?' class="w"':'')+'>'+f(w.reg)+'</td><td>'+f(w.ot)+'</td><td><b>'+f(w.reg+w.ot)+'</b></td></tr>').join('')+
+  '<tr style="font-weight:700"><td>Total</td>'+C.D.map(d=>'<td>'+f(C.W.reduce((s,w)=>s+(w.d[d]?w.d[d].reg+w.d[d].ot:0),0))+'</td>').join('')+'<td>'+f(C.W.reduce((s,w)=>s+w.reg,0))+'</td><td>'+f(C.W.reduce((s,w)=>s+w.ot,0))+'</td><td>'+f(C.W.reduce((s,w)=>s+w.reg+w.ot,0))+'</td></tr></table>'+
+  (C.W.some(w=>w.reg>40)?'<p class="w">Red: more than 40 regular hours this week. Check overtime before payroll.</p>':'')+'<p style="color:#555">Hours from this project only. Workers on other jobs this week need those projects\' timesheets too.</p><div class="sg"><div>Foreman</div><div>Approved by</div></div></body></html>'}
+function render(d){const C=calc(),f=v=>v?fmt(v,v%1?2:0):'';
+ d.innerHTML='<h2 style="margin:0 0 4px">Payroll export</h2><p class="sub" style="margin:0 0 8px">Hours from Timesheets for one week (Monday to Sunday). Spreadsheet gives one line per worker per day plus weekly totals, ready for payroll.</p>'+
+  '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><button data-py="prev" style="min-height:44px">◀ Earlier</button><label class="sub" style="font-weight:700">Week starting<input type="date" id="pyWk" value="'+e(st.wk)+'" style="display:block;min-height:44px;font-size:16px"></label><button data-py="next" style="min-height:44px">Later ▶</button></div>'+
+  '<div class="tbw" style="max-height:50vh;overflow:auto;margin-top:8px"><table class="tb" style="min-width:0"><tr><th>Worker</th>'+C.D.map(x=>'<th>'+e(dn(x))+'</th>').join('')+'<th>Regular</th><th>Overtime</th></tr>'+
+  (C.W.length?C.W.map(w=>'<tr><td>'+e(w.w)+'</td>'+C.D.map(x=>{const y=w.d[x];return '<td>'+(y?f(y.reg)+(y.ot?' +'+f(y.ot)+' OT':''):'')+'</td>'}).join('')+'<td'+(w.reg>40?' style="color:var(--warn);font-weight:800" title="More than 40 regular hours"':'')+'>'+f(w.reg)+'</td><td>'+f(w.ot)+'</td></tr>').join(''):'<tr><td colspan="10" class="sub">No time entries this week.</td></tr>')+'</table></div>'+
+  (C.W.some(w=>w.reg>40)?'<p class="sub" style="color:var(--warn)">Someone has more than 40 regular hours. Check overtime before you send it.</p>':'')+
+  '<div id="pyM" class="sub"></div><div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px"><button data-py="x">Close</button><span class="sp"></span><button data-py="csv">Spreadsheet (CSV)</button><button data-py="print" class="on">Print or PDF</button></div>'}
+function open(){let d=$$('pyDlg');if(!st.wk)st.wk=mon(today());if(!d){d=document.createElement('dialog');d.id='pyDlg';d.style.width='min(980px,97vw)';document.body.appendChild(d);
+  d.addEventListener('change',ev=>{if(ev.target.id==='pyWk'&&/^\d{4}-\d\d-\d\d$/.test(ev.target.value)){st.wk=mon(ev.target.value);render(d)}});
+  d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-py]');if(!b)return;const a=b.dataset.py,m=$$('pyM'),say=x=>{if(m)m.textContent=x};
+   if(a==='x'){d.close();return}if(a==='prev'||a==='next'){const x=new Date(+st.wk.slice(0,4),+st.wk.slice(5,7)-1,+st.wk.slice(8,10));x.setDate(x.getDate()+(a==='prev'?-7:7));st.wk=dstr(x);render(d);return}
+   if(a==='csv'){const ok=await dlSave(safeName('Payroll '+((PM.proj||{}).name||'')+' week of '+st.wk)+'.csv',csv());if(ok)say('Saved.');else{d.close();openText('Payroll export','Copy this text and paste it into a spreadsheet.',csv())}return}
+   if(a==='print'){const ok=await printDoc(doc());say(ok?'Ready. Pick Save as PDF to keep it.':'Printing is not available here.')}})}
+ render(d);d.showModal()}
+const pr=window.pmRender;if(typeof pr==='function')window.pmRender=function(){const r=pr.apply(this,arguments);try{if(PT==='time'){const hd=document.querySelector('#pm .pmmain .pmhead');if(hd&&!hd.querySelector('[data-pyo]')){const b=document.createElement('button');b.dataset.pyo=1;b.textContent='Payroll export';b.style.minHeight='44px';hd.appendChild(b)}}}catch(err){}return r};
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-pyo]'))open()});
+window.psPayroll={open,csv,doc,calc,st};
+})();
+</script>
+<script>/* ===== Read a supplier's quote PDF into Compare supplier quotes (build 14h). Only reads the PDF the supplier sent you; you check every price before it is used. ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+const ST={i:0,rows:[],file:''};
+/* text lines from a PDF with real text (scans are not read) */
+async function pdfLines(f){await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:new Uint8Array(await f.arrayBuffer())}).promise;const out=[];
+ for(let p=1;p<=Math.min(doc.numPages,30);p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+  const it=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const m=pdfjsLib.Util.transform(vp.transform,t.transform);return{s:t.str,x:m[4],y:m[5],h:Math.hypot(m[2],m[3])||8}}).sort((a,b)=>a.y-b.y||a.x-b.x);
+  const L=[];it.forEach(t=>{const l=L.find(l=>Math.abs(l.y-t.y)<Math.max(2.5,t.h*.45));if(l){l.t.push(t)}else L.push({y:t.y,t:[t]})});
+  L.forEach(l=>{l.t.sort((a,b)=>a.x-b.x);out.push(l.t.map(t=>t.s).join(' ').replace(/\s+/g,' ').trim())})}
+ return out.filter(Boolean)}
+const norm=s=>String(s||'').toLowerCase().replace(/(\d)\s*-\s*(\d\/\d)/g,'$1-$2').replace(/["”]/g,' in ').replace(/[^a-z0-9\/.#-]+/g,' ').trim();
+const SYN={connector:['conn','connector','con'],coupling:['cplg','coupling','coup','cpl'],strap:['strap','strp'],emt:['emt'],thhn:['thhn','thwn','thhn/thwn'],box:['box','bx'],cover:['cover','cvr','ring','mud'],receptacle:['recept','receptacle','rcpt','duplex'],switch:['switch','sw'],ground:['ground','grnd','gnd'],copper:['cu','copper'],stranded:['str','stranded'],solid:['sol','solid']};
+function toks(s){return norm(s).split(/\s+/).filter(w=>w&&!['and','with','the','for','of','in','each','ea','ft'].includes(w))}
+const syn=w=>{for(const k in SYN)if(SYN[k].includes(w))return k;return w};
+const SIZE=/^(#?\d+(?:\/\d+)?(?:-\d\/\d)?|\d+\/0|\d+-\d\/\d|\d\/\d|\d+)$/;
+function score(name,line){const a=toks(name).map(syn),b=new Set(toks(line).map(syn));if(!a.length)return 0;let hit=0,need=0,sizeMiss=false;
+ a.forEach(w=>{const sz=SIZE.test(w);const wt=sz?2:1;need+=wt;if(b.has(w)||b.has(w.replace(/^#/,''))||b.has('#'+w))hit+=wt;else if(sz)sizeMiss=true});return sizeMiss?0:hit/need}
+const NUM=/\$?\s?\d{1,3}(?:,\d{3})*\.\d{2,4}\b|\$\s?\d+(?:\.\d+)?/g;
+function prices(line){return (line.match(NUM)||[]).map(x=>+x.replace(/[$,\s]/g,'')).filter(v=>v>0)}
+function per(line){const m=line.match(/\d\.\d{2,4}\s*(?:\/\s*)?\b(C|M|E|CFT|MFT|EA|FT)\b/i)||line.match(/\b(?:per|\/)\s*(C|M|100|1000|E|EA|FT)\b/i);if(!m)return 1;const u=m[1].toUpperCase();return u==='C'||u==='CFT'||u==='100'?100:u==='M'||u==='MFT'||u==='1000'?1000:1}
+function unitPrice(line,l){const P=prices(line);if(!P.length)return null;let u=P.length>=2?P[P.length-2]:P[0];
+ const qm=line.match(/^\s*(\d+(?:,\d{3})*(?:\.\d+)?)\b/);const q=qm?+qm[1].replace(/,/g,''):0;const div=per(line);
+ if(P.length>=2&&q){const ext=P[P.length-1];for(const c of P.slice(0,-1)){if(Math.abs(c*q/div-ext)<=Math.max(.02,ext*.01)){u=c;break}}}
+ const base=u/div;const c=l.r&&l.r.c;const pack=c&&+c.p>0?+c.p:1;return{v:Math.round(base*pack*10000)/10000,div,raw:u}}
+function match(lines){const L=psQuote&&typeof orLines==='function'?orLines().filter(l=>l.on&&l.q>0):[];
+ return L.map(l=>{let best=null,bs=0;lines.forEach(t=>{if(!prices(t).length)return;const s=score(l.name,t);if(s>bs){bs=s;best=t}});const up=best&&bs>=.6?unitPrice(best,l):null;
+  return{l,line:bs>=.6?best:'',s:bs,p:up?up.v:'',div:up?up.div:1,use:!!up}})}
+function render(d){const q=psQuote.Q(),nm=q.s[ST.i]||('Supplier '+(ST.i+1)),n=ST.rows.filter(r=>r.use).length;
+ d.innerHTML='<h2 style="margin:0 0 4px">Read quote from '+e(nm)+'</h2><p class="sub" style="margin:0 0 8px">'+e(ST.file)+': '+ST.rows.filter(r=>r.line).length+' of '+ST.rows.length+' lines found. Check each price against the quote. Prices are per order unit (the same as the comparison). Per C (100) and per M (1000) prices are changed to your unit.</p>'+
+  '<div class="tbw" style="max-height:56vh;overflow:auto"><table class="tb" style="min-width:0"><tr><th>Use</th><th>Material</th><th>Found on the quote</th><th style="text-align:right">Price</th></tr>'+
+  ST.rows.map((r,i)=>'<tr><td><input type="checkbox" data-qiu="'+i+'"'+(r.use?' checked':'')+' style="width:22px;height:22px"></td><td>'+e(r.l.name)+'<div class="sub">'+fmt(r.l.q,r.l.q%1?2:0)+' '+e(r.l.u)+'</div></td><td class="sub" style="max-width:380px">'+(r.line?e(r.line)+(r.div>1?' <b>(per '+(r.div===100?'C':'M')+')</b>':''):'<i>Not found</i>')+'</td><td style="text-align:right"><input type="number" inputmode="decimal" min="0" step="any" data-qip="'+i+'" value="'+e(r.p)+'" style="width:96px;min-height:40px"></td></tr>').join('')+'</table></div>'+
+  '<div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px"><button data-qi="x">Cancel</button><span class="sp"></span><button data-qi="ok" class="on">Use '+n+' price'+(n===1?'':'s')+'</button></div>'}
+async function start(i){const q=psQuote.Q();if(!q.s[i]){msg('Type the supplier name first.',true);return}
+ const inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf';inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;const m=$$('qcM');if(m)m.textContent='Reading '+f.name+'…';
+  let lines=[];try{lines=await pdfLines(f)}catch(err){if(m)m.textContent='Could not read that PDF: '+err.message;return}
+  if(!lines.some(t=>prices(t).length)){if(m)m.textContent='No prices found. This only works on PDFs with real text, not scans or photos. Type the prices instead.';return}
+  ST.i=i;ST.file=f.name;ST.rows=match(lines);let d=$$('qiDlg');if(!d){d=document.createElement('dialog');d.id='qiDlg';d.style.width='min(980px,97vw)';document.body.appendChild(d);
+   d.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.qiu!==undefined){ST.rows[+t.dataset.qiu].use=t.checked;render(d)}if(t.dataset.qip!==undefined){const r=ST.rows[+t.dataset.qip];r.p=t.value;r.use=t.value!=='';render(d)}});
+   d.addEventListener('click',ev=>{const b=ev.target.closest('[data-qi]');if(!b)return;if(b.dataset.qi==='x'){d.close();return}
+    const q=psQuote.Q();let n=0;ST.rows.forEach(r=>{if(r.use&&r.p!==''&&+r.p>=0){(q.p[r.l.k]=q.p[r.l.k]||{})[ST.i]=String(+r.p);n++}});if(!q.d[ST.i])q.d[ST.i]=today();pmSave();d.close();
+    const qd=$$('qcDlg');if(qd&&qd.open){qd.close();psQuote.open()}msg(n+' price'+(n===1?'':'s')+' from '+esc(q.s[ST.i])+'\'s quote added. Check the comparison.')})}
+  render(d);d.showModal()};inp.click()}
+/* add a "Read their quote (PDF)" button under each supplier in the comparison */
+function addBtns(){const d=$$('qcDlg');if(!d)return;d.querySelectorAll('[data-qa="ask"]').forEach(a=>{if(a.nextElementSibling&&a.nextElementSibling.dataset&&a.nextElementSibling.dataset.qimp!==undefined)return;const b=document.createElement('button');b.dataset.qimp=a.dataset.i;b.textContent='Read their quote (PDF)';b.style.cssText='width:100%;margin-top:4px;min-height:40px';a.after(b)})}
+new MutationObserver(()=>addBtns()).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-qimp]');if(b)start(+b.dataset.qimp)});
+window.psQImport={pdfLines,match,score,unitPrice,prices,per,ST};
+})();
+</script>
+<script>/* ===== Where each crew is working, pinned on the plan (build 14h). PM.crewloc = [{id,date,who,note,k,page,u,v}] ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+let placing=null,DAY='';
+const L=()=>{if(!Array.isArray(PM.crewloc))PM.crewloc=[];return PM.crewloc};
+const day=()=>DAY||today();
+const COLS=['#0a6a8f','#c2185b','#2a9d4a','#e08a00','#7b3fa0','#00897b','#d62828','#5d4037'];
+const col=r=>COLS[Math.abs([...String(r.who||'?')].reduce((h,c)=>h*31+c.charCodeAt(0)|0,7))%COLS.length];
+const ini=s=>String(s||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const onPage=()=>L().filter(r=>r.date===day()&&r.k&&r.k===S.key&&r.page===S.page);
+const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);if(!S.key)return;const z=S.zoom;onPage().forEach(r=>{const x=r.u*S.base.w,y=r.v*S.base.h,s=14/z,cl=col(r);
+ c.save();c.fillStyle=cl;c.strokeStyle='#fff';c.lineWidth=2.5/z;c.beginPath();c.arc(x,y,s,0,7);c.fill();c.stroke();
+ c.fillStyle='#fff';c.font='800 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(ini(r.who),x,y+.5/z);
+ const lb=(r.who||'Crew')+(r.note?' – '+String(r.note).slice(0,32):'');c.font='700 '+(12/z)+'px system-ui';c.textAlign='left';c.lineJoin='round';c.lineWidth=4/z;c.strokeStyle='#fff';c.strokeText(lb,x+s+4/z,y);c.fillStyle=cl;c.fillText(lb,x+s+4/z,y);c.restore()})};
+const pc=window.rfiClick;window.rfiClick=function(ev){const q=ptr(ev);
+ if(placing){const r=L().find(x=>x.id===placing);placing=null;if(r){Object.assign(r,{k:S.key,page:S.page,u:q.x/S.base.w,v:q.y/S.base.h});pmSave();draw();msg(e(r.who||'Crew')+' is on the plan here for '+e(r.date)+'.');setTimeout(open,350)}return true}
+ if(S.tool==='pan'||S.tool==='note'){let best=null,bd=1e9;onPage().forEach(r=>{const d=Math.hypot(r.u*S.base.w-q.x,r.v*S.base.h-q.y)*S.zoom;if(d<22&&d<bd){bd=d;best=r}});if(best){open();return true}}
+ return pc?pc(ev):false};
+function names(){const s=new Set();try{(PM.look&&PM.look.ppl||[]).forEach(n=>s.add(n));(PM.time||[]).forEach(r=>r.who&&s.add(r.who.trim()));(PM.dir||[]).forEach(r=>r.name&&s.add(r.name))}catch(err){}return [...s].filter(Boolean).sort()}
+function render(d){const D=day(),l=L().filter(r=>r.date===D),hasPlan=!!(S.doc||S.img);
+ d.innerHTML='<h2 style="margin:0 0 4px">Crew locations</h2><p class="sub" style="margin:0 0 8px">Pin where each crew or worker is working on the plan. Everyone on the project sees the pins for the day they pick.</p>'+
+  '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><button data-cw="dprev" style="min-height:44px">◀</button><label class="sub" style="font-weight:700">Day<input type="date" id="cwDay" value="'+e(D)+'" style="display:block;min-height:44px;font-size:16px"></label><button data-cw="dnext" style="min-height:44px">▶</button><span class="sp" style="flex:1"></span><button data-cw="copy" style="min-height:44px">Copy the day before</button></div>'+
+  '<datalist id="cwNames">'+names().map(n=>'<option value="'+e(n)+'">').join('')+'</datalist>'+
+  '<div style="margin-top:8px">'+(l.length?l.map(r=>'<div class="pmr" style="cursor:default;gap:6px;flex-wrap:wrap" data-cwid="'+e(r.id)+'"><span style="width:30px;height:30px;border-radius:50%;background:'+col(r)+';color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none">'+e(ini(r.who))+'</span><input data-cwf="who" list="cwNames" value="'+e(r.who||'')+'" placeholder="Crew or worker" style="flex:1;min-width:140px;min-height:44px;font-size:16px"><input data-cwf="note" value="'+e(r.note||'')+'" placeholder="Area or task" style="flex:1.4;min-width:160px;min-height:44px;font-size:16px">'+
+   (r.k?(r.k===S.key?'<button data-cw="show">Show</button>':'<span class="sub">On another drawing (sheet '+r.page+')</span>')+'<button data-cw="pin">Move pin</button>':'<button data-cw="pin" class="on">Place on plan</button>')+'<button data-cw="del" class="danger">Remove</button></div>').join(''):'<p class="sub">Nobody placed for this day yet.</p>')+'</div>'+
+  '<div class="bar" style="padding:8px 0 0;border:0;background:none;gap:8px"><button data-cw="add" class="on">+ Add crew</button></div>'+(hasPlan?'':'<p class="sub">Open the drawing first to place pins.</p>')+
+  '<div id="cwM" class="sub"></div><div class="bar" style="padding:10px 0 0;border:0;background:none;gap:8px"><button data-cw="x">Close</button><span class="sp"></span><button data-cw="print">Print crew map</button></div>'}
+async function printMap(){const D=day(),l=L().filter(r=>r.date===D);if(!(S.doc||S.img)){msg('Open the drawing first.',true);return}const bl=await pageBlob(2);const url=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(bl)});
+ const P=PM.proj||{};const h='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Crew map '+e(D)+'</title><style>@page{size:letter landscape;margin:8mm}body{font:12px system-ui,Arial,sans-serif;margin:0}h1{font-size:16px;margin:0 0 4px}img{max-width:100%;max-height:150mm;border:1px solid #ccc}td{padding:2px 8px 2px 0}</style></head><body><h1>Crew map: '+e(P.name||'')+' · '+e(D)+'</h1><img src="'+url+'"><table>'+l.map(r=>'<tr><td><b style="color:'+col(r)+'">'+e(ini(r.who))+'</b></td><td><b>'+e(r.who||'')+'</b></td><td>'+e(r.note||'')+'</td><td>'+(r.k===S.key&&r.page===S.page?'':(r.k?'(other sheet)':'(not placed)'))+'</td></tr>').join('')+'</table></body></html>';
+ const ok=await printDoc(h);if(!ok)msg('Printing is not available here.',true)}
+function open(){let d=$$('cwDlg');if(!d){d=document.createElement('dialog');d.id='cwDlg';d.style.width='min(860px,97vw)';document.body.appendChild(d);
+  d.addEventListener('change',ev=>{const t=ev.target;if(t.id==='cwDay'){if(/^\d{4}-\d\d-\d\d$/.test(t.value))DAY=t.value;render(d);draw();return}const row=t.closest('[data-cwid]');if(row&&t.dataset.cwf){const r=L().find(x=>x.id===row.dataset.cwid);if(r){r[t.dataset.cwf]=t.value.trim();pmSave();draw()}}});
+  d.addEventListener('click',ev=>{const b=ev.target.closest('[data-cw]');if(!b)return;const a=b.dataset.cw,row=b.closest('[data-cwid]'),r=row&&L().find(x=>x.id===row.dataset.cwid);
+   if(a==='x'){d.close();return}
+   if(a==='dprev'||a==='dnext'){const x=new Date(+day().slice(0,4),+day().slice(5,7)-1,+day().slice(8,10));x.setDate(x.getDate()+(a==='dprev'?-1:1));DAY=dstr(x);render(d);draw();return}
+   if(a==='add'){L().push({id:uid(),date:day(),who:'',note:''});pmSave();render(d);const ins=d.querySelectorAll('[data-cwf="who"]');if(ins.length)ins[ins.length-1].focus();return}
+   if(a==='copy'){const before=L().filter(x=>x.date<day()).map(x=>x.date).sort().pop();if(!before){$$('cwM').textContent='No earlier day to copy.';return}const have=new Set(L().filter(x=>x.date===day()).map(x=>x.who));let n=0;L().filter(x=>x.date===before&&!have.has(x.who)).forEach(x=>{L().push(Object.assign({},x,{id:uid(),date:day()}));n++});pmSave();render(d);draw();$$('cwM').textContent=n+' copied from '+before+'.';return}
+   if(a==='print'){printMap();return}
+   if(!r)return;
+   if(a==='del'){if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again';return}PM.crewloc=L().filter(x=>x!==r);pmSave();render(d);draw();return}
+   if(a==='pin'){if(!(S.doc||S.img)){$$('cwM').textContent='Open the drawing first.';return}if(r.k&&r.k!==S.key){$$('cwM').textContent='That pin is on another drawing. It moves to this one.'}placing=r.id;d.close();if(typeof showView==='function')showView('take');if(typeof setTool==='function')setTool('pan');msg('Tap where '+e(r.who||'this crew')+' is working.');return}
+   if(a==='show'){d.close();if(typeof showView==='function')showView('take');const go_=async()=>{if(S.page!==r.page&&typeof go==='function')await go(r.page);const x=r.u*S.base.w*S.zoom,y=r.v*S.base.h*S.zoom,v=$$('view');v.scrollLeft=x-v.clientWidth/2;v.scrollTop=y-v.clientHeight/2;draw()};go_()}})}
+ render(d);if(!d.open)d.showModal()}
+function btn(){const rf=$$('rfB');if(!rf||$$('cwB'))return;const b=document.createElement('button');b.id='cwB';b.textContent='Crew locations';b.style.cssText='width:100%;margin-top:6px;min-height:44px';rf.parentElement.after(b);b.onclick=open}
+btn();addEventListener('load',btn);
+window.psCrewMap={open,L,onPage,day:()=>day(),setDay:d=>{DAY=d}};
 })();
 </script>
 </body>
