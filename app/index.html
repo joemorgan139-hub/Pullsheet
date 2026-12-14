@@ -383,6 +383,20 @@ body.r3on{overflow:hidden}
 @media (max-width:760px){#r3v .r3body{flex-direction:column}#r3v .r3add{flex-wrap:nowrap;overflow-x:auto}#r3v .r3add button{flex:none}#r3v .r3top .r3seg button,#r3v .r3top button{min-height:40px}#r3v .r3side{width:auto;max-width:none;height:46%;border-left:0;border-top:1px solid var(--line)}#r3v .r3add{bottom:4px}}
 
 body.field [data-pt="r3"]{display:none!important}
+/* company members (14g) */
+#coDlg h3{margin:14px 0 6px}
+.coL{display:flex;flex-direction:column;gap:6px}
+.coR{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.coR .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.coR select{min-height:44px;font-size:15px}
+.coChk{display:inline-flex;align-items:center;gap:6px;min-height:44px;white-space:nowrap}
+.coChk input{width:22px;height:22px}
+.coP{padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.coW{display:flex;flex-wrap:wrap;gap:4px 16px}
+.coCode{margin-top:8px;padding:10px;border:2px dashed var(--acc,#e8862a);border-radius:10px}
+.coCode b{font-size:28px;letter-spacing:.14em}
+.prjCo{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--acc,#e8862a);color:#fff;margin-left:6px;vertical-align:2px}
+body.noprice [data-act="tab"][data-v="est"],body.noprice [data-act="tab"][data-v="pr"],body.noprice [data-co="open"],body.noprice [data-bp="open"],body.noprice [data-qc="open"],body.crew [data-mode]{display:none!important}
 </style>
 <style>/* ===== layout 14c ===== */
 #top{flex-wrap:wrap}
@@ -708,6 +722,13 @@ function psCleanObj(o){let ch=0;const C=/^#[0-9a-fA-F]{3,8}$/,BAD=/[<>"'`&\\]/g,
 window.psClean=psClean;window.psCleanObj=psCleanObj;
 const LS=window.localStorage, SKIP=/^(takeoff:(log|rend|idb|noidb2)|pullsheet:sync)/, MINE=/^(takeoff:|pullsheet:)/;
 const g=k=>{try{return Storage.prototype.getItem.call(LS,k)}catch(e){return null}}, s=(k,v)=>{try{Storage.prototype.setItem.call(LS,k,v)}catch(e){}};
+/* company: company projects (ids cp_...) and, for members, the shared library go to the company's table, not the personal one.
+   The server decides who may read or write each row (row-level security); prices travel in their own rows. */
+const CPK=/takeoff:(?:pm:|@)(cp_[a-z0-9]+)/,LIBK=/^(takeoff:(assemblies2|myparts2?)|pullsheet:(company|hidden))$/,PRK=/^pullsheet:(prices|estset|suppliers)$/,PMK=/^takeoff:pm:(cp_[a-z0-9]+)$/,MONEY=['bid','coDraft','quotes'];
+let CO=null;try{CO=JSON.parse(Storage.prototype.getItem.call(LS,'pullsheet:sync:co')||'null')}catch(e){}
+function coOwns(k){if(!CO)return null;const m=CPK.exec(k);if(m)return{kind:'data',pid:m[1]};if(CO.lib!==false){if(LIBK.test(k))return{kind:'lib'};if(PRK.test(k))return{kind:'price'}}return null}
+const notMine=k=>CPK.test(k)||!!coOwns(k);
+const coBoss=()=>!!CO&&(CO.role==='owner'||CO.role==='pm'),coPrice=()=>!!CO&&(coBoss()||!!(CO.perms&&CO.perms.prices));
 const J=(k,d)=>{try{return JSON.parse(g(k))||d}catch(e){return d}};
 const SY={on:!!(SB_URL&&SB_KEY),ses:J('pullsheet:sync:ses',null),meta:J('pullsheet:sync:meta',{}),last:g('pullsheet:sync:last')||'',busy:false,err:'',inbox:{},since:'',init:g('pullsheet:sync:init')==='1',n:null,at:+g('pullsheet:sync:at')||0,applying:false,pending:0};
 let dev=g('pullsheet:sync:dev');if(!dev){dev=Math.random().toString(36).slice(2,10);s('pullsheet:sync:dev',dev)}
@@ -753,7 +774,7 @@ async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;first=!!first||!SY
   /* 1. bring down what changed on other devices */
   let since=SY.last||'1970-01-01T00:00:00Z',more=true;
   while(more){const rows=await api('/rest/v1/pullsheet_kv?select=k,v,deleted,updated_at,cmod,device&updated_at=gt.'+encodeURIComponent(since)+'&order=updated_at.asc&limit=200');
-   rows.forEach(r=>{since=r.updated_at;if(r.device===dev&&!first){delete SY.inbox[r.k];return}
+   rows.forEach(r=>{since=r.updated_at;if(notMine(r.k))return;if(r.device===dev&&!first){delete SY.inbox[r.k];return}
     if(first){const cur=g(r.k);let v=r.deleted?null:psClean(r.v);if(cur!==null&&v!==null&&cur!==v){v=mergeV(cur,v);if(v!==r.v)SY.meta[r.k]={t:Date.now(),d:1}}
      SY.applying=true;try{if(v===null){if(cur!==null){oDel.call(LS,r.k);got++}}else if(cur!==v){oSet.call(LS,r.k,v);got++}}finally{SY.applying=false}if(!r.deleted&&v===r.v)bSet(r.k,r.v)}
     else{const cur=g(r.k);if((r.deleted?null:r.v)!==cur)SY.inbox[r.k]=r;else{delete SY.inbox[r.k];if(!r.deleted)bSet(r.k,r.v)}}});
@@ -761,9 +782,9 @@ async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;first=!!first||!SY
   if(first||!Object.keys(SY.inbox).length){SY.last=since;s('pullsheet:sync:last',since)}else SY.since=since;saveMeta();
   if(!first&&Object.keys(SY.inbox).length)got=Object.keys(SY.inbox).length;
   /* 2. first time on this device: send up anything the account does not have yet */
-  if(first){const have=new Set((await api('/rest/v1/pullsheet_kv?select=k')).map(r=>r.k));for(let i=0;i<LS.length;i++){const k=LS.key(i);if(MINE.test(k)&&!SKIP.test(k)&&!have.has(k)&&!SY.meta[k])SY.meta[k]={t:Date.now(),d:1}}saveMeta()}
+  if(first){const have=new Set((await api('/rest/v1/pullsheet_kv?select=k')).map(r=>r.k));for(let i=0;i<LS.length;i++){const k=LS.key(i);if(MINE.test(k)&&!SKIP.test(k)&&!notMine(k)&&!have.has(k)&&!SY.meta[k])SY.meta[k]={t:Date.now(),d:1}}saveMeta()}
   /* 3. send our changes up. If another device changed the same item since we last agreed, merge record by record first */
-  const ks=Object.keys(SY.meta).filter(k=>SY.meta[k].d);const merged=[];
+  const ks=Object.keys(SY.meta).filter(k=>SY.meta[k].d&&!notMine(k));const merged=[];
   for(const k of ks){const r=SY.inbox[k];if(!r||r.device===dev||r.deleted||SY.meta[k].x)continue;const cur=g(k);if(cur==null||typeof r.v!=='string')continue;
    const base=await bGet(k),mv=merge3(base,cur,psClean(r.v));if(mv!==cur){if(STALE[k]===undefined)STALE[k]=cur;SY.applying=true;try{oSet.call(LS,k,mv)}finally{SY.applying=false}merged.push(k)}delete SY.inbox[k]}
   if(merged.length&&window.dbg)dbg('sync merged',merged.join(', '));
@@ -771,10 +792,45 @@ async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;first=!!first||!SY
    await api('/rest/v1/pullsheet_kv?on_conflict=user_id,k',{m:'POST',b:part,h:{Prefer:'resolution=merge-duplicates,return=minimal'}});
    for(const p of part){delete SY.inbox[p.k];if(SY.meta[p.k]&&SY.meta[p.k].t===p.cmod)delete SY.meta[p.k];await bSet(p.k,p.deleted?null:p.v)}saveMeta()}
   if(merged.length){got=got||merged.length;SY.merged=(SY.merged||0)+merged.length}
+  if(CO){const cg=await coSync();if(cg)got=got||cg}
   SY.at=Date.now();s('pullsheet:sync:at',String(SY.at));if(first){SY.init=true;s('pullsheet:sync:init','1')}
-  try{const r=await api('/rest/v1/pullsheet_kv?select=k&deleted=eq.false');SY.n=r.length}catch(e){}
+  try{const r=await api('/rest/v1/pullsheet_kv?select=k&deleted=eq.false');SY.n=r.filter(x=>!notMine(x.k)).length}catch(e){}
  }catch(e){SY.err=/fetch|network|load/i.test(e.message)?'Could not reach the server. Will try again.':e.message}
  finally{SY.busy=false;ui();if(got){if(first&&!SY.signing&&!SY.err){sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));location.reload()}else changed()}}}
+/* ---- company channel ---- */
+function pxKey(k){return 'pullsheet:sync:px:'+k}
+function compose(dv,px){if(dv==null)return dv;try{const o=JSON.parse(dv),m=px?JSON.parse(px):{};if(!o||typeof o!=='object')return dv;MONEY.forEach(f=>{delete o[f];if(m&&m[f]!==undefined)o[f]=m[f]});return JSON.stringify(o)}catch(e){return dv}}
+function splitPM(v){try{const o=JSON.parse(v),m={};MONEY.forEach(f=>{if(o[f]!==undefined){m[f]=o[f];delete o[f]}});return[JSON.stringify(o),JSON.stringify(m)]}catch(e){return[v,'{}']}}
+function fromRow(r){if(r.k.endsWith('#$')){const k=r.k.slice(0,-2);s(pxKey(k),r.deleted?'{}':String(r.v||'{}'));const cur=g(k);return{k,v:cur==null?null:compose(cur,g(pxKey(k))),deleted:cur==null,cmod:r.cmod,device:r.device,updated_at:r.updated_at,px:1}}
+ if(PMK.test(r.k)&&!r.deleted)return{k:r.k,v:compose(psClean(r.v),g(pxKey(r.k))),deleted:false,cmod:r.cmod,device:r.device,updated_at:r.updated_at};
+ return{k:r.k,v:r.deleted?null:psClean(r.v),deleted:!!r.deleted,cmod:r.cmod,device:r.device,updated_at:r.updated_at}}
+function toRows(k,m){const o=coOwns(k);if(!o)return[];const v=g(k),del=!!(m.x||v===null),base={company_id:CO.cid,device:dev,cmod:m.t,updated_by:SY.ses.uid};
+ if(o.kind==='lib')return coBoss()?[Object.assign({k,kind:'lib',project_id:null,v:del?null:v,deleted:del},base)]:[];
+ if(o.kind==='price')return coPrice()?[Object.assign({k,kind:'price',project_id:null,v:del?null:v,deleted:del},base)]:[];
+ if(PMK.test(k)){const [d,p]=del?[null,null]:splitPM(v),out=[Object.assign({k,kind:'data',project_id:o.pid,v:d,deleted:del},base)];if(coPrice())out.push(Object.assign({k:k+'#$',kind:'price',project_id:o.pid,v:p,deleted:del},base));return out}
+ return[Object.assign({k,kind:'data',project_id:o.pid,v:del?null:v,deleted:del},base)]}
+async function coSync(){if(!CO||!SY.ses)return 0;const first=g('pullsheet:sync:coinit')!==CO.cid;let got=0;
+ try{
+ let since=first?'1970-01-01T00:00:00Z':(g('pullsheet:sync:colast')||'1970-01-01T00:00:00Z'),more=true;
+ while(more){const rows=await api('/rest/v1/ps_co_kv?select=k,v,kind,deleted,updated_at,cmod,device&company_id=eq.'+CO.cid+'&updated_at=gt.'+encodeURIComponent(since)+'&order=updated_at.asc&limit=200');
+  rows.forEach(r0=>{since=r0.updated_at;const r=fromRow(r0);if(r0.device===dev&&!first){delete SY.inbox[r.k];return}
+   const cur=g(r.k);
+   if(first){/* joining: the company's copy wins over what this device had */SY.applying=true;try{if(r.deleted||r.v==null){if(cur!==null&&!r.px){oDel.call(LS,r.k);got++}}else if(cur!==r.v){oSet.call(LS,r.k,r.v);got++}}finally{SY.applying=false}if(r.v!=null)bSet(r.k,r.v);delete SY.meta[r.k]}
+   else if(cur===null&&!r.deleted&&r.v!=null&&!(window.pmKey&&r.k===pmKey())&&!SY.meta[r.k]){/* new to this device (a project just shared with me): nothing open can overwrite it, so take it now */SY.applying=true;try{oSet.call(LS,r.k,psClean(r.v))}finally{SY.applying=false}bSet(r.k,r.v);delete SY.inbox[r.k];got++}
+   else{if((r.deleted?null:r.v)!==cur)SY.inbox[r.k]=r;else{delete SY.inbox[r.k];if(r.v!=null)bSet(r.k,r.v)}}});
+  more=rows.length===200}
+ const pend=Object.keys(SY.inbox).some(k=>coOwns(k));if(first||!pend)s('pullsheet:sync:colast',since);else SY.cosince=since;
+ if(!first&&pend)got=Object.keys(SY.inbox).filter(k=>coOwns(k)).length;
+ if(first&&coBoss()&&CO.seed){/* a new company: its owner's library goes up as the company library */for(let i=0;i<LS.length;i++){const k=LS.key(i);if(coOwns(k)&&!SY.meta[k])SY.meta[k]={t:Date.now(),d:1}}CO.seed=0;s('pullsheet:sync:co',JSON.stringify(CO))}
+ const ks=Object.keys(SY.meta).filter(k=>SY.meta[k].d&&coOwns(k));
+ for(const k of ks){const r=SY.inbox[k];if(!r||r.device===dev||r.deleted||SY.meta[k].x)continue;const cur=g(k);if(cur==null||typeof r.v!=='string')continue;
+  const base=await bGet(k),mv=merge3(base,cur,r.v);if(mv!==cur){if(STALE[k]===undefined)STALE[k]=cur;SY.applying=true;try{oSet.call(LS,k,mv)}finally{SY.applying=false}got=got||1}delete SY.inbox[k]}
+ for(let i=0;i<ks.length;i+=20){const part=ks.slice(i,i+20),rows=[],T={};part.forEach(k=>{T[k]=SY.meta[k].t;rows.push(...toRows(k,SY.meta[k]))});
+  if(rows.length)await api('/rest/v1/ps_co_kv?on_conflict=company_id,k',{m:'POST',b:rows,h:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+  for(const k of part){const m=SY.meta[k];delete SY.inbox[k];const v=g(k);if(m&&m.t===T[k])delete SY.meta[k];await bSet(k,m&&m.x?null:v);if(PMK.test(k)&&v!=null)s(pxKey(k),splitPM(v)[1])}saveMeta()}
+ if(first)s('pullsheet:sync:coinit',CO.cid);
+ }catch(e){SY.coerr=e.message;throw e}
+ SY.coerr='';return got}
 /* first sign-in on a device: keep both sides' entries in lists and price books */
 function mergeV(a,b){try{const A=JSON.parse(a),B=JSON.parse(b);
  if(A&&B&&typeof A==='object'&&typeof B==='object'&&!Array.isArray(A)&&!Array.isArray(B))return JSON.stringify(Object.assign({},A,B));
@@ -782,12 +838,12 @@ function mergeV(a,b){try{const A=JSON.parse(a),B=JSON.parse(b);
   if(A.every(x=>typeof x==='string')&&B.every(x=>typeof x==='string'))return JSON.stringify([...new Set(B.concat(A))])}}catch(e){}return b}
 /* changes from other devices wait here until the page reloads, so nothing the app holds in memory is overwritten */
 function applyInbox(){const P=[];SY.applying=true;try{Object.values(SY.inbox).forEach(r=>{const m=SY.meta[r.k];if(m&&m.d&&m.t>(+r.cmod||0))return;if(r.deleted){oDel.call(LS,r.k);P.push(bSet(r.k,null))}else{const v=psClean(r.v);oSet.call(LS,r.k,v);P.push(bSet(r.k,v))}delete SY.meta[r.k]})}finally{SY.applying=false}
- SY.inbox={};if(SY.since){SY.last=SY.since;s('pullsheet:sync:last',SY.since)}saveMeta();return Promise.all(P).catch(()=>{})}
-function out(keepData){SY.ses=null;try{['ses','last','meta','init'].forEach(x=>oDel.call(LS,'pullsheet:sync:'+x))}catch(e){}SY.meta={};SY.last='';SY.init=false;SY.n=null;ui()}
+ SY.inbox={};if(SY.since){SY.last=SY.since;s('pullsheet:sync:last',SY.since)}if(SY.cosince){s('pullsheet:sync:colast',SY.cosince);SY.cosince=''}saveMeta();return Promise.all(P).catch(()=>{})}
+function out(keepData){SY.ses=null;CO=null;try{['ses','last','meta','init','co','coinit','colast'].forEach(x=>oDel.call(LS,'pullsheet:sync:'+x))}catch(e){}SY.meta={};SY.last='';SY.init=false;SY.n=null;if(window.psCo)psCo.apply();ui()}
 async function signIn(email,pw,create){if(!SY.on)throw new Error('Sign-in is not set up yet.');
  if(create){const d=await api('/auth/v1/signup',{m:'POST',b:{email,password:pw},auth:false});if(!d.access_token)return'Check your email and tap the link to confirm, then sign in here.';keep(d)}
  else keep(await api('/auth/v1/token?grant_type=password',{m:'POST',b:{email,password:pw},auth:false}));
- SY.meta={};SY.last='';SY.init=false;saveMeta();SY.signing=1;try{await sync(true)}finally{SY.signing=0}if(SY.err)return'Signed in, but the first sync failed: '+SY.err;sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));location.reload();return''}
+ SY.meta={};SY.last='';SY.init=false;saveMeta();SY.signing=1;try{if(window.psCo)try{await psCo.load()}catch(e){}await sync(true)}finally{SY.signing=0}if(SY.err)return'Signed in, but the first sync failed: '+SY.err;sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));location.reload();return''}
 /* ---- screen ---- */
 function ago(t){if(!t)return'not yet';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' hr ago'}
 function ui(){const b=document.getElementById('acctB');if(b){b.classList.toggle('on',!!SY.ses);b.title=SY.ses?'Signed in: '+SY.ses.email:'Sign in to save across devices';const d=b.querySelector('i');if(d)d.style.background=!SY.ses?'#8a949d':SY.err?'#e0393e':SY.busy?'#f2b705':'#2f9e5b'}
@@ -800,7 +856,7 @@ function draw(){const d=document.getElementById('acctDlg'),e=x=>String(x).replac
   '<div id="acM" class="sub" style="margin-top:8px;color:var(--warn)"></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acNew">Create account</button><span class="sp"></span><button id="acIn" class="on">Sign in</button></div>';
  else h+='<p style="margin:0 0 6px">Signed in as <b>'+e(SY.ses.email)+'</b></p><p class="sub" style="margin:0 0 6px">Last synced: '+ago(SY.at)+(SY.busy?' (syncing…)':'')+'</p>'+(SY.err?'<p class="sub" style="color:var(--warn)">'+e(SY.err)+'</p>':'')+
   (SY.n!=null?'<p class="sub" style="margin:0 0 6px">Saved in your account: '+SY.n+' items (projects, takeoffs, prices, assemblies, settings).</p>':'')+'<p class="sub">Changes save to your account by themselves a few seconds after you make them. Drawings you open are saved to your account too. Find them on any device under Project, Plan sets.</p><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="acOut">Sign out</button><span class="sp"></span><button id="acNow" class="on">Sync now</button></div><div class="bar" style="padding:8px 0 0;border:0;background:none"><button id="acAll">Send everything from this device</button></div><p class="sub" style="margin:4px 0 0">Use Send everything on the device with your best data. It copies all of its projects, prices and assemblies to your account, replacing what is there.</p>';
- if(window.psBk)h+=psBk.html();h+='<div class="bar" style="padding:8px 0 0;border:0;background:none"><span class="sp"></span><button id="acX">Close</button></div>';d.innerHTML=h}
+ if(window.psCo)h+=psCo.html();if(window.psBk)h+=psBk.html();h+='<div class="bar" style="padding:8px 0 0;border:0;background:none"><span class="sp"></span><button id="acX">Close</button></div>';d.innerHTML=h}
 document.addEventListener('click',async ev=>{const t=ev.target;
  if(t.closest('#acctB,[data-acct]')){const d=document.getElementById('acctDlg');draw();d.showModal();return}
  if(t.closest('#acX'))document.getElementById('acctDlg').close();
@@ -820,15 +876,18 @@ const FB='pullsheet';
 const fname=n=>String(n||'file').replace(/[^\w.\- ()]+/g,'_').replace(/\s+/g,' ').trim().slice(0,150);
 async function hdr(){if(!SY.on||!SY.ses||!await fresh())throw new Error('Sign in first (cloud button at the top).');return{apikey:SB_KEY,Authorization:'Bearer '+SY.ses.access_token}}
 function enc(p){return p.split('/').map(encodeURIComponent).join('/')}
-async function fList(pid){const h=await hdr();const r=await fetch(SB_URL+'/storage/v1/object/list/'+FB,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({prefix:SY.ses.uid+'/'+pid+'/',limit:1000,sortBy:{column:'created_at',order:'desc'}})});
- if(!r.ok)throw new Error('Could not list drawings ('+r.status+')');return(await r.json()).filter(x=>x.id).map(x=>({path:SY.ses.uid+'/'+pid+'/'+x.name,name:x.name.replace(/^\d+__/,''),size:+(x.metadata&&x.metadata.size)||0,at:x.created_at}))}
+function fBase(pid){return CO&&/^cp_[a-z0-9]+/.test(pid)?'co/'+CO.cid+'/'+pid:SY.ses.uid+'/'+pid}
+async function fList(pid){const h=await hdr();const pre=fBase(pid)+'/';const r=await fetch(SB_URL+'/storage/v1/object/list/'+FB,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({prefix:pre,limit:1000,sortBy:{column:'created_at',order:'desc'}})});
+ if(!r.ok)throw new Error('Could not list drawings ('+r.status+')');return(await r.json()).filter(x=>x.id).map(x=>({path:pre+x.name,name:x.name.replace(/^\d+__/,''),size:+(x.metadata&&x.metadata.size)||0,at:x.created_at}))}
 async function fUp(pid,file){const h=await hdr();if(file.size>50*1024*1024)throw new Error(file.name+' is over 50 MB, the free account limit.');
- const path=SY.ses.uid+'/'+pid+'/'+file.size+'__'+fname(file.name);
+ const path=fBase(pid)+'/'+file.size+'__'+fname(file.name);
  const r=await fetch(SB_URL+'/storage/v1/object/'+FB+'/'+enc(path),{method:'POST',headers:Object.assign({'Content-Type':file.type||'application/octet-stream','x-upsert':'true','cache-control':'3600'},h),body:file});
  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error('Upload failed'+(m?': '+m:' ('+r.status+')'))}return path}
 async function fDown(path){const h=await hdr();const r=await fetch(SB_URL+'/storage/v1/object/authenticated/'+FB+'/'+enc(path),{headers:h});if(!r.ok)throw new Error('Download failed ('+r.status+')');return r.blob()}
+async function fCopy(from,to){const h=await hdr();const r=await fetch(SB_URL+'/storage/v1/object/copy',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({bucketId:FB,sourceKey:from,destinationKey:to})});if(!r.ok&&r.status!==409)throw new Error('Could not copy ('+r.status+')');return to}
 async function fDel(path){const h=await hdr();const r=await fetch(SB_URL+'/storage/v1/object/'+FB,{method:'DELETE',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({prefixes:[path]})});if(!r.ok)throw new Error('Could not remove ('+r.status+')')}
-window.PSYNC={SY,sync,signIn,out,ui,fList,fUp,fDown,fDel,signedIn:()=>!!(SY.on&&SY.ses),fname};
+window.PSYNC={SY,sync,signIn,out,ui,fList,fUp,fDown,fDel,fCopy,fBase,signedIn:()=>!!(SY.on&&SY.ses),fname,api,fresh,dev:()=>dev,
+ co:{get:()=>CO,set(c){CO=c||null;if(CO)s('pullsheet:sync:co',JSON.stringify(CO));else{try{oDel.call(LS,'pullsheet:sync:co');oDel.call(LS,'pullsheet:sync:coinit');oDel.call(LS,'pullsheet:sync:colast')}catch(e){}}},rescan(){try{oDel.call(LS,'pullsheet:sync:colast')}catch(e){}},owns:coOwns,boss:coBoss,price:coPrice,sync:coSync,mark(k){SY.meta[k]={t:Date.now(),d:1};saveMeta()}}};
 addEventListener('load',()=>{ui();if(SY.ses)sync(false)});
 window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('pullsheet:reloaded')||0;if(!touched&&Date.now()-r0>30000){sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));applyInbox().then(()=>location.reload())}});
 })();
@@ -836,7 +895,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-14f-3d');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-14g-company');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3102,17 +3161,20 @@ async function prjDelete(id){const p=PRJ.list.find(x=>x.id===id);if(!p||PRJ.list
  PRJ.list=PRJ.list.filter(x=>x.id!==id);if(PRJ.cur===id){PRJ.cur=PRJ.list[0].id;prjSave();prjAfter()}else prjSave()}
 function askName(title,val,ok){const d=$('#pmDlg');d.innerHTML='<h2 style="margin:0 0 8px">'+esc(title)+'</h2><input id="anIn" style="width:100%;font-size:16px" value="'+esc(val||'')+'"><div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="anC">Cancel</button><button id="anOk" class="on">OK</button></div>';d.showModal();
  const go=()=>{const v=$('#anIn').value.trim();if(!v)return;d.close();ok(v)};$('#anOk').onclick=go;$('#anC').onclick=()=>d.close();$('#anIn').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>{$('#anIn').focus();$('#anIn').select()},50)}
-function prjDlg(){const d=$('#prjDlg');
+function prjDlg(){const d=$('#prjDlg'),cC=window.psCo&&window.PSYNC&&PSYNC.co.get(),cB=!!cC&&PSYNC.co.boss(),cO=!!cC&&cC.role==='owner';
  d.innerHTML='<h2 style="margin:0 0 4px">Projects</h2><div class="sub" style="margin-bottom:8px">Each project keeps its own plans, takeoffs, markups and every Project tab. Assemblies, parts and company forms are shared.</div><div style="max-height:46vh;overflow:auto">'+
-  PRJ.list.map(p=>'<div class="pmr prow'+(p.id===PRJ.cur?' cur':'')+'" data-pid="'+p.id+'"><span class="grow"><span class="nm">'+esc(p.name)+'</span><span class="sub">'+(p.id===PRJ.cur?'Open now':'Tap to open')+'</span></span><button data-pa="ren">Rename</button>'+(PRJ.list.length>1?'<button data-pa="del" class="danger">Delete</button>':'')+'</div>').join('')+
-  '</div><div class="form" style="margin-top:10px"><input id="prjNew" class="full" placeholder="New project name"><button id="prjAdd" class="full on">Create project</button></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="prjClose">Close</button></div>';
+  PRJ.list.map(p=>'<div class="pmr prow'+(p.id===PRJ.cur?' cur':'')+'" data-pid="'+p.id+'"><span class="grow"><span class="nm">'+esc(p.name)+(p.co?'<span class="prjCo">Company</span>':'')+'</span><span class="sub">'+(p.moved?'Moved to company · ':'')+(p.id===PRJ.cur?'Open now':'Tap to open')+'</span></span>'+(!p.co||cB?'<button data-pa="ren">Rename</button>':'')+(cB&&!p.co&&!p.moved?'<button data-pa="mv">Move to company</button>':'')+(PRJ.list.length>1&&(!p.co||cO)?'<button data-pa="del" class="danger">Delete</button>':'')+'</div>').join('')+
+  '</div><div id="prjM" class="sub" style="margin-top:6px"></div><div class="form" style="margin-top:10px"><input id="prjNew" class="full" placeholder="New project name"><button id="prjAdd" class="full on">Create project</button>'+(cB?'<button id="prjCoAdd" class="full">Create company project</button>':'')+'</div><div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="prjClose">Close</button></div>';
  if(!d.open)d.showModal()}
 $('#prjDlg').addEventListener('click',e=>{const d=$('#prjDlg'),t=e.target;
  if(t.id==='prjClose'){d.close();return}
  if(t.id==='prjAdd'){const v=$('#prjNew').value.trim();if(v){d.close();prjNew(v)}return}
+ if(t.id==='prjCoAdd'){const v=$('#prjNew').value.trim();if(!v){$('#prjM').textContent='Type the project name first.';return}d.close();psCo.newProject(v);return}
  const a=t.closest('[data-pa]'),row=t.closest('[data-pid]');if(!row)return;const id=row.dataset.pid;
- if(a&&a.dataset.pa==='ren'){const p=PRJ.list.find(x=>x.id===id);askName('Rename project',p.name,v=>{p.name=v;if(id===PRJ.cur){PM.proj.name=v;pmSave()}prjSave();prjLabel();prjDlg()});return}
- if(a&&a.dataset.pa==='del'){if(a.dataset.s){a.textContent='Deleting…';prjDelete(id).then(prjDlg)}else{a.dataset.s=1;a.textContent='Tap again to delete'}return}
+ if(a&&a.dataset.pa==='ren'){const p=PRJ.list.find(x=>x.id===id);askName('Rename project',p.name,v=>{p.name=v;if(p.co&&window.psCo)psCo.rename(id,v);if(id===PRJ.cur){PM.proj.name=v;pmSave()}prjSave();prjLabel();prjDlg()});return}
+ if(a&&a.dataset.pa==='mv'){if(!a.dataset.s){a.dataset.s=1;a.textContent='Tap again to move';$('#prjM').textContent='This copies the project, its plans and photos into the company. Your own copy stays until you delete it.';return}
+  a.disabled=true;a.textContent='Moving…';psCo.move(id,(t,bad)=>{const m=$('#prjM');if(m){m.textContent=t;m.style.color=bad?'var(--warn)':''}}).then(()=>{const m=$('#prjM'),x=m&&m.textContent;prjDlg();const n=$('#prjM');if(n&&x)n.textContent=x});return}
+ if(a&&a.dataset.pa==='del'){const p=PRJ.list.find(x=>x.id===id);if(a.dataset.s){a.textContent='Deleting…';(p&&p.co&&window.psCo?psCo.removeProject(id):Promise.resolve(true)).then(ok=>ok?prjDelete(id):0).then(prjDlg)}else{a.dataset.s=1;a.textContent=p&&p.co?'Tap again: deletes it for everyone':'Tap again to delete'}return}
  d.close();prjSwitch(id)});
 $('#prjB').onclick=prjDlg;prjLabel();
 /* opening a drawing */
@@ -3352,7 +3414,7 @@ async function phBoot(){if(phBusy)return;phBusy=true;try{
 let phUpT=null;function phUpSoon(){clearTimeout(phUpT);phUpT=setTimeout(phUpAll,3000)}
 async function phUpAll(){if(!window.PSYNC||!PSYNC.signedIn()||!navigator.onLine)return;const k=pmKey();let ch=0;
   for(const p of (PM.photos||[]).slice()){if(p.cp||p.src)continue;const v=PHC[p.id]||await phGet(p.id);if(!v)continue;
-   try{const bl=await (await fetch(v)).blob();const f=new File([bl],p.id+'.jpg',{type:bl.type||'image/jpeg'});const path=await PSYNC.fUp('photos',f);
+   try{const bl=await (await fetch(v)).blob();const f=new File([bl],p.id+'.jpg',{type:bl.type||'image/jpeg'});const path=await PSYNC.fUp(/^cp_/.test(PRJ.cur)?PRJ.cur+'/photos':'photos',f);
     if(pmKey()!==k)return;const q=PM.photos.find(x=>x.id===p.id);if(q){q.cp=path;ch=1}}catch(e){dbg('photo upload failed',e.message);break}}
   if(ch)pmSave()}
 window.psPhotos={phSrc,phNew,phForget,phBoot,phUpAll,phGet,PHC};
@@ -3735,6 +3797,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-14g',t:'Company members and roles',x:'Account and sync, Company: the owner starts a company, invites people with an 8-letter code (texted or emailed, good for 7 days) and sets each person as Project manager, Superintendent or Field crew, with Prices and All projects switches. In Projects, Move to company or Create company project, then tick who works on each one. The server checks every read and write, so people only get the projects and prices their role allows.'},
  {b:'2026-12-14f',t:'3D room layout',x:'Project, Tools, 3D room layout (Office mode): draw an electrical room to scale, add panels, switchboards, transformers, disconnects, boxes and doors, drag them into place and run conduit between them. The NEC check (2023, a helper, not an inspection) shows working space, doors, dedicated space, handle height, bends and fill, and Material lists the conduit and fittings with no extra.'},
  {b:'2026-12-14e',t:'Smarter auto-count',x:'Auto-count is stricter: it now checks the lines inside each symbol, so look-alikes (a quad for a duplex, a J-box for a plain circle) are left out. Tap Add another example to box a second one, for example one turned sideways. When you tap a wrong find, others that look like it are skipped too.'},
  {b:'2026-12-14d',t:'Google Drive',x:'Open plans and specs from Google Drive, and save files back to it. Project, Plan sets has Open from Google Drive, and the Google Drive button at the bottom of the menu explains the steps for this device. It works through Google\'s own Drive app, so there is no extra sign-in.',v:'pm'},
@@ -9885,6 +9948,107 @@ document.addEventListener('click',async ev=>{if(!$$('r3v'))return;const t=ev.tar
 document.addEventListener('change',ev=>{if(!$$('r3v'))return;const t=ev.target;if(t.dataset&&t.dataset.r3f){snap();setF(t.dataset.r3f,t.value,t);if(/^(o\.(pid|cond|v)|u\.|r\.wall|d\.|w\.)/.test(t.dataset.r3f)||SIDE==='room')side()}});
 addEventListener('keydown',ev=>{if(!$$('r3v'))return;if(ev.target.closest&&ev.target.closest('input,select,textarea'))return;if(ev.key==='Escape'){if(TOOL){TOOL=null;PICK=null;tip('')}else close()}if((ev.key==='Delete'||ev.key==='Backspace')&&SEL){const r=room(),o=obj(SEL);snap();if(o){r.objs=r.objs.filter(x=>x!==o);r.runs=r.runs.filter(x=>x.a!==o.id&&x.b!==o.id)}else r.runs=r.runs.filter(x=>x.id!==SEL);SEL=null;save();scene();side()}});
 window.ps3D={rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene};
+})();
+</script>
+<script>/* ===== Company: members, invite codes, roles, company projects (enforced on the server with row-level security) ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+const ROLE={owner:'Owner',pm:'Project manager / office',super:'Superintendent / foreman',crew:'Field crew'};
+const P=()=>window.PSYNC,CO=()=>P()&&P().co.get();
+const ok=()=>P()&&P().signedIn();
+const uidMe=()=>P().SY.ses&&P().SY.ses.uid;
+const LIST={members:null,invites:null,projects:null,assign:null,err:'',busy:false};
+async function api(path,o){if(!await P().fresh())throw new Error('Please sign in again.');return P().api(path,o)}
+const rnd=(n,abc)=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return Array.from(a,x=>abc[x%abc.length]).join('')};
+async function backup(){try{if(window.psBk&&psBk.backup){await psBk.backup();return true}}catch(err){dbg&&dbg('company backup failed',err.message)}return false}
+/* ---------- who am I in a company ---------- */
+async function load(){if(!ok())return;try{const me=await api('/rest/v1/ps_member?select=company_id,role,perms&user_id=eq.'+uidMe());
+  const c=CO();if(!me.length){if(c){gone(c);}return}
+  const m=me[0];let name=c&&c.cid===m.company_id?c.name:'';try{const r=await api('/rest/v1/ps_company?select=name&id=eq.'+m.company_id);if(r[0])name=r[0].name}catch(err){}
+  const n=Object.assign({},c&&c.cid===m.company_id?c:{lib:true},{cid:m.company_id,name,role:m.role,perms:m.perms||{}});if(JSON.stringify(n)!==JSON.stringify(c)){if(c&&(c.role!==n.role||JSON.stringify(c.perms||{})!==JSON.stringify(n.perms)))P().co.rescan();P().co.set(n)}
+  await projects();apply()}catch(err){LIST.err=err.message}}
+function gone(c){P().co.set(null);const was=PRJ.list.filter(p=>p.co===c.cid);if(was.length){PRJ.list=PRJ.list.filter(p=>p.co!==c.cid);if(!PRJ.list.length)PRJ.list=[{id:'p'+uid(),name:'My project'}];if(!PRJ.list.some(p=>p.id===PRJ.cur)){PRJ.cur=PRJ.list[0].id;prjSave();prjAfter()}else prjSave();prjLabel()}apply();msg('You are no longer in the company '+e(c.name||'')+'. Its projects were taken off your list.',true)}
+/* company projects I can see go in the project list */
+async function projects(){const c=CO();if(!c)return;const l=await api('/rest/v1/ps_project?select=id,name,deleted&company_id=eq.'+c.cid);const vis=l.filter(p=>!p.deleted);LIST.projects=l;
+ let ch=false;vis.forEach(p=>{const x=PRJ.list.find(q=>q.id===p.id);if(!x){PRJ.list.push({id:p.id,name:p.name,co:c.cid});ch=true;P().co.rescan()}else if(x.name!==p.name||x.co!==c.cid){x.name=p.name;x.co=c.cid;ch=true}});
+ const ids=new Set(vis.map(p=>p.id)),before=PRJ.list.length;PRJ.list=PRJ.list.filter(p=>!(p.co&&!ids.has(p.id)));if(PRJ.list.length!==before)ch=true;
+ if(!PRJ.list.length)PRJ.list=[{id:'p'+uid(),name:'My project'}];
+ if(ch){if(!PRJ.list.some(p=>p.id===PRJ.cur)){PRJ.cur=PRJ.list[0].id;prjSave();prjAfter()}else prjSave();prjLabel()}}
+function apply(){const c=CO(),noP=!!c&&!P().co.price();document.body.classList.toggle('noprice',noP);document.body.classList.toggle('crew',!!c&&c.role==='crew');
+ if(c&&c.role==='crew'&&window.psField&&!psField()&&window.psMode)psMode.set('field')}
+/* ---------- account dialog section ---------- */
+function html(){if(!ok())return'';const c=CO();let h='<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><h3 style="margin:0 0 4px">Company</h3>';
+ if(!c)h+='<p class="sub" style="margin:0 0 8px">Share projects with your crew. Start a company if you run it, or join one with the code you were sent.</p><div class="bar" style="padding:0;border:0;background:none;gap:8px;flex-wrap:wrap"><button data-co2="start">Start a company</button><button data-co2="join" class="on">Join with a code</button></div>';
+ else h+='<p style="margin:0 0 6px"><b>'+e(c.name)+'</b> · '+e(ROLE[c.role]||c.role)+(P().co.price()?'':' · prices hidden')+'</p><div class="bar" style="padding:0;border:0;background:none;gap:8px;flex-wrap:wrap">'+(P().co.boss()?'<button data-co2="open" class="on">Members and projects</button>':'')+(c.role!=='owner'?'<button data-co2="leave">Leave company</button>':'')+'</div>';
+ return h+'<div id="coM" class="sub" style="margin-top:6px"></div></div>'}
+function say(t,bad){const m=$$('coM')||$$('coDM');if(m){m.textContent=t;m.style.color=bad?'var(--warn)':''}}
+async function start(){const name=await prompt_('Company name','');if(!name)return;say('Saving a backup first…');await backup();
+ try{const r=await api('/rest/v1/ps_company',{m:'POST',b:{name,owner:uidMe()},h:{Prefer:'return=representation'}});const id=r&&r[0]&&r[0].id;if(!id)throw new Error('The company was not made.');
+  P().co.set({cid:id,name,role:'owner',perms:{},lib:true,seed:1});apply();say('Company started. Your assemblies and price list are now the company library.');await P().sync(false);if($$('acctDlg').open)P().ui()}
+ catch(err){say(/schema cache|ps_company/.test(err.message)?'The company setup file has not been run in Supabase yet. Run "Pullsheet company setup.sql" first.':err.message,true)}}
+async function join(){const code=await prompt_('Invite code (8 letters and numbers)','');if(!code)return;say('Saving a backup first…');await backup();
+ try{await api('/rest/v1/rpc/ps_join',{m:'POST',b:{code:code.trim().toUpperCase()}});await load();say('Joined. Loading the company projects…');try{sessionStorage.setItem('pullsheet:reloaded',String(Date.now()))}catch(err){}await P().sync(false);setTimeout(()=>location.reload(),300)}
+ catch(err){say(err.message,true)}}
+async function leave(b){if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to leave';return}const c=CO();try{await api('/rest/v1/ps_member?company_id=eq.'+c.cid+'&user_id=eq.'+uidMe(),{m:'DELETE'});gone(c);P().ui()}catch(err){say(err.message,true)}}
+/* simple text input dialog (no browser prompt, it can freeze the iPad app) */
+function prompt_(title,val){return new Promise(res=>{let d=$$('coAsk');if(!d){d=document.createElement('dialog');d.id='coAsk';d.style.width='min(420px,94vw)';document.body.appendChild(d)}
+ d.innerHTML='<h3 style="margin:0 0 8px">'+e(title)+'</h3><input id="coAskI" value="'+e(val)+'" style="width:100%;font-size:17px;min-height:46px" autocapitalize="'+(/code/i.test(title)?'characters':'words')+'"><div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="coAskC">Cancel</button><button id="coAskOk" class="on">OK</button></div>';
+ const done=v=>{d.close();res(v)};d.querySelector('#coAskOk').onclick=()=>done(d.querySelector('#coAskI').value.trim());d.querySelector('#coAskC').onclick=()=>done('');d.querySelector('#coAskI').onkeydown=ev=>{if(ev.key==='Enter')done(d.querySelector('#coAskI').value.trim())};d.showModal();setTimeout(()=>d.querySelector('#coAskI').focus(),50)})}
+/* ---------- members and projects dialog (owner and project managers) ---------- */
+async function refresh(){const c=CO();LIST.busy=true;try{const [m,i,a]=await Promise.all([api('/rest/v1/ps_member?select=user_id,email,role,perms&company_id=eq.'+c.cid),c.role==='owner'?api('/rest/v1/ps_invite?select=code,email,role,perms,expires_at,used_at&company_id=eq.'+c.cid):Promise.resolve([]),api('/rest/v1/ps_assign?select=project_id,user_id&company_id=eq.'+c.cid)]);
+ LIST.members=m;LIST.invites=i;LIST.assign=a;await projects();LIST.err=''}catch(err){LIST.err=err.message}LIST.busy=false}
+function dlgHtml(){const c=CO(),own=c.role==='owner',M=LIST.members||[],I=(LIST.invites||[]).filter(x=>!x.used_at),Pj=(LIST.projects||[]).filter(p=>!p.deleted),A=LIST.assign||[];
+ let h='<h2 style="margin:0 0 4px">'+e(c.name)+'</h2><p class="sub" style="margin:0 0 8px">The server checks every read and write, so people only get the projects and prices their role allows.</p>'+(LIST.err?'<p class="sub" style="color:var(--warn)">'+e(LIST.err)+'</p>':'');
+ h+='<h3>Members</h3><div class="coL">'+M.map(m=>{const me=m.user_id===uidMe(),pr=!!(m.perms&&m.perms.prices),al=!!(m.perms&&m.perms.all),fld=m.role==='super'||m.role==='crew';
+  return '<div class="coR" data-uid="'+e(m.user_id)+'"><span class="grow"><b>'+e(m.email||'Member')+'</b>'+(me?' (you)':'')+'</span>'+
+   (own&&m.role!=='owner'?'<select data-cor="role">'+['pm','super','crew'].map(r=>'<option value="'+r+'"'+(m.role===r?' selected':'')+'>'+e(ROLE[r])+'</option>').join('')+'</select>':'<span class="sub">'+e(ROLE[m.role]||m.role)+'</span>')+
+   (own&&fld?'<label class="sub coChk"><input type="checkbox" data-cor="prices"'+(pr?' checked':'')+'> Prices</label><label class="sub coChk"><input type="checkbox" data-cor="all"'+(al?' checked':'')+'> All projects</label>':'')+
+   (own&&m.role!=='owner'?'<button data-cor="rm">Remove</button>':'')+'</div>'}).join('')+'</div>';
+ if(own){h+='<h3>Invite someone</h3><div class="coR" style="flex-wrap:wrap"><input id="coIE" type="email" placeholder="Their email" style="flex:1;min-width:180px;min-height:44px;font-size:16px"><select id="coIR">'+['super','crew','pm'].map(r=>'<option value="'+r+'">'+e(ROLE[r])+'</option>').join('')+'</select><label class="sub coChk"><input type="checkbox" id="coIP"> Can see prices</label><button data-co2="inv" class="on">Make invite code</button></div><div id="coCode"></div>';
+  if(I.length)h+='<div class="sub" style="margin-top:6px">Waiting to join:</div>'+I.map(x=>'<div class="coR" data-code="'+e(x.code)+'"><span class="grow">'+e(x.email)+' · '+e(ROLE[x.role])+' · code <b style="letter-spacing:.08em">'+e(x.code)+'</b>'+(new Date(x.expires_at)<new Date()?' (expired)':'')+'</span><button data-cor="unv">Cancel invite</button></div>').join('')}
+ h+='<h3>Company projects</h3><p class="sub" style="margin:0 0 6px">Owners and project managers see every company project. Tick who else works on each one.</p>'+(Pj.length?Pj.map(p=>'<div class="coP" data-pj="'+e(p.id)+'"><b>'+e(p.name||'Project')+'</b><div class="coW">'+M.filter(m=>m.role==='super'||m.role==='crew').map(m=>'<label class="sub coChk"><input type="checkbox" data-coa="'+e(m.user_id)+'"'+(A.some(a=>a.project_id===p.id&&a.user_id===m.user_id)?' checked':'')+'> '+e(m.email||'Member')+'</label>').join('')+'</div></div>').join(''):'<p class="sub">No company projects yet. In Projects, tap Move to company on a project, or Create company project.</p>');
+ return h+'<div id="coDM" class="sub" style="margin-top:8px"></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button data-co2="re">Refresh</button><span class="sp"></span><button data-co2="x" class="on">Close</button></div>'}
+async function openDlg(){let d=$$('coDlg');if(!d){d=document.createElement('dialog');d.id='coDlg';d.style.width='min(760px,96vw)';document.body.appendChild(d);
+  d.addEventListener('change',async ev=>{const t=ev.target,row=t.closest('[data-uid]'),c=CO();
+   try{if(row&&t.dataset.cor==='role'){await api('/rest/v1/ps_member?company_id=eq.'+c.cid+'&user_id=eq.'+row.dataset.uid,{m:'PATCH',b:{role:t.value},h:{Prefer:'return=minimal'}})}
+    else if(row&&(t.dataset.cor==='prices'||t.dataset.cor==='all')){const m=LIST.members.find(x=>x.user_id===row.dataset.uid),pm=Object.assign({},m.perms||{});pm[t.dataset.cor]=t.checked;await api('/rest/v1/ps_member?company_id=eq.'+c.cid+'&user_id=eq.'+row.dataset.uid,{m:'PATCH',b:{perms:pm},h:{Prefer:'return=minimal'}})}
+    else if(t.dataset.coa){const pid=t.closest('[data-pj]').dataset.pj;if(t.checked)await api('/rest/v1/ps_assign',{m:'POST',b:{project_id:pid,user_id:t.dataset.coa,company_id:c.cid},h:{Prefer:'return=minimal'}});else await api('/rest/v1/ps_assign?project_id=eq.'+pid+'&user_id=eq.'+t.dataset.coa,{m:'DELETE'})}
+    else return;await refresh();d.innerHTML=dlgHtml();say('Saved.')}catch(err){say(err.message,true)}});
+  d.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const c=CO();
+   if(b.dataset.co2==='x'){d.close();return}if(b.dataset.co2==='re'){await refresh();d.innerHTML=dlgHtml();return}
+   if(b.dataset.co2==='inv'){const em=($$('coIE').value||'').trim(),role=$$('coIR').value,pr=$$('coIP').checked;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say('Type their email address.',true);return}
+    const code=rnd(8,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');try{await api('/rest/v1/ps_invite',{m:'POST',b:{code,company_id:c.cid,email:em,role,perms:pr?{prices:true}:{},created_by:uidMe()},h:{Prefer:'return=minimal'}});
+     const txt='You are invited to '+c.name+' in Pullsheet. Sign up or sign in with '+em+' (cloud button at the top, then Account and sync), tap Join with a code, and type: '+code+' . The code works for 7 days.';
+     await refresh();d.innerHTML=dlgHtml();$$('coCode').innerHTML='<div class="coCode"><div class="sub">Send this code to '+e(em)+':</div><b>'+code+'</b><div class="bar" style="padding:6px 0 0;border:0;background:none;gap:8px"><button data-co2="cp" data-t="'+e(txt)+'">Copy message</button>'+(navigator.share?'<button data-co2="sh" data-t="'+e(txt)+'">Share</button>':'')+'</div></div>'}catch(err){say(err.message,true)}return}
+   if(b.dataset.co2==='cp'){try{await navigator.clipboard.writeText(b.dataset.t);say('Copied. Paste it in a text or email.')}catch(err){say('Copy did not work here. The code is shown above.',true)}return}
+   if(b.dataset.co2==='sh'){try{await navigator.share({text:b.dataset.t})}catch(err){}return}
+   const row=b.closest('[data-uid]');if(row&&b.dataset.cor==='rm'){if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to remove';return}try{await api('/rest/v1/ps_member?company_id=eq.'+c.cid+'&user_id=eq.'+row.dataset.uid,{m:'DELETE'});await refresh();d.innerHTML=dlgHtml();say('Removed. They lose company projects at their next sync.')}catch(err){say(err.message,true)}return}
+   const ir=b.closest('[data-code]');if(ir&&b.dataset.cor==='unv'){try{await api('/rest/v1/ps_invite?code=eq.'+ir.dataset.code,{m:'DELETE'});await refresh();d.innerHTML=dlgHtml()}catch(err){say(err.message,true)}}})}
+ d.innerHTML='<p>Loading…</p>';d.showModal();await refresh();d.innerHTML=dlgHtml()}
+/* ---------- company projects: new, move, rename, remove ---------- */
+const newId=()=>'cp_'+rnd(10,'abcdefghijklmnopqrstuvwxyz0123456789');
+async function newProject(name){const c=CO();if(!c||!P().co.boss())return;const id=newId();try{await api('/rest/v1/ps_project',{m:'POST',b:{id,company_id:c.cid,name,created_by:uidMe()},h:{Prefer:'return=minimal'}})}catch(err){msg('Could not make the company project: '+e(err.message),true);return}
+ pmSave();PRJ.list.push({id,name,co:c.cid});PRJ.cur=id;prjSave();prjAfter();PM.proj.name=name;pmSave();msg('Company project <b>'+e(name)+'</b> made. Assign people in Account and sync, Company.')}
+const LEGACY=/^takeoff:(?!pm$|pm:|@|projects$|assemblies2$|myparts2?$|log$|rend$|idb$|noidb2$|pl3$|mu$|waste$|form:).+:\d+$/;
+async function move(pid,say_){const c=CO(),p=PRJ.list.find(x=>x.id===pid);if(!c||!p||p.co||!P().co.boss())return;say_=say_||msg;say_('Saving a backup first…');await backup();
+ const id=newId(),oldPm=p.legacy?'takeoff:pm':'takeoff:pm:'+pid,oldPre=p.legacy?'takeoff:':'takeoff:@'+pid+':',newPre='takeoff:@'+id+':';
+ try{await api('/rest/v1/ps_project',{m:'POST',b:{id,company_id:c.cid,name:p.name,created_by:uidMe()},h:{Prefer:'return=minimal'}})}catch(err){say_('Could not make the company project: '+err.message,true);return}
+ if(pid===PRJ.cur)pmSave();
+ /* 1. copy this project's takeoffs and records */const keys=[];for(let i=0;i<localStorage.length;i++)keys.push(localStorage.key(i));let n=0;
+ const mapK=k=>{if(k===oldPm)return'takeoff:pm:'+id;if(p.legacy?LEGACY.test(k):k.indexOf(oldPre)===0)return newPre+k.slice(oldPre.length);const fx='pullsheet:fix:';if(k.indexOf(fx)===0){const r=mapK(k.slice(fx.length));return r?fx+r:null}return null};
+ /* 2. drawings, photos and other files kept on this device */const fl=await fsAll(r=>r.pid===pid)||[];for(const r of fl){await fsPut(Object.assign({},r,{id:uid()+uid(),pid:id}))}
+ /* 3. files in the account: copy into the company folder */let pmv=localStorage.getItem(oldPm);
+ if(P().signedIn()){try{const L=await P().fList(pid);for(const f of L){say_('Copying plans '+(++n)+' of '+L.length+'…');try{await P().fCopy(f.path,P().fBase(id)+'/'+f.path.split('/').pop())}catch(err){dbg&&dbg('copy plan failed',err.message)}}}catch(err){}
+  try{const o=JSON.parse(pmv||'null');if(o&&Array.isArray(o.photos))for(const ph of o.photos){if(ph.cp){const to=P().fBase(id+'/photos')+'/'+ph.cp.split('/').pop();try{await P().fCopy(ph.cp,to);ph.cp=to}catch(err){}}}if(o){if(o.proj)o.proj.name=p.name;pmv=JSON.stringify(o)}}catch(err){}}
+ keys.forEach(k=>{const t=mapK(k);if(!t)return;let v=k===oldPm?pmv:localStorage.getItem(k);if(typeof v==='string'&&k!==oldPm)v=v.split(oldPre).join(newPre);localStorage.setItem(t,v)});
+ p.moved=id;PRJ.list.push({id,name:p.name,co:c.cid});PRJ.cur=id;prjSave();prjAfter();
+ say_('Moved. "'+p.name+'" is now a company project. Your personal copy is still in the list; delete it once you have checked the company one.');P().sync(false)}
+async function rename(pid,name){const c=CO();if(!c)return;try{await api('/rest/v1/ps_project?id=eq.'+pid,{m:'PATCH',b:{name},h:{Prefer:'return=minimal'}})}catch(err){msg(e(err.message),true)}}
+async function removeProject(pid){const c=CO();if(!c||c.role!=='owner')return false;try{await api('/rest/v1/ps_project?id=eq.'+pid,{m:'PATCH',b:{deleted:true},h:{Prefer:'return=minimal'}});return true}catch(err){msg(e(err.message),true);return false}}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-co2]');if(!b||b.closest('#coDlg'))return;const a=b.dataset.co2;
+ if(a==='start')start();else if(a==='join')join();else if(a==='open')openDlg();else if(a==='leave')leave(b)});
+window.psCo={load,html,openDlg,newProject,move,rename,removeProject,apply,projects,LIST};
+addEventListener('load',()=>{apply();setTimeout(load,1500)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 })();
 </script>
 </body>
