@@ -597,7 +597,7 @@ body.field [data-pt="gcr"],body.field [data-pt="bva"],body.field [data-pt="panel
 <div id="zc" class="hide"><div id="zr"></div><div id="zh">Drag a box around the part to zoom in, or tap a spot</div><button id="zx">Cancel</button></div>
 <dialog id="nwDlg"><h2 style="margin:0 0 4px">New assembly</h2><label class="sub" style="display:block">Name it<input id="nwName" style="width:100%;font-size:17px" placeholder="e.g. Duplex, 12 ft ceiling"></label><div class="sub" style="margin:10px 0 6px">Start from one of these, then change anything:</div><div id="nwList" class="asl"></div><div style="margin-top:10px"><button id="nwCancel">Cancel</button></div></dialog>
 <dialog id="logDlg"><h2 style="margin:0 0 4px">Diagnostic log</h2><p class="sub" style="margin:0 0 6px">If something will not open, tap Copy and send this to Claude.</p><pre id="logTx" style="max-height:56vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.4 ui-monospace,Menlo,monospace;background:#fff;color:#000;padding:8px;border-radius:8px;margin:0;border:1px solid #888"></pre><div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button id="logCopy" class="on">Copy log</button><button id="logClear">Clear</button><button id="logClose">Close</button></div></dialog>
-<dialog id="abDlg"><h2 style="margin:0 0 4px">About and legal</h2><div style="max-height:64vh;overflow:auto"><h3>Independent tool</h3><p>This app is an independent tool. It is not made by, affiliated with, or endorsed by any manufacturer, supply house, software company or code body.</p><h3>Names and trademarks</h3><p>Trade names and brand names that appear in part searches (for example the slang or brand names crews use for common parts) belong to their owners. They are used only so you can find the generic part you mean. They do not suggest sponsorship or endorsement, and the app lists no prices, part numbers or supplier data.</p><h3>Markups and symbols</h3><p>Shapes, stamps and electrical symbols are simple generic drawings made for this app. Stamp wording is plain English.</p><h3>Codes and quantities</h3><p>The app contains no code text. Quantities, wire lengths and material lists are estimates built from your measurements and settings. Check them against the plans, the adopted electrical code and your supplier before you order or install.</p><h3>Your data</h3><p>Takeoffs, project records and photos are stored in this browser on this device. Use Backup in the Export window to keep a copy.</p><h3>Open-source software</h3><ul><li>PDF.js (Apache License 2.0), Mozilla and contributors, draws PDF pages.</li><li>Inter typeface (SIL Open Font License 1.1) via Google Fonts, with system fonts as the fallback.</li></ul></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="abClose" class="on">Close</button></div></dialog>
+<dialog id="abDlg"><h2 style="margin:0 0 4px">About and legal</h2><div style="max-height:64vh;overflow:auto"><h3>Independent tool</h3><p>This app is an independent tool. It is not made by, affiliated with, or endorsed by any manufacturer, supply house, software company or code body.</p><h3>Names and trademarks</h3><p>Trade names and brand names that appear in part searches (for example the slang or brand names crews use for common parts) belong to their owners. They are used only so you can find the generic part you mean. They do not suggest sponsorship or endorsement, and the app lists no prices, part numbers or supplier data.</p><h3>Markups and symbols</h3><p>Shapes, stamps and electrical symbols are simple generic drawings made for this app. Stamp wording is plain English.</p><h3>Codes and quantities</h3><p>The app contains no code text. Quantities, wire lengths and material lists are estimates built from your measurements and settings. Check them against the plans, the adopted electrical code and your supplier before you order or install.</p><h3>Your data</h3><p>Takeoffs, project records and photos are stored on this device. Sign in to also keep them in your own account (photos and drawings in its private file storage).</p><h3>Open-source software</h3><ul><li>PDF.js (Apache License 2.0), Mozilla and contributors, draws PDF pages.</li><li>Inter typeface (SIL Open Font License 1.1) via Google Fonts, with system fonts as the fallback.</li></ul></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="abClose" class="on">Close</button></div></dialog>
 <dialog id="colDlg"><h2 style="margin:0 0 4px">App colors</h2><p class="sub" style="margin:0 0 10px">Pick a color set, or choose your own. Saved on this device.</p>
 <h3 class="colH">Light or dark</h3><div class="seg colMode"><button data-m="auto">Match iPad</button><button data-m="light">Light</button><button data-m="dark">Dark</button></div>
 <h3 class="colH">Color sets</h3><div id="colSets" class="colSets"></div>
@@ -641,9 +641,32 @@ const J=(k,d)=>{try{return JSON.parse(g(k))||d}catch(e){return d}};
 const SY={on:!!(SB_URL&&SB_KEY),ses:J('pullsheet:sync:ses',null),meta:J('pullsheet:sync:meta',{}),last:g('pullsheet:sync:last')||'',busy:false,err:'',inbox:{},since:'',init:g('pullsheet:sync:init')==='1',n:null,at:+g('pullsheet:sync:at')||0,applying:false,pending:0};
 let dev=g('pullsheet:sync:dev');if(!dev){dev=Math.random().toString(36).slice(2,10);s('pullsheet:sync:dev',dev)}
 const saveMeta=()=>s('pullsheet:sync:meta',JSON.stringify(SY.meta));
+/* last value both this device and the account agreed on, per item (kept in IndexedDB, not the small app storage).
+   When this device and another device both changed the same item, the two are merged record by record using it. */
+let BDB=null;function bdb(){if(BDB)return BDB;BDB=new Promise(res=>{try{const q=indexedDB.open('pullsheet-sync',1);q.onupgradeneeded=()=>q.result.createObjectStore('base');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});return BDB}
+async function bGet(k){const d=await bdb();if(!d)return undefined;return new Promise(res=>{try{const q=d.transaction('base').objectStore('base').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)}catch(e){res(undefined)}})}
+async function bSet(k,v){const d=await bdb();if(!d)return;return new Promise(res=>{try{const t=d.transaction('base','readwrite');if(v==null)t.objectStore('base').delete(k);else t.objectStore('base').put(v,k);t.oncomplete=t.onerror=t.onabort=()=>res()}catch(e){res()}})}
+const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const idList=a=>Array.isArray(a)&&a.length>0&&a.every(x=>isObj(x)&&x.id!=null);
+function m3(b,l,r,key){if(jeq(l,r))return l;if(b!==undefined&&jeq(b,l))return r;if(b!==undefined&&jeq(b,r))return l;
+ if(l===undefined)return r;if(r===undefined)return l;
+ if(Array.isArray(l)&&Array.isArray(r)&&(idList(l)||idList(r))&&l.concat(r).every(x=>isObj(x)&&x.id!=null)){
+  const bm=new Map((Array.isArray(b)?b:[]).filter(x=>isObj(x)&&x.id!=null).map(x=>[String(x.id),x])),rm=new Map(r.map(x=>[String(x.id),x])),lm=new Set(l.map(x=>String(x.id))),out=[];
+  l.forEach(x=>{const id=String(x.id);if(rm.has(id))out.push(m3(bm.get(id),x,rm.get(id)));else if(bm.has(id)&&jeq(bm.get(id),x))return;else out.push(x)});
+  r.forEach(x=>{const id=String(x.id);if(lm.has(id))return;if(bm.has(id)&&jeq(bm.get(id),x))return;out.push(x)});return out}
+ if(Array.isArray(l)&&Array.isArray(r)&&l.concat(r).every(x=>typeof x==='string')){const B=new Set(Array.isArray(b)?b:[]),L=new Set(l),R=new Set(r);return [...new Set(l.concat(r))].filter(x=>!(B.has(x)&&(!L.has(x)||!R.has(x))))}
+ if(isObj(l)&&isObj(r)){const B=isObj(b)?b:{},o={};new Set(Object.keys(l).concat(Object.keys(r))).forEach(k=>{const inL=k in l,inR=k in r,inB=k in B;
+   if(!inL&&inB&&inR&&jeq(B[k],r[k]))return;if(!inR&&inB&&inL&&jeq(B[k],l[k]))return;const v=m3(inB?B[k]:undefined,inL?l[k]:undefined,inR?r[k]:undefined,key==='seq'?'seq':k);if(v!==undefined)o[k]=v});return o}
+ if(key==='seq'&&typeof l==='number'&&typeof r==='number')return Math.max(l,r);
+ return l}
+function merge3(b,l,r){try{const B=b==null?undefined:JSON.parse(b),L=JSON.parse(l),R=JSON.parse(r);if(typeof L!=='object'||typeof R!=='object'||!L||!R)return l;return JSON.stringify(m3(B,L,R))}catch(e){return l}}
+window.psMerge3=merge3;
+/* after a merge the app still holds its older copy in memory; its next saves are merged on top until the page reloads */
+const STALE={};
 /* note every change the app makes, so it can be sent up */
 const oSet=Storage.prototype.setItem,oDel=Storage.prototype.removeItem;
-Storage.prototype.setItem=function(k,v){const old=this===LS?g(k):null;oSet.call(this,k,v);if(this===LS&&SY.ses&&!SY.applying&&MINE.test(k)&&!SKIP.test(k)&&old!==String(v)){SY.meta[k]={t:Date.now(),d:1};saveMeta();soon()}};
+Storage.prototype.setItem=function(k,v){if(this===LS&&STALE[k]!==undefined&&!SY.applying){const cur=g(k),mine=String(v);if(cur!=null&&cur!==STALE[k]){v=merge3(STALE[k],mine,cur)}STALE[k]=mine}const old=this===LS?g(k):null;oSet.call(this,k,v);if(this===LS&&SY.ses&&!SY.applying&&MINE.test(k)&&!SKIP.test(k)&&old!==String(v)){SY.meta[k]={t:Date.now(),d:1};saveMeta();soon()}};
 Storage.prototype.removeItem=function(k){oDel.call(this,k);if(this===LS&&SY.ses&&!SY.applying&&MINE.test(k)&&!SKIP.test(k)){SY.meta[k]={t:Date.now(),d:1,x:1};saveMeta();soon()}};
 let st=null;function soon(){clearTimeout(st);st=setTimeout(()=>sync(false),4000)}
 async function api(path,o){o=o||{};const h=Object.assign({apikey:SB_KEY,'Content-Type':'application/json'},o.h||{});if(o.auth!==false&&SY.ses)h.Authorization='Bearer '+SY.ses.access_token;
@@ -661,18 +684,22 @@ async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;first=!!first||!SY
   while(more){const rows=await api('/rest/v1/pullsheet_kv?select=k,v,deleted,updated_at,cmod,device&updated_at=gt.'+encodeURIComponent(since)+'&order=updated_at.asc&limit=200');
    rows.forEach(r=>{since=r.updated_at;if(r.device===dev&&!first){delete SY.inbox[r.k];return}
     if(first){const cur=g(r.k);let v=r.deleted?null:psClean(r.v);if(cur!==null&&v!==null&&cur!==v){v=mergeV(cur,v);if(v!==r.v)SY.meta[r.k]={t:Date.now(),d:1}}
-     SY.applying=true;try{if(v===null){if(cur!==null){oDel.call(LS,r.k);got++}}else if(cur!==v){oSet.call(LS,r.k,v);got++}}finally{SY.applying=false}}
-    else{const cur=g(r.k);if((r.deleted?null:r.v)!==cur)SY.inbox[r.k]=r;else delete SY.inbox[r.k]}});
+     SY.applying=true;try{if(v===null){if(cur!==null){oDel.call(LS,r.k);got++}}else if(cur!==v){oSet.call(LS,r.k,v);got++}}finally{SY.applying=false}if(!r.deleted&&v===r.v)bSet(r.k,r.v)}
+    else{const cur=g(r.k);if((r.deleted?null:r.v)!==cur)SY.inbox[r.k]=r;else{delete SY.inbox[r.k];if(!r.deleted)bSet(r.k,r.v)}}});
    more=rows.length===200}
   if(first||!Object.keys(SY.inbox).length){SY.last=since;s('pullsheet:sync:last',since)}else SY.since=since;saveMeta();
   if(!first&&Object.keys(SY.inbox).length)got=Object.keys(SY.inbox).length;
   /* 2. first time on this device: send up anything the account does not have yet */
   if(first){const have=new Set((await api('/rest/v1/pullsheet_kv?select=k')).map(r=>r.k));for(let i=0;i<LS.length;i++){const k=LS.key(i);if(MINE.test(k)&&!SKIP.test(k)&&!have.has(k)&&!SY.meta[k])SY.meta[k]={t:Date.now(),d:1}}saveMeta()}
-  /* 3. send our changes up */
-  const ks=Object.keys(SY.meta).filter(k=>SY.meta[k].d);
+  /* 3. send our changes up. If another device changed the same item since we last agreed, merge record by record first */
+  const ks=Object.keys(SY.meta).filter(k=>SY.meta[k].d);const merged=[];
+  for(const k of ks){const r=SY.inbox[k];if(!r||r.device===dev||r.deleted||SY.meta[k].x)continue;const cur=g(k);if(cur==null||typeof r.v!=='string')continue;
+   const base=await bGet(k),mv=merge3(base,cur,psClean(r.v));if(mv!==cur){if(STALE[k]===undefined)STALE[k]=cur;SY.applying=true;try{oSet.call(LS,k,mv)}finally{SY.applying=false}merged.push(k)}delete SY.inbox[k]}
+  if(merged.length&&window.dbg)dbg('sync merged',merged.join(', '));
   for(let i=0;i<ks.length;i+=25){const part=ks.slice(i,i+25).map(k=>{const m=SY.meta[k],v=g(k);return{user_id:SY.ses.uid,k,v:m.x||v===null?null:v,deleted:!!(m.x||v===null),cmod:m.t,device:dev}});
    await api('/rest/v1/pullsheet_kv?on_conflict=user_id,k',{m:'POST',b:part,h:{Prefer:'resolution=merge-duplicates,return=minimal'}});
-   part.forEach(p=>{delete SY.inbox[p.k];if(SY.meta[p.k]&&SY.meta[p.k].t===p.cmod)delete SY.meta[p.k]});saveMeta()}
+   for(const p of part){delete SY.inbox[p.k];if(SY.meta[p.k]&&SY.meta[p.k].t===p.cmod)delete SY.meta[p.k];await bSet(p.k,p.deleted?null:p.v)}saveMeta()}
+  if(merged.length){got=got||merged.length;SY.merged=(SY.merged||0)+merged.length}
   SY.at=Date.now();s('pullsheet:sync:at',String(SY.at));if(first){SY.init=true;s('pullsheet:sync:init','1')}
   try{const r=await api('/rest/v1/pullsheet_kv?select=k&deleted=eq.false');SY.n=r.length}catch(e){}
  }catch(e){SY.err=/fetch|network|load/i.test(e.message)?'Could not reach the server. Will try again.':e.message}
@@ -683,8 +710,8 @@ function mergeV(a,b){try{const A=JSON.parse(a),B=JSON.parse(b);
  if(Array.isArray(A)&&Array.isArray(B)){if(A.every(x=>x&&x.id!=null)&&B.every(x=>x&&x.id!=null)){const ids=new Set(B.map(x=>x.id));return JSON.stringify(B.concat(A.filter(x=>!ids.has(x.id))))}
   if(A.every(x=>typeof x==='string')&&B.every(x=>typeof x==='string'))return JSON.stringify([...new Set(B.concat(A))])}}catch(e){}return b}
 /* changes from other devices wait here until the page reloads, so nothing the app holds in memory is overwritten */
-function applyInbox(){SY.applying=true;try{Object.values(SY.inbox).forEach(r=>{const m=SY.meta[r.k];if(m&&m.d&&m.t>(+r.cmod||0))return;if(r.deleted)oDel.call(LS,r.k);else oSet.call(LS,r.k,psClean(r.v));delete SY.meta[r.k]})}finally{SY.applying=false}
- SY.inbox={};if(SY.since){SY.last=SY.since;s('pullsheet:sync:last',SY.since)}saveMeta()}
+function applyInbox(){const P=[];SY.applying=true;try{Object.values(SY.inbox).forEach(r=>{const m=SY.meta[r.k];if(m&&m.d&&m.t>(+r.cmod||0))return;if(r.deleted){oDel.call(LS,r.k);P.push(bSet(r.k,null))}else{const v=psClean(r.v);oSet.call(LS,r.k,v);P.push(bSet(r.k,v))}delete SY.meta[r.k]})}finally{SY.applying=false}
+ SY.inbox={};if(SY.since){SY.last=SY.since;s('pullsheet:sync:last',SY.since)}saveMeta();return Promise.all(P).catch(()=>{})}
 function out(keepData){SY.ses=null;try{['ses','last','meta','init'].forEach(x=>oDel.call(LS,'pullsheet:sync:'+x))}catch(e){}SY.meta={};SY.last='';SY.init=false;SY.n=null;ui()}
 async function signIn(email,pw,create){if(!SY.on)throw new Error('Sign-in is not set up yet.');
  if(create){const d=await api('/auth/v1/signup',{m:'POST',b:{email,password:pw},auth:false});if(!d.access_token)return'Check your email and tap the link to confirm, then sign in here.';keep(d)}
@@ -713,7 +740,7 @@ document.addEventListener('click',async ev=>{const t=ev.target;
   if(!em||pw.length<6){m.textContent='Type your email and a password of at least 6 characters.';return}m.style.color='var(--mute)';m.textContent=nwB?'Creating your account…':'Signing in…';
   try{const note=await signIn(em,pw,!!nwB);if(note){m.style.color='var(--mute)';m.textContent=note}else draw()}catch(e){m.style.color='var(--warn)';m.textContent=/invalid/i.test(e.message)?'That email and password do not match.':e.message}}});
 window.addEventListener('pullsheet-sync',()=>{const n=document.getElementById('syncNote');if(n)n.classList.remove('hide')});
-document.addEventListener('click',e=>{if(e.target.closest('#syncNote')){applyInbox();location.reload()}});
+document.addEventListener('click',e=>{if(e.target.closest('#syncNote')){applyInbox().then(()=>location.reload())}});
 addEventListener('online',()=>sync(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(false)});setInterval(()=>sync(false),60000);
 /* on open: pull first; if something new arrived before the person started working, load it */
 let touched=false;['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>{touched=true},{once:true,capture:true}));
@@ -732,13 +759,13 @@ async function fDown(path){const h=await hdr();const r=await fetch(SB_URL+'/stor
 async function fDel(path){const h=await hdr();const r=await fetch(SB_URL+'/storage/v1/object/'+FB,{method:'DELETE',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({prefixes:[path]})});if(!r.ok)throw new Error('Could not remove ('+r.status+')')}
 window.PSYNC={SY,sync,signIn,out,ui,fList,fUp,fDown,fDel,signedIn:()=>!!(SY.on&&SY.ses),fname};
 addEventListener('load',()=>{ui();if(SY.ses)sync(false)});
-window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('pullsheet:reloaded')||0;if(!touched&&Date.now()-r0>30000){applyInbox();sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));location.reload()}});
+window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('pullsheet:reloaded')||0;if(!touched&&Date.now()-r0>30000){sessionStorage.setItem('pullsheet:reloaded',String(Date.now()));applyInbox().then(()=>location.reload())}});
 })();
 </script>
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-14a-fixes');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-14b-merge');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -2996,7 +3023,7 @@ function prjLabel(){const b=$('#prjB');if(b)b.querySelector('span').textContent=
 function prjReset(){S.items=[];S.meas=[];S.zones=[];S.notes=[];S.marks=[];S.scales={};S.page=1;S.pages=0;S.pts=[];S.cal=[];S.doc=null;S.img=null;S.key=null;S.ovl={};S.cad={};S.item=null;S.hover=null;S.formName='';MU.sel=null;MU.d=null;
  $('#empty').classList.remove('hide');$('#stage').style.display='';if(typeof M!=='undefined')M.zone='all';hud.getContext('2d').clearRect(0,0,hud.width,hud.height);setTool('pan');$('#pg').textContent='–';scaleInfo();msg('Open a PDF or image drawing to begin.')}
 function prjSwitch(id){if(id===PRJ.cur)return;pmSave();PRJ.cur=id;prjSave();prjAfter()}
-function prjAfter(){prjReset();PM=pmBlank();pmLoad();PT='dash';PF={q:'',st:''};prjLabel();panel();if(!$('#pm').classList.contains('hide'))pmRender()}
+function prjAfter(){prjReset();PM=pmBlank();pmLoad();setTimeout(()=>{if(window.psPhotos)psPhotos.phBoot()},300);PT='dash';PF={q:'',st:''};prjLabel();panel();if(!$('#pm').classList.contains('hide'))pmRender()}
 function prjNew(name){const id='p'+uid();pmSave();PRJ.list.push({id,name});PRJ.cur=id;prjSave();prjAfter()}
 async function prjDelete(id){const p=PRJ.list.find(x=>x.id===id);if(!p||PRJ.list.length<2)return;
  try{if(p.legacy)localStorage.removeItem('takeoff:pm');else{const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k===('takeoff:pm:'+id)||k.indexOf('takeoff:@'+id+':')===0)del.push(k)}del.forEach(k=>localStorage.removeItem(k))}}catch(e){}
@@ -3219,15 +3246,53 @@ async function fsAct(a,id,btn){
  if(a==='ren'){const r=await fsGet(id);if(!r)return;askName('Rename',r.name,async v=>{r.name=v;await fsPut(r);pmRender()});return}
  if(a==='del'){if(!btn.dataset.s){btn.dataset.s=1;btn.textContent='Tap again';return}const r=await fsGet(id);if(r&&r.kind==='filled')try{localStorage.removeItem('takeoff:form:'+id)}catch(e){}await fsDel(id);pmRender()}}
 /* photos */
-function pmPhotos(){const sz=(JSON.stringify(PM).length/1048576).toFixed(1);
- let h='<div class="card"><div class="pmhead"><h2>Photos</h2><span class="sp"></span><label class="btnlike on">+ Add photos<input id="pmPhIn" type="file" accept="image/*" multiple class="hide"></label></div><div class="sub">Photos are shrunk to save space. Project storage used: about '+sz+' MB of roughly 5 MB.</div>';
- h+=PM.photos.length?'<div class="phgrid">'+PM.photos.slice().reverse().map(p=>'<button class="ph" data-ph="'+p.id+'"><img src="'+psPic(p.src)+'" alt=""><span>'+(p.pin?'📍 ':'')+esc(p.cap||p.loc||p.date||'')+'</span></button>').join('')+'</div>':'<div class="sub" style="padding:14px 4px">No photos yet.</div>';return h+'</div>'}
+function pmPhotos(){const inAcct=window.PSYNC&&PSYNC.signedIn();
+ let h='<div class="card"><div class="pmhead"><h2>Photos</h2><span class="sp"></span><label class="btnlike on">+ Add photos<input id="pmPhIn" type="file" accept="image/*" multiple class="hide"></label></div><div class="sub">Photos are shrunk to save space and kept in this device\'s file storage'+(inAcct?' and in your account, so your other devices get them too':'. Sign in to save them to your account')+'.</div>';
+ h+=PM.photos.length?'<div class="phgrid">'+PM.photos.slice().reverse().map(p=>'<button class="ph" data-ph="'+p.id+'"><img data-phid="'+esc(p.id)+'" src="'+phSrc(p)+'" alt=""><span>'+(p.pin?'📍 ':'')+esc(p.cap||p.loc||p.date||'')+'</span></button>').join('')+'</div>':'<div class="sub" style="padding:14px 4px">No photos yet.</div>';return h+'</div>'}
+
+/* ===== photo store (build 14b): photo pictures live in this device's file storage (IndexedDB), not the small app storage.
+   The project keeps only the photo's details. When signed in, each photo is also saved to the account's private file storage (p.cp). ===== */
+const PH_BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const PHC={},PHW={};let PHDB=null;
+function phdb(){if(PHDB)return PHDB;PHDB=new Promise(res=>{try{const q=indexedDB.open('pullsheet-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('ph');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});return PHDB}
+async function phIdb(mode,fn){const d=await phdb();if(!d)throw new Error('no file storage');return new Promise((res,rej)=>{try{const t=d.transaction('ph',mode),st=t.objectStore('ph');let out;const q=fn(st);if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('file storage error'))}catch(e){rej(e)}})}
+const phPut=(id,src)=>phIdb('readwrite',st=>st.put(src,String(id)));
+const phGet=id=>phIdb('readonly',st=>st.get(String(id))).catch(()=>undefined);
+const phDelL=id=>phIdb('readwrite',st=>st.delete(String(id))).catch(()=>{});
+function phSrc(p){if(!p)return PH_BLANK;if(p.src)return psPic(p.src);const v=PHC[p.id];if(v)return v;phWant(p);return PH_BLANK}
+function phShow(id){const v=PHC[id];if(!v)return;document.querySelectorAll('img[data-phid]').forEach(i=>{if(i.dataset.phid===String(id)&&i.getAttribute('src')!==v)i.src=v})}
+const b2d=b=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(b)});
+async function phWant(p){const id=p&&p.id;if(!id||PHC[id]||PHW[id])return;PHW[id]=1;let v;try{v=await phGet(id);
+  if(!v&&p.cp&&window.PSYNC&&PSYNC.signedIn()){try{const bl=await PSYNC.fDown(p.cp);const d=await b2d(bl);if(d&&/^data:image\//.test(d)){v=d;try{await phPut(id,d)}catch(e){}}}catch(e){dbg('photo download failed',id,e.message)}}
+  if(v&&typeof v==='string'){PHC[id]=psPic(v);phShow(id)}}finally{setTimeout(()=>{delete PHW[id]},PHC[id]?0:30000)}}
+/* a new photo: picture to file storage first; only if that fails is it kept in the project as before */
+async function phNew(src){const rec={id:uid(),cap:'',loc:'',date:today()};try{await phPut(rec.id,src);if(await phGet(rec.id)===src){PHC[rec.id]=src;return rec}}catch(e){dbg('photo file storage failed',e.message)}rec.src=src;return rec}
+async function phForget(p){if(!p)return;delete PHC[p.id];phDelL(p.id);if(p.cp&&window.PSYNC&&PSYNC.signedIn())PSYNC.fDel(p.cp).catch(e=>dbg('photo cloud remove failed',e.message))}
+/* move pictures still kept inside project data (older builds) into file storage; only removed from the project once safely stored */
+async function phMoveList(list){let n=0;for(const p of list||[]){if(!p||!p.id||!p.src||!/^data:image\//.test(p.src))continue;try{await phPut(p.id,p.src);if(await phGet(p.id)===p.src){PHC[p.id]=p.src;delete p.src;n++}}catch(e){dbg('photo move failed',e.message);break}}return n}
+let phBusy=false;
+async function phBoot(){if(phBusy)return;phBusy=true;try{
+  const cur=pmKey();let n=await phMoveList(PM.photos);if(n){pmSave();dbg('moved photos to file storage',n)}
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k===cur||!/^takeoff:pm(:|$)/.test(k))continue;let d;try{d=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+   if(d&&Array.isArray(d.photos)&&d.photos.some(p=>p&&p.src)){const m=await phMoveList(d.photos);if(m){try{localStorage.setItem(k,JSON.stringify(d));dbg('moved photos to file storage',k,m)}catch(e){}}}}
+  (PM.photos||[]).forEach(p=>{if(!p.src&&!PHC[p.id])phWant(p)});
+  await phUpAll()}finally{phBusy=false}}
+/* send this project's photos to the account's file storage (signed in only) */
+let phUpT=null;function phUpSoon(){clearTimeout(phUpT);phUpT=setTimeout(phUpAll,3000)}
+async function phUpAll(){if(!window.PSYNC||!PSYNC.signedIn()||!navigator.onLine)return;const k=pmKey();let ch=0;
+  for(const p of (PM.photos||[]).slice()){if(p.cp||p.src)continue;const v=PHC[p.id]||await phGet(p.id);if(!v)continue;
+   try{const bl=await (await fetch(v)).blob();const f=new File([bl],p.id+'.jpg',{type:bl.type||'image/jpeg'});const path=await PSYNC.fUp('photos',f);
+    if(pmKey()!==k)return;const q=PM.photos.find(x=>x.id===p.id);if(q){q.cp=path;ch=1}}catch(e){dbg('photo upload failed',e.message);break}}
+  if(ch)pmSave()}
+window.psPhotos={phSrc,phNew,phForget,phBoot,phUpAll,phGet,PHC};
+addEventListener('load',()=>setTimeout(()=>{phBoot().catch(e=>dbg('photo boot failed',e.message))},600));
+addEventListener('online',()=>phUpSoon());
 function pmShrink(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=1000,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.7))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
-async function pmAddPhotos(files){for(const f of files){const src=await pmShrink(f);if(!src)continue;PM.seq.photos=(PM.seq.photos||0)+1;PM.photos.push({id:uid(),no:PM.seq.photos,src,cap:'',loc:'',date:today()});if(!pmSave()){PM.photos.pop();break}}pmRender()}
+async function pmAddPhotos(files){for(const f of files){const src=await pmShrink(f);if(!src)continue;PM.seq.photos=(PM.seq.photos||0)+1;const rec=await phNew(src);rec.no=PM.seq.photos;PM.photos.push(rec);if(!pmSave()){PM.photos.pop();phForget(rec);break}}pmRender();phUpSoon()}
 function pmPhotoView(id){const p=PM.photos.find(x=>x.id===id);if(!p)return;const d=$('#pmDlg');
- d.innerHTML='<img src="'+psPic(p.src)+'" alt="" style="width:100%;max-height:50vh;object-fit:contain;border-radius:10px;background:#000">'+(window.phPinBar?phPinBar(p):'')+'<div class="form" style="margin-top:8px">'+pmField(F('cap','Caption','text',0,1),p.cap)+pmField(F('loc','Location / room','loc'),p.loc)+pmField(F('date','Date','date'),p.date)+'</div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="pmDel" class="danger">Delete</button><span class="sp"></span><button id="pmCancel">Close</button><button id="pmSaveB" class="on">Save</button></div>';
+ d.innerHTML='<img data-phid="'+esc(p.id)+'" src="'+phSrc(p)+'" alt="" style="width:100%;max-height:50vh;object-fit:contain;border-radius:10px;background:#000">'+(window.phPinBar?phPinBar(p):'')+'<div class="form" style="margin-top:8px">'+pmField(F('cap','Caption','text',0,1),p.cap)+pmField(F('loc','Location / room','loc'),p.loc)+pmField(F('date','Date','date'),p.date)+'</div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="pmDel" class="danger">Delete</button><span class="sp"></span><button id="pmCancel">Close</button><button id="pmSaveB" class="on">Save</button></div>';
  d.showModal();$('#pmCancel').onclick=()=>d.close();
- $('#pmDel').onclick=()=>{if($('#pmDel').dataset.s){PM.photos=PM.photos.filter(x=>x.id!==id);pmSave();d.close();pmRender()}else{$('#pmDel').dataset.s=1;$('#pmDel').textContent='Tap again to delete'}};
+ $('#pmDel').onclick=()=>{if($('#pmDel').dataset.s){phForget(p);PM.photos=PM.photos.filter(x=>x.id!==id);pmSave();d.close();pmRender()}else{$('#pmDel').dataset.s=1;$('#pmDel').textContent='Tap again to delete'}};
  $('#pmSaveB').onclick=()=>{d.querySelectorAll('[data-f]').forEach(el=>{p[el.dataset.f]=el.value.trim()});pmSave();d.close();pmRender()}}
 const pmEl=$('#pm');
 pmEl.addEventListener('click',e=>{const fa=e.target.closest('[data-fa]');if(fa){const row=fa.closest('[data-fid]');if(row)fsAct(fa.dataset.fa,row.dataset.fid,fa);return}
@@ -3369,7 +3434,7 @@ function grDoc(){const g=grG(),R=grData(),e=x=>esc(x==null?'':String(x)),acc=(ge
   sec('Safety',R.saf.length?'<ul>'+R.saf.map(r=>'<li>'+e(dn(r.date))+' '+e(r.kind||'')+': '+e(r.title)+'</li>').join('')+'</ul>':'')+'</div></div>';
  h+='<div class="cols"><div>'+sec('Next week ('+e(dn(R.na))+' to '+e(dn(R.nb))+')',(R.next.length?'<ul>'+R.next.map(r=>'<li>'+e(r.title)+(r.loc?' ('+e(r.loc)+')':'')+'</li>').join('')+'</ul>':'<div style="color:#666">Nothing on the schedule.</div>')+(R.la?'<div style="margin-top:3px">Planned crew: '+R.la.map(x=>e(dn(x.d).split(' ')[0])+' <b>'+x.n+'</b>').join(' · ')+'</div>':''))+'</div><div>'+
   sec('Deliveries',R.dl.length?'<ul>'+R.dl.map(r=>'<li>'+e(r.title)+' – '+e(r.status)+'</li>').join('')+'</ul>':'')+'</div></div>';
- if(g.ph&&R.ph.length)h+=sec('Photos','<div class="ph">'+R.ph.map(p=>'<figure><img src="'+psPic(p.src)+'"><figcaption>'+e(dn(p.date))+(p.cap?' · '+e(p.cap):'')+'</figcaption></figure>').join('')+'</div>');
+ if(g.ph&&R.ph.length)h+=sec('Photos','<div class="ph">'+R.ph.map(p=>'<figure><img data-phid="'+esc(p.id)+'" src="'+phSrc(p)+'"><figcaption>'+e(dn(p.date))+(p.cap?' · '+e(p.cap):'')+'</figcaption></figure>').join('')+'</div>');
  return h+'</body></html>'}
 function grHtml(){const g=grG(),R=grData(),e=esc;
  let h='<div class="card"><div class="pmhead"><h2>Weekly GC report</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><button data-gr="prev" style="min-height:44px">◀ Earlier</button><label class="sub" style="font-weight:700">Week starting<input type="date" data-grf="wk" value="'+e(g.wk)+'" style="display:block;min-height:44px;font-size:16px"></label><button data-gr="next" style="min-height:44px">Later ▶</button>'+
@@ -3599,6 +3664,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-14b',t:'Safer syncing and more room for photos',x:'If two devices change the same project at the same time, both sets of changes are now kept. Photos are now saved in the device\'s file storage (and your account when signed in), so they no longer fill up the app\'s small storage. Photos you already have were moved over.'},
  {b:'2026-12-14a',t:'Fixes from testing',x:'Drawing text that was missing on some PDFs now shows. You can type lengths like 12\'-6" the way plans write them. The top bar fits on iPad, Undo only works on the takeoff screen, and Done on the drawing bar keeps a homerun you were still drawing. Box fill counts studs and hickeys the NEC way.'},
  {b:'2026-12-13u',t:'Safety fixes',x:'PDFs can no longer run hidden code, backups and synced data are checked before use, an older copy from another device can no longer replace your newer work, and you now get a warning if the device runs out of storage.'},
  {b:'2026-12-13t',t:'Overlay fix',x:'A sheet laid over the drawing now stays in view when you zoom in close.'},
@@ -3762,7 +3828,7 @@ window.phClick=function(e){const q=ptr(e);
  if(S.tool!=='pan'&&S.tool!=='note')return false;let best=null,bd=1e9;onPage().forEach(p=>{const d=Math.hypot(p.pin.u*S.base.w-q.x,p.pin.v*S.base.h-q.y)*S.zoom;if(d<24&&d<bd){bd=d;best=p}});
  if(best){pmPhotoView(best.id);return true}return false};
 function phList(){const el=document.getElementById('phList');if(!el)return;const l=S.key?onPage():[];
- el.innerHTML=l.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+l.map(p=>'<button data-phgo="'+p.id+'" style="padding:0;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)" title="'+esc(p.cap||'')+'"><img src="'+psPic(p.src)+'" alt="" style="width:100%;height:100%;object-fit:cover"></button>').join('')+'</div>':'<div class="sub" style="margin-top:4px">'+(S.key?'No photos on this page yet.':'Open a drawing first.')+'</div>'}
+ el.innerHTML=l.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+l.map(p=>'<button data-phgo="'+p.id+'" style="padding:0;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)" title="'+esc(p.cap||'')+'"><img data-phid="'+esc(p.id)+'" src="'+phSrc(p)+'" alt="" style="width:100%;height:100%;object-fit:cover"></button>').join('')+'</div>':'<div class="sub" style="margin-top:4px">'+(S.key?'No photos on this page yet.':'Open a drawing first.')+'</div>'}
 window.phPinBar=function(p){const here=p.pin&&p.pin.k===S.key;return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(p.pin?(here?'<button data-phact="show" data-id="'+p.id+'">Show on plan</button>':'<span class="sub" style="align-self:center">Pinned on another drawing.</span>')+'<button data-phact="move" data-id="'+p.id+'">Move pin</button><button data-phact="unpin" data-id="'+p.id+'">Take off plan</button>':(S.key?'<button data-phact="move" data-id="'+p.id+'" class="on">Pin on the open drawing</button>':''))+'</div>'};
 async function place(id){const d=document.getElementById('pmDlg');if(d&&d.open)d.close();showView('take');if(typeof setTool==='function')setTool('pan');placing=id;msg('Tap the plan where this photo was taken.')}
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-phact]');if(a){const p=(PM.photos||[]).find(x=>x.id===a.dataset.id);if(!p)return;const act=a.dataset.phact;
@@ -3771,8 +3837,8 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-phac
   if(act==='show'){const d=document.getElementById('pmDlg');if(d&&d.open)d.close();showView('take');if(p.pin.page!==S.page)await go(p.pin.page);centerOn(p.pin.u*S.base.w,p.pin.v*S.base.h);return}}
  const g=e.target.closest('[data-phgo]');if(g){const p=PM.photos.find(x=>x.id===g.dataset.phgo);if(p){centerOn(p.pin.u*S.base.w,p.pin.v*S.base.h);pmPhotoView(p.id)}}});
 document.addEventListener('change',async e=>{if(e.target.id!=='phPinIn')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!S.key){msg('Open a drawing first.',true);return}
- const src=await pmShrink(f);if(!src){msg('Could not read that photo.',true);return}PM.seq.photos=(PM.seq.photos||0)+1;const p={id:uid(),no:PM.seq.photos,src,cap:'',loc:'',date:today()};PM.photos.push(p);if(!pmSave()){PM.photos.pop();msg('Storage is full, so the photo was not saved. Delete old photos in Project, Photos.',true);return}
- place(p.id)});
+ const src=await pmShrink(f);if(!src){msg('Could not read that photo.',true);return}PM.seq.photos=(PM.seq.photos||0)+1;const p=await phNew(src);p.no=PM.seq.photos;PM.photos.push(p);if(!pmSave()){PM.photos.pop();phForget(p);msg('Storage is full, so the photo was not saved. Delete old photos in Project, Photos.',true);return}
+ phUpSoon();place(p.id)});
 /* keep the side list current */
 const oP=window.panel;if(typeof oP==='function'){window.panel=function(){const r=oP.apply(this,arguments);phList();return r};try{panel=window.panel}catch(e){}}
 phList();
