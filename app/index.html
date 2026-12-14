@@ -612,12 +612,23 @@ body.field [data-pt="gcr"],body.field [data-pt="bva"],body.field [data-pt="panel
   <div id="ndPages" style="margin-top:8px"></div>
   <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button id="ndMove">Move pin</button><button id="ndDel">Delete</button><span class="sp"></span><button id="ndOk" class="on">Done editing</button></div></dialog>
 <dialog id="dlg"><b id="dlgT"></b><p class="sub" id="dlgS"></p><textarea id="dlgTa" spellcheck="false"></textarea>
-  <div class="bar" style="padding:8px 0 0;border:0;background:none"><button id="dTsv" class="on">Takeoff</button><button id="dMat">Materials</button><button id="dJson">Backup</button><select id="dLay" class="hide" aria-label="Layout" style="max-width:46%"><option value="simple">Simple list (part, qty)</option><option value="grp">By category</option><option value="flat">One flat list</option><option value="mx">Rooms across</option><option value="est">Priced estimate</option></select><span class="sp"></span><button id="dRestore" class="hide">Restore</button><button id="dDl" class="hide">Download</button><button id="dCopy">Copy</button><button id="dClose">Close</button></div></dialog>
-<script>/* ===== Pullsheet cloud sync (Supabase, plain REST) =====
+  <div class="bar" style="padding:8px 0 0;border:0;background:none"><button id="dTsv" class="on">Takeoff</button><button id="dMat">Materials</button><button id="dJson">Takeoff copy</button><select id="dLay" class="hide" aria-label="Layout" style="max-width:46%"><option value="simple">Simple list (part, qty)</option><option value="grp">By category</option><option value="flat">One flat list</option><option value="mx">Rooms across</option><option value="est">Priced estimate</option></select><span class="sp"></span><button id="dRestore" class="hide">Restore</button><button id="dDl" class="hide">Download</button><button id="dCopy">Copy</button><button id="dClose">Close</button></div></dialog>
+<script>
+/* ===== Pullsheet cloud sync (Supabase, plain REST) =====
    Saves the app's own data (projects, takeoffs, prices, assemblies, settings) to the signed-in user's account.
    Drawings (PDF files) stay on each device. Each saved item is one row; newest change wins per item. */
 (function(){
 const SB_URL='https://dnhnljtwvsjsmipkujxv.supabase.co', SB_KEY='sb_publishable__yFUfCOo9O8O4STx8ljYNQ__3Zu1mM8'; /* filled in once the Supabase project exists */
+/* values that come from outside this device (other devices, backup files) are checked before use:
+   colors must be colors, ids plain text, pictures real pictures. Normal data passes unchanged. */
+function psClean(v){if(typeof v!=='string'||!/^\s*[\[{]/.test(v))return v;let o;try{o=JSON.parse(v)}catch(e){return v}return psCleanObj(o)?JSON.stringify(o):v}
+function psCleanObj(o){let ch=0;const C=/^#[0-9a-fA-F]{3,8}$/,BAD=/[<>"'`&\\]/g,PIC=/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+\/=]*$/;
+ const w=(x,d)=>{if(d>40||!x||typeof x!=='object')return;for(const k of Object.keys(x)){const y=x[k];if(typeof y==='string'){let z=y;
+  if(k==='color'||k==='col'||k==='bar'||k==='acc'){if(y&&!C.test(y))z='#888888'}
+  else if(k==='src'){if(y&&y!=='page'&&y!=='file'&&!PIC.test(y))z=''}
+  else if(k==='id'||k==='item'||k==='assemblyId'||k==='pid'||k==='ly')z=y.replace(BAD,'');
+  if(z!==y){x[k]=z;ch=1}}else w(y,d+1)}};w(o,0);return ch}
+window.psClean=psClean;window.psCleanObj=psCleanObj;
 const LS=window.localStorage, SKIP=/^(takeoff:(log|rend|idb|noidb2)|pullsheet:sync)/, MINE=/^(takeoff:|pullsheet:)/;
 const g=k=>{try{return Storage.prototype.getItem.call(LS,k)}catch(e){return null}}, s=(k,v)=>{try{Storage.prototype.setItem.call(LS,k,v)}catch(e){}};
 const J=(k,d)=>{try{return JSON.parse(g(k))||d}catch(e){return d}};
@@ -642,8 +653,8 @@ async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;first=!!first||!SY
   /* 1. bring down what changed on other devices */
   let since=SY.last||'1970-01-01T00:00:00Z',more=true;
   while(more){const rows=await api('/rest/v1/pullsheet_kv?select=k,v,deleted,updated_at,cmod,device&updated_at=gt.'+encodeURIComponent(since)+'&order=updated_at.asc&limit=200');
-   rows.forEach(r=>{since=r.updated_at;if(r.device===dev&&!first)return;
-    if(first){const cur=g(r.k);let v=r.deleted?null:r.v;if(cur!==null&&v!==null&&cur!==v){v=mergeV(cur,v);if(v!==r.v)SY.meta[r.k]={t:Date.now(),d:1}}
+   rows.forEach(r=>{since=r.updated_at;if(r.device===dev&&!first){delete SY.inbox[r.k];return}
+    if(first){const cur=g(r.k);let v=r.deleted?null:psClean(r.v);if(cur!==null&&v!==null&&cur!==v){v=mergeV(cur,v);if(v!==r.v)SY.meta[r.k]={t:Date.now(),d:1}}
      SY.applying=true;try{if(v===null){if(cur!==null){oDel.call(LS,r.k);got++}}else if(cur!==v){oSet.call(LS,r.k,v);got++}}finally{SY.applying=false}}
     else{const cur=g(r.k);if((r.deleted?null:r.v)!==cur)SY.inbox[r.k]=r;else delete SY.inbox[r.k]}});
    more=rows.length===200}
@@ -655,7 +666,7 @@ async function sync(first){if(!SY.on||!SY.ses||SY.busy)return;first=!!first||!SY
   const ks=Object.keys(SY.meta).filter(k=>SY.meta[k].d);
   for(let i=0;i<ks.length;i+=25){const part=ks.slice(i,i+25).map(k=>{const m=SY.meta[k],v=g(k);return{user_id:SY.ses.uid,k,v:m.x||v===null?null:v,deleted:!!(m.x||v===null),cmod:m.t,device:dev}});
    await api('/rest/v1/pullsheet_kv?on_conflict=user_id,k',{m:'POST',b:part,h:{Prefer:'resolution=merge-duplicates,return=minimal'}});
-   part.forEach(p=>{if(SY.meta[p.k]&&SY.meta[p.k].t===p.cmod)delete SY.meta[p.k]});saveMeta()}
+   part.forEach(p=>{delete SY.inbox[p.k];if(SY.meta[p.k]&&SY.meta[p.k].t===p.cmod)delete SY.meta[p.k]});saveMeta()}
   SY.at=Date.now();s('pullsheet:sync:at',String(SY.at));if(first){SY.init=true;s('pullsheet:sync:init','1')}
   try{const r=await api('/rest/v1/pullsheet_kv?select=k&deleted=eq.false');SY.n=r.length}catch(e){}
  }catch(e){SY.err=/fetch|network|load/i.test(e.message)?'Could not reach the server. Will try again.':e.message}
@@ -666,7 +677,7 @@ function mergeV(a,b){try{const A=JSON.parse(a),B=JSON.parse(b);
  if(Array.isArray(A)&&Array.isArray(B)){if(A.every(x=>x&&x.id!=null)&&B.every(x=>x&&x.id!=null)){const ids=new Set(B.map(x=>x.id));return JSON.stringify(B.concat(A.filter(x=>!ids.has(x.id))))}
   if(A.every(x=>typeof x==='string')&&B.every(x=>typeof x==='string'))return JSON.stringify([...new Set(B.concat(A))])}}catch(e){}return b}
 /* changes from other devices wait here until the page reloads, so nothing the app holds in memory is overwritten */
-function applyInbox(){SY.applying=true;try{Object.values(SY.inbox).forEach(r=>{const m=SY.meta[r.k];if(m&&m.d&&m.t>(+r.cmod||0))return;if(r.deleted)oDel.call(LS,r.k);else oSet.call(LS,r.k,r.v);delete SY.meta[r.k]})}finally{SY.applying=false}
+function applyInbox(){SY.applying=true;try{Object.values(SY.inbox).forEach(r=>{const m=SY.meta[r.k];if(m&&m.d&&m.t>(+r.cmod||0))return;if(r.deleted)oDel.call(LS,r.k);else oSet.call(LS,r.k,psClean(r.v));delete SY.meta[r.k]})}finally{SY.applying=false}
  SY.inbox={};if(SY.since){SY.last=SY.since;s('pullsheet:sync:last',SY.since)}saveMeta()}
 function out(keepData){SY.ses=null;try{['ses','last','meta','init'].forEach(x=>oDel.call(LS,'pullsheet:sync:'+x))}catch(e){}SY.meta={};SY.last='';SY.init=false;SY.n=null;ui()}
 async function signIn(email,pw,create){if(!SY.on)throw new Error('Sign-in is not set up yet.');
@@ -721,7 +732,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-13t-olfix');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-13u-safety');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -755,8 +766,10 @@ const UNIT={count:'EA',linear:'FT',route:'FT',area:'SF'};
 const pc=$('#pc'),ov=$('#ov'),view=$('#view'),hud=$('#hud');
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){psFull(k,e);return false}}};
+function psFull(k,e){if(typeof dbg==='function')dbg('SAVE FAILED',k,e&&e.name);const now=Date.now();if(now-(psFull.t||0)<15000)return;psFull.t=now;let b=document.getElementById('stFull');if(!b){b=document.createElement('div');b.id='stFull';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:10000;background:#b42318;color:#fff;border-radius:12px;padding:12px 14px;max-width:92vw;font:600 15px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center';document.body.appendChild(b)}b.innerHTML='<span>This device is out of storage space. Your last change was NOT saved. Remove photos or old projects, or download a backup, then try again.</span><button id="stFullX" style="min-height:40px">OK</button>';b.style.display='flex';b.querySelector('#stFullX').onclick=()=>{b.style.display='none'}}
 const uid=()=>Math.random().toString(36).slice(2,9);
+const psCol=c=>/^#[0-9a-fA-F]{3,8}$/.test(c||'')?c:'#888888',psPic=s=>/^data:image\/(png|jpe?g|gif|webp);base64,/.test(s||'')||/^blob:/.test(s||'')?s:'';
 const ppf=()=>S.scales[S.page]||0;
 const fmt=(n,d=1)=>n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 function msg(h,warn){$('#msg').innerHTML=warn?'<span class="w">'+h+'</span>':h}
@@ -917,7 +930,7 @@ function zpanel(){const L=$('#zList');L.innerHTML=S.zones.length?'':'<div class=
  const multi=S.pages>1,all=rooms();
  all.forEach(r=>{const d=document.createElement('div');d.className='row';d.style.cursor='default';const here=r.pages.includes(S.page);
   let n=0;S.items.forEach(it=>{const e=zsplit(it)[r.id];if(e)n+=e.n});const pg=[...new Set(r.pages)].sort((a,b)=>a-b);
-  d.innerHTML='<input type="color" class="cp" value="'+r.color+'" aria-label="Room color"><span class="grow"><input class="zn" value="'+esc(r.name)+'" aria-label="Room name" style="width:100%"><span class="sub">'+n+' mark'+(n===1?'':'s')+(multi?' · drawn on page'+(pg.length>1?'s ':' ')+pg.join(', '):'')+'</span>'+
+  d.innerHTML='<input type="color" class="cp" value="'+psCol(r.color)+'" aria-label="Room color"><span class="grow"><input class="zn" value="'+esc(r.name)+'" aria-label="Room name" style="width:100%"><span class="sub">'+n+' mark'+(n===1?'':'s')+(multi?' · drawn on page'+(pg.length>1?'s ':' ')+pg.join(', '):'')+'</span>'+
    (multi?'<span style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">'+(here?'':'<button class="on" data-z="copy">Add to this page</button>')+'<button data-z="redraw">'+(here?'Redraw here':'Redraw here instead')+'</button></span>':'')+'</span><button class="x" aria-label="Delete room">'+(S.confirmZ===r.id?'Confirm':'×')+'</button>';
   const setAll=f=>{S.zones.forEach(z=>{if((z.grp||z.id)===r.id)f(z)})};
   d.querySelector('.zn').oninput=e=>{setAll(z=>z.name=e.target.value);draw()};d.querySelector('.zn').onchange=()=>{setAll(z=>z.name=z.name.trim()||'Room');save();panel()};
@@ -931,8 +944,8 @@ function zpanel(){const L=$('#zList');L.innerHTML=S.zones.length?'':'<div class=
  if(multi&&miss.length&&miss.length<all.length||(multi&&miss.length&&all.length>1)){const b=document.createElement('button');b.className='full';b.textContent='Add all rooms to this page';b.onclick=()=>{miss.forEach(r=>copyRoom(r.id));save();panel();draw();msg('All rooms added to this page with their saved outlines.')};L.appendChild(b)}}
 function roomTotals(tt){const rr=rooms().map(z=>({id:z.id,name:z.name,color:z.color})).concat([{id:'',name:'Not in any room',color:'#888'}]);
  rr.forEach(r=>{const rows=[];S.items.forEach(it=>{const e=zsplit(it)[r.id];if(e&&e.n)rows.push([it,e])});if(!rows.length)return;
-  const h=document.createElement('div');h.className='sys';h.innerHTML='<span class="dot" style="background:'+r.color+'"></span> '+esc(r.name);tt.appendChild(h);
-  rows.forEach(([it,e])=>{const d=document.createElement('div');d.className='row';d.style.cursor='default';d.innerHTML='<span class="dot" style="background:'+it.color+'"></span><span class="grow nm">'+esc(it.name)+'</span><span class="num">'+qtyTxt(e.q,it.type)+'</span>';tt.appendChild(d)})})}
+  const h=document.createElement('div');h.className='sys';h.innerHTML='<span class="dot" style="background:'+psCol(r.color)+'"></span> '+esc(r.name);tt.appendChild(h);
+  rows.forEach(([it,e])=>{const d=document.createElement('div');d.className='row';d.style.cursor='default';d.innerHTML='<span class="dot" style="background:'+psCol(it.color)+'"></span><span class="grow nm">'+esc(it.name)+'</span><span class="num">'+qtyTxt(e.q,it.type)+'</span>';tt.appendChild(d)})})}
 $('#zDraw').onclick=()=>startZone();$('#grp').onchange=e=>{S.group=e.target.value;panel()};
 ov.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||S.tool!=='zone'||e.button)return;zd={a:ptr(e),b:null,x:e.clientX,y:e.clientY}});
 ov.addEventListener('pointermove',e=>{if(!zd)return;if(Math.hypot(e.clientX-zd.x,e.clientY-zd.y)>8){zd.b=ptr(e);draw()}});
@@ -987,7 +1000,7 @@ function setTool(t){
   S.zt=null;S.tool=t;S.pts=[];S.cal=[];$('#tPan').classList.toggle('on',t==='pan');$('#tCal').classList.toggle('on',t==='cal');
   ov.style.touchAction='none';ov.style.cursor=t==='pan'?'grab':'crosshair';
   const it=S.items.find(i=>i.id===S.item);$('#routeOpts').classList.toggle('hide',!(it&&it.type==='route'));$('#cont').classList.toggle('hide',true);
-  if(t==='cal')msg('Click two points a known distance apart on this page.');
+  if(t==='cal')msg('Tap two points a known distance apart on this page.');
   else if(t==='pan')msg(it?'Pick “'+it.name+'” tool by tapping its row, then click the plan to measure.':'Add an item to start.');
   draw();
 }
@@ -996,7 +1009,7 @@ function pickItem(id){
   S.item=id;S.pts=[];S.zt=null;const it=S.items.find(i=>i.id===id);S.tool=it.type;
   $('#tPan').classList.remove('on');$('#tCal').classList.remove('on');ov.style.touchAction='none';ov.style.cursor='crosshair';
   $('#routeOpts').classList.toggle('hide',it.type!=='route');$('#cont').classList.toggle('hide',!(it.type==='route'||it.type==='linear'));
-  const how={count:'Click each device.',linear:'Click points along the run, then Done.',route:'Click waypoints along the conduit path, then Done. Segments stay horizontal or vertical.',area:'Click the corners, then Done.'}[it.type];
+  const how={count:'Tap each device.',linear:'Tap points along the run, then tap Finish run.',route:'Tap waypoints along the conduit path, then tap Finish run. Segments stay horizontal or vertical.',area:'Tap the corners, then tap Finish area.'}[it.type];
   msg('<b>'+esc(it.name)+'</b> – '+how+(it.type!=='count'&&!ppf()?' <span class="w">Set the scale first.</span>':''));panel();draw();
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1033,7 +1046,7 @@ function liveInfo(h){if(S.tool==='zone')return;const it=S.items.find(i=>i.id===S
   if(it.type==='linear')t=fiTxt(polyFt(P,k));
   if(it.type==='route'){const s=routeSegs(P,k);t=fiTxt(s.reduce((a,b)=>a+b.ft,0))+' (+ '+fiTxt(lenVal('#extra'))+' extra)'}
   if(it.type==='area'&&P.length>2)t=fmt(areaSf(P,k))+' sf';
-  msg('<b>'+esc(it.name)+'</b> – '+S.pts.length+' points'+(t?', '+t:'')+'. Tap Done to finish.')}
+  msg('<b>'+esc(it.name)+'</b> – '+S.pts.length+' points'+(t?', '+t:'')+'. Tap '+(S.tool==='area'?'Finish area':'Finish run')+' when you are done.')}
 function commit(){
   if(S.tool==='mu')return muFinish();
   if(S.tool==='zone')return commitZone();
@@ -1059,7 +1072,7 @@ function calAsk(){
   $('#calOk').onclick=go;$('#calNo').onclick=()=>{S.cal=[];setTool('cal')};$('#calIn').onkeydown=e=>{if(e.key==='Enter')go()};$('#calIn').focus();
 }
 $('#preset').onchange=e=>{const v=parseFloat(e.target.value);if(!v)return;S.scales[S.page]=v*72;save();scaleInfo();e.target.value='';msg('Printed scale applied to page '+S.page+'. Verify it against a known dimension before relying on it.')};
-function scaleInfo(){const k=ppf();$('#scaleInfo').innerHTML=k?'Page '+S.page+': '+fmt(k,2)+' px per foot.':'Not set for page '+S.page+'. Pick a printed scale or tap Set scale.'}
+function scaleInfo(){const k=ppf(),po=k?[...$('#preset').options].find(o=>parseFloat(o.value)&&Math.abs(parseFloat(o.value)*72-k)<1e-6):null;$('#scaleInfo').innerHTML=k?(po?'<b>Scale set: '+esc(po.textContent.trim())+'</b> (page '+S.page+')':'<b>Scale set</b> for page '+S.page+' ('+fmt(k,2)+' px per foot)'):'Not set for page '+S.page+'. Pick a printed scale or tap Set scale.'}
 
 /* ---------- items and totals ---------- */
 $('#addItem').onclick=()=>{
@@ -1073,7 +1086,7 @@ function panel(){
   const items=$('#items');items.innerHTML=S.items.length?'':'<div class="sub">No items yet. Add one below.</div>';
   S.items.forEach(it=>{
     const t=total(it);const d=document.createElement('div');d.className='row'+(it.id===S.item&&S.tool===it.type?' act':'');
-    d.innerHTML='<input type="color" class="cp" value="'+it.color+'" aria-label="Item color"><span class="grow"><span class="nm">'+esc(it.name)+'</span><span class="sub">'+esc(it.system)+' · '+({count:'count',linear:'linear',route:'conduit route',area:'area'})[it.type]+'</span></span><button class="x" aria-label="Delete item">'+(S.confirmDel===it.id?'Confirm':'×')+'</button>';
+    d.innerHTML='<input type="color" class="cp" value="'+psCol(it.color)+'" aria-label="Item color"><span class="grow"><span class="nm">'+esc(it.name)+'</span><span class="sub">'+esc(it.system)+' · '+({count:'count',linear:'linear',route:'conduit route',area:'area'})[it.type]+'</span></span><button class="x" aria-label="Delete item">'+(S.confirmDel===it.id?'Confirm':'×')+'</button>';
     d.onclick=ev=>{if(ev.target.closest('.x,.cp'))return;pickItem(it.id)};d.querySelector('.cp').oninput=e=>{it.color=e.target.value;draw()};d.querySelector('.cp').onchange=()=>{save();panel()};
     d.querySelector('.x').onclick=()=>{if(S.confirmDel===it.id){{const oa=A.list.find(x=>x.id===it.assemblyId);if(oa&&oa.once){A.list=A.list.filter(x=>x!==oa);aSave()}}S.items=S.items.filter(i=>i.id!==it.id);S.meas=S.meas.filter(m=>m.item!==it.id);if(S.item===it.id)S.item=S.items[0]?S.items[0].id:null;S.confirmDel=null;save();setTool('pan')}else{S.confirmDel=it.id}panel();draw()};
     items.appendChild(d);
@@ -1083,7 +1096,7 @@ function panel(){
   if(S.group==='room'){roomTotals(tt);return}
   Object.keys(bySys).forEach(s=>{const h=document.createElement('div');h.className='sys';h.textContent=s;tt.appendChild(h);
     bySys[s].forEach(it=>{const t=total(it);if(!t.n)return;const r=document.createElement('div');r.className='row';r.style.cursor='default';
-      r.innerHTML='<span class="dot" style="background:'+it.color+'"></span><span class="grow nm">'+esc(it.name)+'</span><span class="num">'+qtyTxt(t.q,it.type)+'</span>';tt.appendChild(r)})});
+      r.innerHTML='<span class="dot" style="background:'+psCol(it.color)+'"></span><span class="grow nm">'+esc(it.name)+'</span><span class="num">'+qtyTxt(t.q,it.type)+'</span>';tt.appendChild(r)})});
 }
 
 /* ---------- navigation ---------- */
@@ -1108,14 +1121,14 @@ function tsv(){
 let dmode='tsv';
 function dlg(mode){dmode=mode;$('#dTsv').classList.toggle('on',mode==='tsv');$('#dMat').classList.toggle('on',mode==='mat');$('#dJson').classList.toggle('on',mode==='json');$('#dRestore').classList.toggle('hide',mode!=='json');
   const lay=$('#dLay'),mx=lay.querySelector('[value=mx]');mx.disabled=!S.zones.length;if(mx.disabled&&lay.value==='mx')lay.value='grp';lay.classList.toggle('hide',mode!=='mat');
-  $('#dlgT').textContent=mode==='tsv'?'Takeoff export':mode==='mat'?'Material list export':'Backup';
-  $('#dlgS').textContent=mode==='json'?'Save this text somewhere safe. To restore, paste it here and choose Restore (it replaces the current takeoff).':mode==='mat'?'Copy this text and paste it into a spreadsheet. Pick a layout above.':'Copy this text and paste it into a spreadsheet. Columns separate automatically.';
-  $('#dlgTa').value=mode==='tsv'?tsv():mode==='mat'?matTsv(lay.value):JSON.stringify({items:S.items,meas:S.meas,zones:S.zones,notes:S.notes,marks:S.marks,scales:S.scales,asm:A.list,pm:PM,prices:PB,estset:ES});$('#dDl').textContent=mode==='json'?'Download backup':'Download CSV';dlSync()}
+  $('#dlgT').textContent=mode==='tsv'?'Takeoff export':mode==='mat'?'Material list export':'Takeoff copy';
+  $('#dlgS').textContent=mode==='json'?'A copy of this takeoff only. Save it somewhere safe. To bring it back, paste it here and choose Restore (it replaces the current takeoff). For a backup of everything, use Account and sync, Daily backups.':mode==='mat'?'Copy this text and paste it into a spreadsheet. Pick a layout above.':'Copy this text and paste it into a spreadsheet. Columns separate automatically.';
+  $('#dlgTa').value=mode==='tsv'?tsv():mode==='mat'?matTsv(lay.value):JSON.stringify({items:S.items,meas:S.meas,zones:S.zones,notes:S.notes,marks:S.marks,scales:S.scales,asm:A.list,pm:PM,prices:PB,estset:ES});$('#dDl').textContent=mode==='json'?'Download copy':'Download CSV';dlSync()}
 $('#dDl').onclick=async()=>{const ta=$('#dlgTa').value,base=safeName(prjCur().name+' '+$('#dlgT').textContent);if(dmode==='json')await dlSave(base+'.json',ta);else await dlSave(base+'.csv','\ufeff'+toCsv(ta))};
 $('#dMat').onclick=()=>dlg('mat');$('#dLay').onchange=()=>dlg('mat');
 $('#exp').onclick=()=>{dlg('tsv');$('#dlg').showModal()};$('#dTsv').onclick=()=>dlg('tsv');$('#dJson').onclick=()=>dlg('json');$('#dClose').onclick=()=>$('#dlg').close();
 $('#dCopy').onclick=async()=>{const ta=$('#dlgTa');ta.select();try{await navigator.clipboard.writeText(ta.value);$('#dCopy').textContent='Copied'}catch(e){$('#dCopy').textContent='Press copy on the selected text'}setTimeout(()=>$('#dCopy').textContent='Copy',1800)};
-$('#dRestore').onclick=()=>{try{const d=JSON.parse($('#dlgTa').value);if(!Array.isArray(d.items)||!Array.isArray(d.meas))throw 0;S.items=d.items;S.meas=d.meas;S.zones=d.zones||[];S.notes=d.notes||[];S.marks=d.marks||[];S.scales=d.scales||{};if(d.pm&&typeof d.pm==='object'){PM=Object.assign(PM,d.pm);pmSave()}if(d.prices&&typeof d.prices==='object'){PB=d.prices;pbSave()}if(d.estset&&typeof d.estset==='object'){ES=Object.assign({rate:0,tax:0,oh:0,pr:0},d.estset);esSave()}if(Array.isArray(d.asm)&&d.asm.length){A.list=d.asm;A.sel=A.list[0].id;aSave();fillAsm()}S.item=S.items[0]?S.items[0].id:null;save();setTool('pan');renderAll();$('#dlg').close()}catch(e){$('#dlgS').textContent='That text isn’t a valid backup.'}};
+$('#dRestore').onclick=()=>{try{const d=JSON.parse($('#dlgTa').value);if(d&&typeof d==='object'&&window.psCleanObj)psCleanObj(d);if(!Array.isArray(d.items)||!Array.isArray(d.meas))throw 0;S.items=d.items;S.meas=d.meas;S.zones=d.zones||[];S.notes=d.notes||[];S.marks=d.marks||[];S.scales=d.scales||{};if(d.pm&&typeof d.pm==='object'){PM=Object.assign(PM,d.pm);pmSave()}if(d.prices&&typeof d.prices==='object'){PB=d.prices;pbSave()}if(d.estset&&typeof d.estset==='object'){ES=Object.assign({rate:0,tax:0,oh:0,pr:0},d.estset);esSave()}if(Array.isArray(d.asm)&&d.asm.length){A.list=d.asm;A.sel=A.list[0].id;aSave();fillAsm()}S.item=S.items[0]?S.items[0].id:null;save();setTool('pan');renderAll();$('#dlg').close()}catch(e){$('#dlgS').textContent='That text isn’t a valid backup.'}};
 addEventListener('resize',()=>{if(S.doc||S.img)render()});{let q=0;view.addEventListener('scroll',()=>{if(q||(!S.doc&&!S.img))return;q=requestAnimationFrame(()=>{q=0;draw()})},{passive:true})}
 /* ---------- zoom + touch gestures (work in every tool) ---------- */
 let zt=null,lastG=0,gesture=false;
@@ -2423,7 +2436,7 @@ function aSave(){store.set(AK,JSON.stringify(A.list));A.sv=Date.now();aFlash();c
 function aFlash(){const e=document.getElementById('asSaved');if(!e)return;const on=A.sv&&Date.now()-A.sv<1500;e.textContent=on?'✓ Saved':'✓ Saves automatically';e.classList.toggle('flash',!!on)}
 /* one-time assemblies (a.once) belong to one takeoff item and stay out of My assemblies */
 const asmSaved=()=>A.list.filter(x=>!x.once);
-function fillAsm(){$('#inAsm').innerHTML='<option value="">No assembly</option>'+asmSaved().map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}
+function fillAsm(){$('#inAsm').innerHTML='<option value="">No assembly</option>'+asmSaved().map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
 function ev(src,vars){
  const t=[];const re=/\s*(?:(\d+\.?\d*|\.\d+)|([A-Za-z_]\w*)|([-+*/(),]))/y;let pos=0;
  while(pos<src.length){if(/^\s*$/.test(src.slice(pos)))break;re.lastIndex=pos;const m=re.exec(src);if(!m)throw new Error('unexpected character');t.push(m[1]!==undefined?{n:parseFloat(m[1])}:m[2]!==undefined?{id:m[2]}:{o:m[3]});pos=re.lastIndex}
@@ -2500,8 +2513,8 @@ function matHtml(){
  let h='<div class="card"><h2>Takeoff items</h2>';
  if(!S.items.length)h+='<div class="sub">No takeoff items yet. Add items on the Takeoff page.</div>';
  S.items.forEach(it=>{const a=A.list.find(x=>x.id===it.assemblyId),t=total(it);
-  h+='<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="cursor:default"><span class="dot" style="background:'+it.color+'"></span><span class="grow"><span class="nm">'+esc(it.name)+'</span><span class="sub">'+qtyTxt(t.q,it.type)+(itemHrs(it)?' · '+hrsTxt(itemHrs(it)):'')+'</span></span>'+
-   '<select data-act="asel" data-id="'+it.id+'" style="max-width:55%"><option value="">No assembly</option>'+asmSaved().map(x=>'<option value="'+x.id+'"'+(x.id===it.assemblyId?' selected':'')+'>'+esc(x.name)+'</option>').join('')+(a&&a.once?'<option value="'+a.id+'" selected>One-time: '+esc(a.name)+'</option>':'')+'<option value="__once">+ One-time, start blank</option>'+(a&&!a.once?'<option value="__oncecopy">+ One-time, copy of '+esc(a.name)+'</option>':'')+'</select></div>'+(a&&a.once?'<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="sub" style="flex:1">One-time assembly for this item only. It is not saved in My assemblies.</span><button data-act="oedit" data-id="'+a.id+'" class="on">Edit parts</button></div>':'');
+  h+='<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="cursor:default"><span class="dot" style="background:'+psCol(it.color)+'"></span><span class="grow"><span class="nm">'+esc(it.name)+'</span><span class="sub">'+qtyTxt(t.q,it.type)+(itemHrs(it)?' · '+hrsTxt(itemHrs(it)):'')+'</span></span>'+
+   '<select data-act="asel" data-id="'+it.id+'" style="max-width:55%"><option value="">No assembly</option>'+asmSaved().map(x=>'<option value="'+esc(x.id)+'"'+(x.id===it.assemblyId?' selected':'')+'>'+esc(x.name)+'</option>').join('')+(a&&a.once?'<option value="'+a.id+'" selected>One-time: '+esc(a.name)+'</option>':'')+'<option value="__once">+ One-time, start blank</option>'+(a&&!a.once?'<option value="__oncecopy">+ One-time, copy of '+esc(a.name)+'</option>':'')+'</select></div>'+(a&&a.once?'<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="sub" style="flex:1">One-time assembly for this item only. It is not saved in My assemblies.</span><button data-act="oedit" data-id="'+a.id+'" class="on">Edit parts</button></div>':'');
   if(a){const fs=itemFields(a);if(fs.length)h+='<div class="form" style="margin-top:6px">'+fs.map(f=>'<label class="sub">'+f[1]+''+lenIn('data-act="ivar" data-id="'+it.id+'" data-n="'+f[0]+'"',(it.vars&&it.vars[f[0]]!==undefined&&it.vars[f[0]]!==null)?it.vars[f[0]]:f[2])+'</label>').join('')+'</div>'}
   h+='</div>'});
  {const ah=asmHrsAll();if(ah)h+='<div style="border-top:1px solid var(--line);padding:8px 0 0;font-weight:700">Install time: '+hrsTxt(ah)+'</div>'}
@@ -2542,7 +2555,7 @@ function compCard(a,c,i){
  const opts=[['per','per '+nn],['perpart','per other part'],['perft','per foot of pipe'],['per_len','spaced along pipe'],['joints','at each joint'],['custom','custom']];
  const sel='<select '+D+' data-f="r" aria-label="How it is counted">'+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===r?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
  const num='<input type="number" step="any" min="0" '+D+' data-f="n" value="'+(+c.n||0)+'" aria-label="Quantity">',lnum=lenIn(D+' data-f="n"',c.n,'width:92px');
- const refSel=r==='perpart'?'<select '+D+' data-f="ref" aria-label="Which part"><option value="">Pick part…</option>'+a.comps.filter(x=>x!==c).map(x=>'<option value="'+x.id+'"'+(x.id===c.ref?' selected':'')+'>'+esc(szName(x)||'(unnamed)')+'</option>').join('')+'</select>':'';
+ const refSel=r==='perpart'?'<select '+D+' data-f="ref" aria-label="Which part"><option value="">Pick part…</option>'+a.comps.filter(x=>x!==c).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.ref?' selected':'')+'>'+esc(szName(x)||'(unnamed)')+'</option>').join('')+'</select>':'';
  let line;
  const plain=r==='per'?('for each '+nn):r==='perft'?'for every foot of pipe':'for each other part';
  if(r==='per'||r==='perft'||r==='perpart')line=hasCol?'<span class="nd">Pick how many of each color below</span>':'<span class="nd">'+(isWire(c)&&r==='perft'?'Wires':'Need')+'</span><div class="stp"><button data-act="step" data-i="'+i+'" data-d="-1" aria-label="One less">−</button>'+num+'<button data-act="step" data-i="'+i+'" data-d="1" aria-label="One more">+</button></div><span class="nd">'+plain+'</span>'+refSel;
@@ -2554,7 +2567,7 @@ function compCard(a,c,i){
   cb='<div class="cl"><div class="nd">Colors</div><div class="chips" style="margin-top:4px">'+WCOL.map(w=>'<button data-act="col" data-i="'+i+'" data-c="'+w[0]+'" class="'+(on.some(x=>x.c===w[0])?'on':'')+'"><span class="sw" style="background:'+w[1]+'"></span>'+w[0]+'</button>').join('')+
    '</div><div style="display:flex;gap:6px;margin-top:6px"><input data-a="ncol" data-i="'+i+'" placeholder="Other color" style="width:130px"><button data-act="coladd" data-i="'+i+'">Add</button></div>';
   if(hasCol)cb+='<div class="nd" style="margin-top:8px">Wires per color</div>'+on.map(x=>'<div class="crow"><span class="sw" style="background:'+colHex(x.c)+'"></span><span class="grow">'+esc(x.c)+'</span><div class="stp"><button data-act="cstep" data-i="'+i+'" data-c="'+esc(x.c)+'" data-d="-1" aria-label="One less">−</button><b class="cv">'+x.n+'</b><button data-act="cstep" data-i="'+i+'" data-c="'+esc(x.c)+'" data-d="1" aria-label="One more">+</button></div></div>').join('');
-  if(r==='perft'){cb+='<div class="cl"><div class="nd" style="margin-top:8px">Extra for splices</div><div class="qr"><div class="stp"><input type="number" step="any" min="0" '+D+' data-f="xb" value="'+(+c.xb||0)+'" aria-label="Inches per wire at each box"></div><span class="nd">inches per wire, at</span><select '+D+' data-f="xref" aria-label="Which boxes"><option value="">every box in this assembly</option>'+a.comps.filter(x=>x!==c).map(x=>'<option value="'+x.id+'"'+(x.id===c.xref?' selected':'')+'>'+esc(szName(x)||'(unnamed)')+'</option>').join('')+'</select></div><div class="sub">Pigtail slack for joints. 0 = none. Typical: 6 to 12 inches.</div></div>'}
+  if(r==='perft'){cb+='<div class="cl"><div class="nd" style="margin-top:8px">Extra for splices</div><div class="qr"><div class="stp"><input type="number" step="any" min="0" '+D+' data-f="xb" value="'+(+c.xb||0)+'" aria-label="Inches per wire at each box"></div><span class="nd">inches per wire, at</span><select '+D+' data-f="xref" aria-label="Which boxes"><option value="">every box in this assembly</option>'+a.comps.filter(x=>x!==c).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.xref?' selected':'')+'>'+esc(szName(x)||'(unnamed)')+'</option>').join('')+'</select></div><div class="sub">Pigtail slack for joints. 0 = none. Typical: 6 to 12 inches.</div></div>'}
   cb+='</div>'}
  const pk=packKey(c);
  const sold='<div class="qr"><span class="nd">Sold as</span><select data-act="sold" data-i="'+i+'" aria-label="How it is sold">'+PACKS.map(x=>'<option value="'+x[0]+'"'+(x[0]===pk?' selected':'')+'>'+x[1]+'</option>').join('')+'<option value="custom"'+(pk==='custom'?' selected':'')+'>Other…</option></select>'+(pk==='custom'?'<span class="nd">pack of</span><div class="stp"><input type="number" step="any" min="0" '+D+' data-f="p" value="'+(+c.p||0)+'"></div><input '+D+' data-f="pu" value="'+esc(c.pu||'')+'" placeholder="box, roll" style="width:100px">':'')+'</div>';
@@ -2564,7 +2577,7 @@ function compCard(a,c,i){
   '<details class="more"><summary>More options</summary>'+((r==='per'||r==='perft'||r==='perpart')?'<div class="qr"><span class="nd">How it is counted</span>'+sel+'</div>':'')+sold+'<div class="g"><label>Counted in<select '+D+' data-f="u">'+['EA','FT','BOX','ROLL','LB'].map(u=>'<option'+(u===c.u?' selected':'')+'>'+u+'</option>').join('')+'</select></label></div></details></div>'}
 function libHtmlOld(){
  const a=A.list.find(x=>x.id===A.sel);
- let h='<div class="card"><h2>Assemblies</h2><div class="seg"><select data-act="lsel" style="flex:1;min-width:0">'+A.list.map(x=>'<option value="'+x.id+'"'+(x.id===A.sel?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><button data-act="new" class="on">+ New</button>'+(a?'<button data-act="dup">Copy</button><button data-act="del">'+(A.confirm===a.id?'Tap to confirm':'Delete')+'</button>':'')+'</div>';
+ let h='<div class="card"><h2>Assemblies</h2><div class="seg"><select data-act="lsel" style="flex:1;min-width:0">'+A.list.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===A.sel?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><button data-act="new" class="on">+ New</button>'+(a?'<button data-act="dup">Copy</button><button data-act="del">'+(A.confirm===a.id?'Tap to confirm':'Delete')+'</button>':'')+'</div>';
  if(!a)return h+'<div class="sub">Tap + New to build your first assembly.</div></div>';
  h+='</div><div class="card"><h2>1. Name</h2><input data-a="name" value="'+esc(a.name)+'" style="width:100%" placeholder="e.g. Duplex, 12 ft ceiling"></div>';
  h+='<div class="card"><h2>2. Counting</h2><div class="seg"><button data-act="mode" data-v="each" class="'+(a.mode!=='ft'?'on':'')+'">Items</button><button data-act="mode" data-v="ft" class="'+(a.mode==='ft'?'on':'')+'">Feet of run</button></div>';
@@ -2802,7 +2815,7 @@ function pullHtml(){const rows=pullRows(),mk=pullMk(),done=rows.filter(r=>r.m.pu
  h+='<div class="form" style="align-items:center"><label class="sub" style="font-weight:700">Makeup at each end '+lenIn('data-pl="mk"',mk)+'</label><span class="sub">Added to both ends of every pull.</span></div>';
  if(!rows.length)return h+'<div class="sub" style="margin-top:10px">No runs yet. On the Takeoff page add a Conduit run (90°) or Linear item, give it an assembly with wire, and draw the runs on the plan.</div></div>';
  h+='<div class="sub" style="margin:10px 0 6px"><b>'+done+' of '+rows.length+'</b> pulled</div><div class="tbw"><table class="tb pullT" style="min-width:980px"><tr><th>Pulled</th><th>#</th><th>Circuit</th><th>From</th><th>To</th><th>Conduit</th><th>Wires</th><th style="text-align:right">Run</th><th style="text-align:right">Pull length</th><th style="text-align:right">Total wire</th><th></th></tr>';
- let last='';rows.forEach(r=>{if(r.it.id!==last){last=r.it.id;h+='<tr><td colspan="11" style="padding-top:10px"><span class="dot" style="background:'+r.it.color+';display:inline-block;vertical-align:middle;margin-right:6px"></span><b>'+esc(r.it.name)+'</b>'+(r.a?' <span class="sub">('+esc(r.a.once?'one-time: '+r.a.name:r.a.name)+')</span>':(r.m.hrw?' <span class="sub">(wires from the homerun tick marks)</span>':' <span class="sub" style="color:var(--warn)">no assembly picked, so no wires listed</span>'))+'</td></tr>'}
+ let last='';rows.forEach(r=>{if(r.it.id!==last){last=r.it.id;h+='<tr><td colspan="11" style="padding-top:10px"><span class="dot" style="background:'+psCol(r.it.color)+';display:inline-block;vertical-align:middle;margin-right:6px"></span><b>'+esc(r.it.name)+'</b>'+(r.a?' <span class="sub">('+esc(r.a.once?'one-time: '+r.a.name:r.a.name)+')</span>':(r.m.hrw?' <span class="sub">(wires from the homerun tick marks)</span>':' <span class="sub" style="color:var(--warn)">no assembly picked, so no wires listed</span>'))+'</td></tr>'}
   const id=r.m.id,inp=(f,v,ph,w)=>'<input data-pl="'+f+'" data-id="'+id+'" value="'+esc(v)+'" placeholder="'+ph+'" style="width:'+w+'px;min-height:40px">';
   h+='<tr'+(r.m.pulled?' style="opacity:.6"':'')+'><td><input type="checkbox" data-pl="pulled" data-id="'+id+'"'+(r.m.pulled?' checked':'')+' aria-label="Pulled" style="width:26px;height:26px"></td><td>'+r.n+'<div class="sub">p'+r.m.page+'</div></td><td>'+inp('ckt',r.ckt,'Circuit',90)+'</td><td>'+inp('from',r.from,'From',120)+'</td><td>'+inp('to',r.to,'To',120)+'</td><td>'+esc(r.pipe||'')+'</td><td>'+(pullCondTxt(r.cond).map(esc).join('<br>')||'<span class="sub">none</span>')+'</td><td style="text-align:right">'+fiTxt(r.len)+'</td><td style="text-align:right"><b>'+fiTxt(r.pl)+'</b></td><td style="text-align:right">'+(r.wires?fiTxt(r.tot):'')+'</td><td><button data-pl="show" data-id="'+id+'">Show</button></td></tr>'});
  h+='</table></div>';
@@ -3009,9 +3022,9 @@ async function openDrawing(f,o){o=o||{};if(!f)return;dbg('open',f.name,'type='+f
   try{
     if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
       await ensurePdf();dbg('pdf lib ready, worker',pdfjsLib.GlobalWorkerOptions.workerSrc);const buf=new Uint8Array(await f.arrayBuffer());dbg('read bytes',buf.length);
-      try{S.doc=await pdfjsLib.getDocument({data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,useSystemFonts:false}).promise}
-      catch(e1){dbg('getDocument failed',e1);const CDN=PDFCDN[PDFCDN.cur||0];try{const wt=await (await fetch(CDN+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([wt],{type:'application/javascript'}));S.doc=await pdfjsLib.getDocument({data:buf.slice()}).promise}
-        catch(e2){dbg('worker blob retry failed',e2);try{S.doc=await pdfjsLib.getDocument({data:buf.slice(),disableWorker:true}).promise}catch(e3){dbg('no-worker retry failed',e3);throw new Error('Could not open this PDF ('+((e1&&e1.message)||e1)+'). Try again, or export it as an image.')}}}
+      try{S.doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,useSystemFonts:false}).promise}
+      catch(e1){dbg('getDocument failed',e1);const CDN=PDFCDN[PDFCDN.cur||0];try{const wt=await (await fetch(CDN+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([wt],{type:'application/javascript'}));S.doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice()}).promise}
+        catch(e2){dbg('worker blob retry failed',e2);try{S.doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableWorker:true}).promise}catch(e3){dbg('no-worker retry failed',e3);throw new Error('Could not open this PDF ('+((e1&&e1.message)||e1)+'). Try again, or export it as an image.')}}}
       S.pages=S.doc.numPages;dbg('pdf opened, pages',S.pages);
     }else{
       const url=URL.createObjectURL(f);const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('Could not read that image.'));im.src=url});S.img=im;S.pages=1;
@@ -3124,7 +3137,7 @@ function pmFiltered(k){const T=PMT[k];let l=PM[k].slice();const q=PF.q.toLowerCa
 function pmList(k){const T=PMT[k];const l=pmFiltered(k);
  let h='<div class="card"><div class="pmhead"><h2>'+T.n+'</h2><span class="sp"></span>'+(k==='sub'?'<button data-spopen>From spec book</button>':'')+(k==='close'?'<button data-cpopen>Closeout package</button>':'')+'<button data-pexp="'+k+'">Copy to Excel</button><button class="on" data-pnew="'+k+'">+ New '+(/^[A-Z]{2,}/.test(T.one)||/^T&M/.test(T.one)?T.one:T.one.toLowerCase())+'</button></div>'+
   '<div class="pmfil"><input id="pmQ" placeholder="Search" value="'+esc(PF.q)+'">'+(T.st?'<select id="pmS"><option value="">All</option><option value="__open"'+(PF.st==='__open'?' selected':'')+'>Open items</option><option value="__over"'+(PF.st==='__over'?' selected':'')+'>Overdue</option>'+T.st.map(s=>'<option'+(PF.st===s[0]?' selected':'')+'>'+s[0]+'</option>').join('')+'</select>':'')+'</div>';
- h+=l.length?l.map(r=>pmRow(k,r)).join(''):'<div class="sub" style="padding:14px 4px">'+(PM[k].length?'Nothing matches.':'No '+T.n.toLowerCase()+' yet. Tap “+ New” to add one.')+'</div>';return h+'</div>'}
+ h+=l.length?l.map(r=>pmRow(k,r)).join(''):'<div class="sub" style="padding:14px 4px">'+(PM[k].length?'Nothing matches.':'No '+(/^[A-Z]{2,}|^T&M/.test(T.n)?T.n:T.n.toLowerCase())+' yet. Tap “+ New” to add one.')+'</div>';return h+'</div>'}
 function pmCkHtml(items){return (items.length?items.map((x,i)=>'<label class="ckr"><input type="checkbox" data-ci="'+i+'"'+(x.d?' checked':'')+'><span>'+esc(x.t)+'</span><button type="button" class="x" data-cx="'+i+'" aria-label="Remove">×</button></label>').join(''):'<div class="sub">No items yet.</div>')+'<div class="ckadd"><input id="ckNew" placeholder="Add an item"><button type="button" id="ckAdd">Add</button></div>'}
 function pmField(f,v){const a='data-f="'+f.k+'"';v=v==null?'':v;let c;
  if(f.t==='checks')return '<div class="full"><span class="sub">'+f.l+'</span><div id="pmCk" class="ck"></div></div>';
@@ -3158,7 +3171,7 @@ function pmExport(k){const T=PMT[k];const cols=(T.nonum?[]:['No.']).concat(T.st?
  openText(T.n+' export','Copy this text and paste it into a spreadsheet.',[cols].concat(rows).map(r=>r.join('\t')).join('\n'))}
 function openText(t,sub,txt){dmode='text';$('#dDl').textContent='Download CSV';dlSync();['#dTsv','#dMat','#dJson'].forEach(b=>$(b).classList.remove('on'));$('#dLay').classList.add('hide');$('#dRestore').classList.add('hide');$('#dlgT').textContent=t;$('#dlgS').textContent=sub;$('#dlgTa').value=txt;$('#dlg').showModal()}
 /* documents: plan sets and forms */
-const fsRow=(r,acts)=>'<div class="pmr" style="cursor:default" data-fid="'+r.id+'"><span class="grow"><span class="nm">'+esc(r.name)+'</span><span class="sub">'+mbs(r.size||0)+' · '+new Date(r.t||Date.now()).toLocaleDateString()+'</span></span>'+acts.map(([a,l,c])=>'<button data-fa="'+a+'" class="'+(c||'')+'">'+l+'</button>').join('')+'</div>';
+const fsRow=(r,acts)=>'<div class="pmr" style="cursor:default" data-fid="'+esc(r.id)+'"><span class="grow"><span class="nm">'+esc(r.name)+'</span><span class="sub">'+mbs(r.size||0)+' · '+new Date(r.t||Date.now()).toLocaleDateString()+'</span></span>'+acts.map(([a,l,c])=>'<button data-fa="'+a+'" class="'+(c||'')+'">'+l+'</button>').join('')+'</div>';
 const fsNone='<div class="sub">File storage is not available in this browser, so files cannot be kept here.</div>';
 function pmPlans(){return '<div class="card"><div class="pmhead"><h2>Plan sets</h2><span class="sp"></span><label class="btnlike on">+ Add plans<input id="fsPlanIn" type="file" accept="application/pdf,image/*" multiple class="hide"></label></div><div class="sub" style="margin-bottom:6px">Drawings you open are kept here for this project, so you can reopen them in one tap. Takeoffs and markups are saved with each one.</div><div id="fsBox"></div><div id="fsCloud" style="margin-top:12px"></div></div>'}
 async function pmPlansFill(){const box=$('#fsBox');if(!box)return;const l=await fsAll(r=>r.kind==='plan'&&r.pid===PRJ.cur);if(!$('#fsBox'))return;cloudFill(l||[]);
@@ -3201,11 +3214,11 @@ async function fsAct(a,id,btn){
 /* photos */
 function pmPhotos(){const sz=(JSON.stringify(PM).length/1048576).toFixed(1);
  let h='<div class="card"><div class="pmhead"><h2>Photos</h2><span class="sp"></span><label class="btnlike on">+ Add photos<input id="pmPhIn" type="file" accept="image/*" multiple class="hide"></label></div><div class="sub">Photos are shrunk to save space. Project storage used: about '+sz+' MB of roughly 5 MB.</div>';
- h+=PM.photos.length?'<div class="phgrid">'+PM.photos.slice().reverse().map(p=>'<button class="ph" data-ph="'+p.id+'"><img src="'+p.src+'" alt=""><span>'+(p.pin?'📍 ':'')+esc(p.cap||p.loc||p.date||'')+'</span></button>').join('')+'</div>':'<div class="sub" style="padding:14px 4px">No photos yet.</div>';return h+'</div>'}
+ h+=PM.photos.length?'<div class="phgrid">'+PM.photos.slice().reverse().map(p=>'<button class="ph" data-ph="'+p.id+'"><img src="'+psPic(p.src)+'" alt=""><span>'+(p.pin?'📍 ':'')+esc(p.cap||p.loc||p.date||'')+'</span></button>').join('')+'</div>':'<div class="sub" style="padding:14px 4px">No photos yet.</div>';return h+'</div>'}
 function pmShrink(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=1000,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.7))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
 async function pmAddPhotos(files){for(const f of files){const src=await pmShrink(f);if(!src)continue;PM.seq.photos=(PM.seq.photos||0)+1;PM.photos.push({id:uid(),no:PM.seq.photos,src,cap:'',loc:'',date:today()});if(!pmSave()){PM.photos.pop();break}}pmRender()}
 function pmPhotoView(id){const p=PM.photos.find(x=>x.id===id);if(!p)return;const d=$('#pmDlg');
- d.innerHTML='<img src="'+p.src+'" alt="" style="width:100%;max-height:50vh;object-fit:contain;border-radius:10px;background:#000">'+(window.phPinBar?phPinBar(p):'')+'<div class="form" style="margin-top:8px">'+pmField(F('cap','Caption','text',0,1),p.cap)+pmField(F('loc','Location / room','loc'),p.loc)+pmField(F('date','Date','date'),p.date)+'</div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="pmDel" class="danger">Delete</button><span class="sp"></span><button id="pmCancel">Close</button><button id="pmSaveB" class="on">Save</button></div>';
+ d.innerHTML='<img src="'+psPic(p.src)+'" alt="" style="width:100%;max-height:50vh;object-fit:contain;border-radius:10px;background:#000">'+(window.phPinBar?phPinBar(p):'')+'<div class="form" style="margin-top:8px">'+pmField(F('cap','Caption','text',0,1),p.cap)+pmField(F('loc','Location / room','loc'),p.loc)+pmField(F('date','Date','date'),p.date)+'</div><div class="bar" style="padding:10px 0 0;border:0;background:none"><button id="pmDel" class="danger">Delete</button><span class="sp"></span><button id="pmCancel">Close</button><button id="pmSaveB" class="on">Save</button></div>';
  d.showModal();$('#pmCancel').onclick=()=>d.close();
  $('#pmDel').onclick=()=>{if($('#pmDel').dataset.s){PM.photos=PM.photos.filter(x=>x.id!==id);pmSave();d.close();pmRender()}else{$('#pmDel').dataset.s=1;$('#pmDel').textContent='Tap again to delete'}};
  $('#pmSaveB').onclick=()=>{d.querySelectorAll('[data-f]').forEach(el=>{p[el.dataset.f]=el.value.trim()});pmSave();d.close();pmRender()}}
@@ -3349,7 +3362,7 @@ function grDoc(){const g=grG(),R=grData(),e=x=>esc(x==null?'':String(x)),acc=(ge
   sec('Safety',R.saf.length?'<ul>'+R.saf.map(r=>'<li>'+e(dn(r.date))+' '+e(r.kind||'')+': '+e(r.title)+'</li>').join('')+'</ul>':'')+'</div></div>';
  h+='<div class="cols"><div>'+sec('Next week ('+e(dn(R.na))+' to '+e(dn(R.nb))+')',(R.next.length?'<ul>'+R.next.map(r=>'<li>'+e(r.title)+(r.loc?' ('+e(r.loc)+')':'')+'</li>').join('')+'</ul>':'<div style="color:#666">Nothing on the schedule.</div>')+(R.la?'<div style="margin-top:3px">Planned crew: '+R.la.map(x=>e(dn(x.d).split(' ')[0])+' <b>'+x.n+'</b>').join(' · ')+'</div>':''))+'</div><div>'+
   sec('Deliveries',R.dl.length?'<ul>'+R.dl.map(r=>'<li>'+e(r.title)+' – '+e(r.status)+'</li>').join('')+'</ul>':'')+'</div></div>';
- if(g.ph&&R.ph.length)h+=sec('Photos','<div class="ph">'+R.ph.map(p=>'<figure><img src="'+p.src+'"><figcaption>'+e(dn(p.date))+(p.cap?' · '+e(p.cap):'')+'</figcaption></figure>').join('')+'</div>');
+ if(g.ph&&R.ph.length)h+=sec('Photos','<div class="ph">'+R.ph.map(p=>'<figure><img src="'+psPic(p.src)+'"><figcaption>'+e(dn(p.date))+(p.cap?' · '+e(p.cap):'')+'</figcaption></figure>').join('')+'</div>');
  return h+'</body></html>'}
 function grHtml(){const g=grG(),R=grData(),e=esc;
  let h='<div class="card"><div class="pmhead"><h2>Weekly GC report</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><button data-gr="prev" style="min-height:44px">◀ Earlier</button><label class="sub" style="font-weight:700">Week starting<input type="date" data-grf="wk" value="'+e(g.wk)+'" style="display:block;min-height:44px;font-size:16px"></label><button data-gr="next" style="min-height:44px">Later ▶</button>'+
@@ -3579,6 +3592,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-13u',t:'Safety fixes',x:'PDFs can no longer run hidden code, backups and synced data are checked before use, an older copy from another device can no longer replace your newer work, and you now get a warning if the device runs out of storage.'},
  {b:'2026-12-13t',t:'Overlay fix',x:'A sheet laid over the drawing now stays in view when you zoom in close.'},
  {b:'2026-12-13s',t:'Closeout package',x:'Project, Closeout: tap Closeout package to make one printable owner manual with a cover, contents and tabs for as-builts, submittals, warranties, the closeout checklist and any PDFs you attach.'},
  {b:'2026-12-13s',t:'Submittals from the spec book',x:'Project, Submittals: tap From spec book and pick the spec PDF. Pullsheet finds each Division 26 section and what it asks you to submit, and adds the ones you pick to the log.'},
@@ -3658,7 +3672,7 @@ setTimeout(()=>{if(document.querySelector('dialog[open]'))return;const o=st();if
 <script>/* ===== Compare two revisions of a drawing: red = only on the old one, blue = only on the new one ===== */
 (function(){
 const C={old:null,neu:null,dx:0,dy:0,mode:'diff',z:1,W:0,H:0,newDoc:null,newImg:null,newPage:1,newPages:1,newName:''};
-async function pdfOpen(buf){await ensurePdf();try{return await pdfjsLib.getDocument({data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false}).promise}catch(e){return await pdfjsLib.getDocument({data:buf.slice(),disableWorker:true}).promise}}
+async function pdfOpen(buf){await ensurePdf();try{return await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false}).promise}catch(e){return await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableWorker:true}).promise}}
 function lumOf(cv){const g=cv.getContext('2d',{willReadFrequently:true}),d=g.getImageData(0,0,cv.width,cv.height).data,L=new Uint8ClampedArray(cv.width*cv.height);for(let i=0,j=0;j<L.length;i+=4,j++)L[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;return L}
 async function renderTo(doc,img,page,W){const c=document.createElement('canvas');let w,h;
  if(doc){const pg=await doc.getPage(page),v1=pg.getViewport({scale:1}),k=W/v1.width;w=W;h=Math.round(v1.height*k);c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);await pg.render({canvasContext:g,viewport:pg.getViewport({scale:k})}).promise}
@@ -3740,7 +3754,7 @@ window.phClick=function(e){const q=ptr(e);
  if(S.tool!=='pan'&&S.tool!=='note')return false;let best=null,bd=1e9;onPage().forEach(p=>{const d=Math.hypot(p.pin.u*S.base.w-q.x,p.pin.v*S.base.h-q.y)*S.zoom;if(d<24&&d<bd){bd=d;best=p}});
  if(best){pmPhotoView(best.id);return true}return false};
 function phList(){const el=document.getElementById('phList');if(!el)return;const l=S.key?onPage():[];
- el.innerHTML=l.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+l.map(p=>'<button data-phgo="'+p.id+'" style="padding:0;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)" title="'+esc(p.cap||'')+'"><img src="'+p.src+'" alt="" style="width:100%;height:100%;object-fit:cover"></button>').join('')+'</div>':'<div class="sub" style="margin-top:4px">'+(S.key?'No photos on this page yet.':'Open a drawing first.')+'</div>'}
+ el.innerHTML=l.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+l.map(p=>'<button data-phgo="'+p.id+'" style="padding:0;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)" title="'+esc(p.cap||'')+'"><img src="'+psPic(p.src)+'" alt="" style="width:100%;height:100%;object-fit:cover"></button>').join('')+'</div>':'<div class="sub" style="margin-top:4px">'+(S.key?'No photos on this page yet.':'Open a drawing first.')+'</div>'}
 window.phPinBar=function(p){const here=p.pin&&p.pin.k===S.key;return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(p.pin?(here?'<button data-phact="show" data-id="'+p.id+'">Show on plan</button>':'<span class="sub" style="align-self:center">Pinned on another drawing.</span>')+'<button data-phact="move" data-id="'+p.id+'">Move pin</button><button data-phact="unpin" data-id="'+p.id+'">Take off plan</button>':(S.key?'<button data-phact="move" data-id="'+p.id+'" class="on">Pin on the open drawing</button>':''))+'</div>'};
 async function place(id){const d=document.getElementById('pmDlg');if(d&&d.open)d.close();showView('take');if(typeof setTool==='function')setTool('pan');placing=id;msg('Tap the plan where this photo was taken.')}
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-phact]');if(a){const p=(PM.photos||[]).find(x=>x.id===a.dataset.id);if(!p)return;const act=a.dataset.phact;
@@ -4303,7 +4317,7 @@ function cur(){return (S.ovl&&S.ovl[S.page])||[]}
 function list(){if(!S.ovl||typeof S.ovl!=='object')S.ovl={};return S.ovl[S.page]||(S.ovl[S.page]=[])}
 function byId(id){return cur().find(o=>o.id===id)}
 async function openSrc(f){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){await ensurePdf();const buf=new Uint8Array(await f.arrayBuffer());let doc;
-  try{doc=await pdfjsLib.getDocument({data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false}).promise}catch(x){doc=await pdfjsLib.getDocument({data:buf.slice(),disableWorker:true}).promise}
+  try{doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableFontFace:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false}).promise}catch(x){doc=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(),disableWorker:true}).promise}
   return{doc,pages:doc.numPages,name:f.name,size:f.size}}
  const url=URL.createObjectURL(f),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=()=>j(new Error('Could not open that image.'));im.src=url});return{img:im,pages:1,name:f.name,size:f.size}}
 async function savedList(){if(typeof fsAll!=='function'||NOIDB)return[];const l=await fsAll(r=>(r.kind==='plan'||r.kind==='ovl')&&r.pid===PRJ.cur);return l||[]}
@@ -4331,7 +4345,7 @@ const fwd=(t,p)=>({x:t[0]*p.x+t[2]*p.y+t[4],y:t[1]*p.x+t[3]*p.y+t[5]});
 const inv=(t,p)=>{const dt=t[0]*t[3]-t[1]*t[2],x=p.x-t[4],y=p.y-t[5];return{x:(t[3]*x-t[2]*y)/dt,y:(-t[1]*x+t[0]*y)/dt}};
 function label(o){return o.src==='page'?'Page '+o.pg+' of this set':(o.name||'File')+(o.pages>1?' p.'+o.pg:'')}
 function side(){const L=$$('olList');if(!L)return;const os=cur(),sg=S.key+'|'+S.page+'|'+JSON.stringify(os.map(o=>[o.id,o.on,o.col,o.miss,o.pg]))+'|'+(OL.edit||'');if(sg===OL.sig)return;OL.sig=sg;
- L.innerHTML=os.length?os.map(o=>'<div class="olrow"><input type="checkbox" data-olv="'+o.id+'"'+(o.on!==false?' checked':'')+' style="width:22px;height:22px" aria-label="Show"><span class="oldot" style="background:'+(o.col||'conic-gradient(#d62828,#1d6fe0,#16a34a,#d62828)')+'"></span><span class="olnm">'+e(label(o))+(o.miss?' <span class="w">(pick the file again)</span>':'')+'</span><button data-ole="'+o.id+'" style="min-height:40px"'+(OL.edit===o.id?' class="on"':'')+'>Adjust</button><button data-olx="'+o.id+'" style="min-height:40px" aria-label="Remove">✕</button></div>').join(''):'<div class="sub">Lay the architectural, mechanical or another trade&rsquo;s sheet over this one to check for conflicts.</div>'}
+ L.innerHTML=os.length?os.map(o=>'<div class="olrow"><input type="checkbox" data-olv="'+e(o.id)+'"'+(o.on!==false?' checked':'')+' style="width:22px;height:22px" aria-label="Show"><span class="oldot" style="background:'+(o.col?psCol(o.col):'conic-gradient(#d62828,#1d6fe0,#16a34a,#d62828)')+'"></span><span class="olnm">'+e(label(o))+(o.miss?' <span class="w">(pick the file again)</span>':'')+'</span><button data-ole="'+e(o.id)+'" style="min-height:40px"'+(OL.edit===o.id?' class="on"':'')+'>Adjust</button><button data-olx="'+e(o.id)+'" style="min-height:40px" aria-label="Remove">✕</button></div>').join(''):'<div class="sub">Lay the architectural, mechanical or another trade&rsquo;s sheet over this one to check for conflicts.</div>'}
 function bar(){let b=$$('olBar');const o=OL.edit&&byId(OL.edit);if(!o){if(b)b.remove();OL.edit=null;OL.al=null;side();return}
  if(!b){b=document.createElement('div');b.id='olBar';document.body.appendChild(b);
   b.addEventListener('input',ev=>{const t=ev.target,o=byId(OL.edit);if(!o)return;if(t.dataset.olop!==undefined){o.op=(+t.value)/100;const c=document.querySelector('#stage canvas.olc[data-id="'+o.id+'"]');if(c)c.style.opacity=String(o.op)}});
@@ -4779,8 +4793,11 @@ async function auto(){if(!on()||B.busy||Date.now()-B.last<DAY)return;B.busy=1;tr
 async function restore(b){B.busy=1;B.err='';redraw();
  try{const d=JSON.parse(await(await P().fDown(b.path)).text());if(!d||d.app!=='Pullsheet'||!d.keys)throw new Error('That file is not a Pullsheet backup.');
   await backup(1);/* safety copy of this device first; stops here if it fails */
-  const keep={};Object.keys(d.keys).forEach(k=>keep[k]=1);const gone=[];for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(MINE.test(n)&&!SKIP.test(n)&&!keep[n])gone.push(n)}
-  gone.forEach(k=>localStorage.removeItem(k));Object.keys(d.keys).forEach(k=>localStorage.setItem(k,d.keys[k]));
+  const ks=Object.keys(d.keys).filter(k=>MINE.test(k)&&!SKIP.test(k)&&typeof d.keys[k]==='string'),keep={};ks.forEach(k=>keep[k]=1);
+  const before=snap().keys;/* write first; if the device runs out of room, put everything back and stop */
+  try{ks.forEach(k=>localStorage.setItem(k,window.psClean?psClean(d.keys[k]):d.keys[k]))}
+  catch(x){Object.keys(before).forEach(k=>{try{localStorage.setItem(k,before[k])}catch(y){}});ks.forEach(k=>{if(!(k in before))try{localStorage.removeItem(k)}catch(y){}});throw new Error('This device ran out of storage space, so the restore was stopped and nothing changed. Remove photos or old projects and try again.')}
+  for(let i=localStorage.length-1;i>=0;i--){const n=localStorage.key(i);if(n&&MINE.test(n)&&!SKIP.test(n)&&!keep[n])localStorage.removeItem(n)}
   try{await P().sync(false)}catch(e){}sessionStorage.setItem('psbk:done',b.when+' from '+b.dev);location.reload()}
  catch(e){B.err=e.message;B.busy=0;redraw()}}
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -4973,7 +4990,7 @@ function parse(lines){const secs=[];let cur=null,inSub=false,item=null;const SEC
   if(/^\d+\.\s/.test(s)){if(item)item.t+=' '+s;continue}if(item)item.t+=' '+s}
  close();secs.forEach(x=>x.items.forEach(t=>{t.k=kindOf(t.t);t.on=true}));return secs}
 async function read(file){SP.err='';SP.secs=null;SP.name=file.name;render('Opening '+file.name+'…');
- try{await ensurePdf();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let all=[];
+ try{await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(await file.arrayBuffer())}).promise;let all=[];
   for(let p=1;p<=doc.numPages;p++){if(p%5===1)render('Reading page '+p+' of '+doc.numPages+'…');all=all.concat(await linesOf(await doc.getPage(p)))}
   if(all.length<20){SP.err='This PDF has almost no text (it may be a scan), so the sections cannot be read.';SP.secs=[]}else{SP.secs=parse(all);if(!SP.secs.length)SP.err='No spec sections were found. Pullsheet looks for lines like "SECTION 26 05 19".'}}
  catch(x){SP.err='Could not read that file: '+(x.message||x)}render()}
@@ -5015,7 +5032,7 @@ function dlg(note){let d=$$('cpDlg');if(!d){d=document.createElement('dialog');d
  d.innerHTML=h;if(!d.open)d.showModal()}
 const say=s=>{const m=$$('cpM');if(m)m.textContent=s};
 async function filePages(f){if(/^image\//.test(f.type)){return[await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read '+f.name));r.readAsDataURL(f)})]}
- await ensurePdf();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,out=[],n=Math.min(doc.numPages,80);
+ await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(await f.arrayBuffer())}).promise,out=[],n=Math.min(doc.numPages,80);
  for(let p=1;p<=n;p++){say('Adding '+f.name+', page '+p+' of '+n+'…');const pg=await doc.getPage(p),v1=pg.getViewport({scale:1}),k=Math.min(2.2,1700/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:k});
   const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;out.push(c.toDataURL('image/jpeg',.82));c.width=c.height=0}
  if(doc.numPages>n)out.push(null);return out}
