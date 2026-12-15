@@ -421,7 +421,7 @@ body.v-asm #tbreak,body.v-pm #tbreak{display:none}
 #shL{width:168px;flex:none;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
 #shL .shh{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}#shL .shh button{min-height:32px;min-width:32px;padding:0}
 #shL .shb{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
-#shL .sht{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:2px solid transparent;border-radius:10px;background:none;min-height:0}
+#shL .sht{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:2px solid transparent;border-radius:10px;background:none;min-height:0}
 #shL .sht canvas{width:132px;height:auto;min-height:60px;background:#fff;box-shadow:0 0 0 1px var(--line)}
 #shL .sht span{font-size:13px;font-weight:600;color:var(--ink)}#shL .sht.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 @media(max-width:899px){#shL{position:fixed;left:0;top:0;bottom:0;z-index:36;box-shadow:4px 0 18px rgba(0,0,0,.25)}}
@@ -912,7 +912,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-14i-3drooms');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-14j-fastpdf');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -965,18 +965,19 @@ if(store.get('takeoff:rend')){PL=Math.min(3,PL+1);store.set('takeoff:pl3',String
 const PCAP=()=>[5e6,5e6,3e6,1.5e6][PL];let PCK=null;
 function rs(w,h){return Math.min(2.5,Math.sqrt(PCAP()/(w*h)))}
 let rBusy=false,rAgain=false;
-async function render(){if(rBusy){rAgain=true;return}rBusy=true;try{do{rAgain=false;await render0()}while(rAgain)}catch(err){dbg('RENDER FAILED',err);msg('Could not draw the page: '+err.message+' <a href="#" data-log style="text-decoration:underline">Show log</a>',true)}finally{rBusy=false;if(window.dtSched)dtSched()}}
+async function render(){if(rBusy){rAgain=true;return}rBusy=true;try{do{rAgain=false;await render0()}while(rAgain)}catch(err){dbg('RENDER FAILED',err);msg('Could not draw the page: '+err.message+' <a href="#" data-log style="text-decoration:underline">Show log</a>',true)}finally{rBusy=false;if(window.dtSched)dtSched();if(window.psPF)psPF.sched()}}
 async function render0(){
   if(!S.doc&&!S.img)return;const id=++S.rid;const dpr=window.devicePixelRatio||1;
   const same=PCK&&PCK.doc===S.doc&&PCK.img===S.img&&PCK.page===S.page&&pc.width>0&&S.base.w>0;
   if(!same){const d0=$('#dt');if(d0)d0.style.visibility='hidden'}
   if(same){}
   else if(S.doc){
+    if(window.psPF)psPF.stop();const hc=window.psPF&&psPF.get(S.doc,S.page);if(hc){S.base={w:hc.w,h:hc.h};pc.width=hc.c.width;pc.height=hc.c.height;pc.getContext('2d').drawImage(hc.c,0,0);PCK={doc:S.doc,img:S.img,page:S.page};if(window.psPV)psPV.hide();psDrawn();dbg('page from memory',S.page)}else{
     dbg('render: getPage',S.page);const p=await S.doc.getPage(S.page);const b=p.getViewport({scale:1});S.base={w:b.width,h:b.height};
     const vp=p.getViewport({scale:rs(S.base.w,S.base.h)});dbg('render: page',Math.round(b.width)+'x'+Math.round(b.height),'scale',vp.scale.toFixed(2),'zoom',S.zoom.toFixed(2));
     const tmp=document.createElement('canvas');tmp.width=Math.floor(vp.width);tmp.height=Math.floor(vp.height);dbg('render: canvas',tmp.width+'x'+tmp.height,'ctx',!!tmp.getContext('2d'));
     store.set('takeoff:rend','1');await p.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;store.set('takeoff:rend','');dbg('render: pdf drawn, level',PL);
-    if(id!==S.rid){tmp.width=tmp.height=0;return}pc.width=tmp.width;pc.height=tmp.height;pc.getContext('2d').drawImage(tmp,0,0);tmp.width=tmp.height=0;dbg('page rendered',pc.width+'x'+pc.height);PCK={doc:S.doc,img:S.img,page:S.page};
+    if(id!==S.rid){tmp.width=tmp.height=0;return}pc.width=tmp.width;pc.height=tmp.height;pc.getContext('2d').drawImage(tmp,0,0);tmp.width=tmp.height=0;dbg('page rendered',pc.width+'x'+pc.height);PCK={doc:S.doc,img:S.img,page:S.page};if(window.psPV){psPV.hide();psPV.save(S.key,S.page,pc,S.base)}if(window.psPF)psPF.put(S.doc,S.page,pc,S.base)}
   }else{
     S.base={w:S.img.naturalWidth,h:S.img.naturalHeight};{const q=Math.min(1,rs(S.base.w,S.base.h));pc.width=Math.round(S.base.w*q);pc.height=Math.round(S.base.h*q)}
     {const g=pc.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(S.img,0,0,pc.width,pc.height)}PCK={doc:S.doc,img:S.img,page:S.page};
@@ -1279,7 +1280,7 @@ function panel(){
 }
 
 /* ---------- navigation ---------- */
-async function go(p){if(p<1||p>S.pages)return;S.page=p;S.pts=[];S.cal=[];await fit();renderAll()}
+async function go(p){if(p<1||p>S.pages)return;if(window.psPV&&window.psPF&&!psPF.get(S.doc,p))psPV.show(S.key,p);S.page=p;S.pts=[];S.cal=[];await fit();renderAll()}
 $('#prev').onclick=()=>go(S.page-1);$('#next').onclick=()=>go(S.page+1);
 const vc=f=>{const r=view.getBoundingClientRect();zoomTo(S.zoom*f,r.left+r.width/2,r.top+r.height/2)};$('#zi').onclick=()=>vc(1.25);$('#zo').onclick=()=>vc(0.8);$('#fit').onclick=async()=>{await fit();render()};
 
@@ -1606,23 +1607,24 @@ window.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey||!planOn())return;if
  const m=e.deltaMode===1?16:e.deltaMode===2?view.clientHeight:1;view.scrollLeft+=e.deltaX*m;view.scrollTop+=e.deltaY*m;e.preventDefault()},{passive:false});
 let gz=1;
 /* sharp detail layer: redraws just the visible part of the page at full screen resolution so zoomed-in plans stay crisp */
-const dt=$('#dt');let dtT=0,dtTask=null,dtBusy=false,dtAgain=false,dtZ=0,dtSX=0,dtSY=0,dtId=0;
-function dtFollow(){if(dt.style.visibility!=='visible')return;if(Math.abs(S.zoom-dtZ)>1e-6){dt.style.visibility='hidden';return}dt.style.transform='translate('+(dtSX-view.scrollLeft)+'px,'+(dtSY-view.scrollTop)+'px)'}
+const dt=$('#dt');let dtT=0,dtTask=null,dtBusy=false,dtAgain=false,dtZ=0,dtSX=0,dtSY=0,dtId=0,dtM=0,dtVW=0,dtVH=0,dtPg=0,dtDoc=null;
+function dtFollow(){if(dt.style.visibility!=='visible')return;if(Math.abs(S.zoom-dtZ)>1e-6){dt.style.visibility='hidden';return}dt.style.transform='translate('+(dtSX-view.scrollLeft-dtM)+'px,'+(dtSY-view.scrollTop-dtM)+'px)'}
 function dtSched(){clearTimeout(dtT);if(dtTask){try{dtTask.cancel()}catch(e){}}dtT=setTimeout(dtDraw,150)}
 async function dtDraw(){
- if(!S.doc&&!S.img)return;if(dtBusy||rBusy){dtAgain=true;dtSched();return}dtBusy=true;
+ if(!S.doc&&!S.img)return;if(dtBusy||rBusy){dtAgain=true;dtSched();return}dtBusy=true;if(window.psPF)psPF.stop();
  try{const id=++dtId,d=Math.min(window.devicePixelRatio||1,2),z=S.zoom,have=pc.width/S.base.w;
   if(!(S.base.w>0)||have>=z*d*0.95){dt.style.visibility='hidden';return}
-  const vw=view.clientWidth,vh=view.clientHeight,W=Math.round(vw*d),H=Math.round(vh*d),sr=$('#stage').getBoundingClientRect(),vr=view.getBoundingClientRect();
-  const ox=sr.left-vr.left-view.clientLeft,oy=sr.top-vr.top-view.clientTop,sx=view.scrollLeft,sy=view.scrollTop;
+  const vw=view.clientWidth,vh=view.clientHeight,cap=window.psIpad?7e6:12e6,C=cap/(d*d),m=Math.max(0,Math.min(Math.max(vw,vh)*.5,Math.floor((Math.sqrt((vw-vh)*(vw-vh)+4*C)-(vw+vh))/4))),W=Math.round((vw+2*m)*d),H=Math.round((vh+2*m)*d),sr=$('#stage').getBoundingClientRect(),vr=view.getBoundingClientRect();
+  const ox=sr.left-vr.left-view.clientLeft+m,oy=sr.top-vr.top-view.clientTop+m,sx=view.scrollLeft,sy=view.scrollTop;
+  if(dt.style.visibility==='visible'&&Math.abs(dtZ-z)<1e-6&&dtDoc===(S.doc||S.img)&&dtPg===S.page&&dtVW===vw&&dtVH===vh&&Math.abs(sx-dtSX)<=dtM-8&&Math.abs(sy-dtSY)<=dtM-8)return;
   const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const g=tmp.getContext('2d');
   g.fillStyle='#fff';g.fillRect(ox*d,oy*d,S.base.w*z*d,S.base.h*z*d);
   if(S.doc){const p=await S.doc.getPage(S.page);const vp=p.getViewport({scale:z*d,offsetX:ox*d,offsetY:oy*d});
    store.set('takeoff:rend','1');dtTask=p.render({canvasContext:g,viewport:vp,background:'rgba(0,0,0,0)'});await dtTask.promise;dtTask=null;store.set('takeoff:rend','')}
   else{g.imageSmoothingQuality='high';g.save();g.setTransform(z*d,0,0,z*d,ox*d,oy*d);g.drawImage(S.img,0,0,S.base.w,S.base.h);g.restore()}
   if(id!==dtId||Math.abs(S.zoom-z)>1e-6){tmp.width=0;return}
-  dt.width=W;dt.height=H;dt.style.width=vw+'px';dt.style.height=vh+'px';dt.getContext('2d').drawImage(tmp,0,0);tmp.width=0;
-  dtZ=z;dtSX=sx;dtSY=sy;dt.style.visibility='visible';dt.style.transform='translate('+(sx-view.scrollLeft)+'px,'+(sy-view.scrollTop)+'px)';
+  dt.width=W;dt.height=H;dt.style.width=(vw+2*m)+'px';dt.style.height=(vh+2*m)+'px';dt.getContext('2d').drawImage(tmp,0,0);tmp.width=0;
+  dtZ=z;dtSX=sx;dtSY=sy;dtM=m;dtVW=vw;dtVH=vh;dtPg=S.page;dtDoc=S.doc||S.img;dt.style.visibility='visible';dt.style.transform='translate('+(sx-view.scrollLeft-m)+'px,'+(sy-view.scrollTop-m)+'px)';
   if(dtId===id&&!dtAgain)dbg('detail layer',W+'x'+H,'zoom',z.toFixed(2))
  }catch(e){dtTask=null;store.set('takeoff:rend','');if(!/cancel/i.test((e&&(e.name||e.message))||''))dbg('detail layer failed',e)}finally{dtBusy=false;if(dtAgain){dtAgain=false;dtSched()}}}
 view.addEventListener('scroll',()=>{dtFollow();dtSched()},{passive:true});
@@ -3208,7 +3210,7 @@ function ensurePdf(){if(window.pdfjsLib&&pdfjsLib.getDocument){if(!pdfjsLib.Glob
   return ensurePdf.p=load(0).catch(err=>{ensurePdf.p=null;throw err})}
 setTimeout(()=>ensurePdf().catch(()=>{}),50)
 async function openDrawing(f,o){o=o||{};if(!f)return;dbg('open',f.name,'type='+f.type,'size='+f.size,'pdfjsLib='+!!window.pdfjsLib);
-  S.key=o.key||drawKey(f.name,f.size);S.formName=o.label||'';S.items=[];S.meas=[];S.zones=[];S.notes=[];S.marks=[];S.scales={};S.page=1;S.pts=[];S.cal=[];S.doc=null;S.img=null;
+  S.key=o.key||drawKey(f.name,f.size);if(window.psPF)psPF.clear();if(window.psPV)psPV.show(S.key,1);S.formName=o.label||'';S.items=[];S.meas=[];S.zones=[];S.notes=[];S.marks=[];S.scales={};S.page=1;S.pts=[];S.cal=[];S.doc=null;S.img=null;
   try{
     if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
       await ensurePdf();dbg('pdf lib ready, worker',pdfjsLib.GlobalWorkerOptions.workerSrc);const buf=new Uint8Array(await f.arrayBuffer());dbg('read bytes',buf.length);
@@ -3820,6 +3822,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-14j',t:'Plan PDFs open faster',x:'Sheets you have opened before show at once while they sharpen. The next sheet is drawn ahead, so Next is quick. Sheet list thumbnails now draw only for the sheets you can see, after the sheet itself, so they no longer slow down opening, zooming or changing sheets. Zoomed in, short pans no longer redraw the sheet.'},
  {b:'2026-12-14i',t:'3D rooms: any shape, beams and real conduit bends',x:'3D room layout, Room tab: pick L-shape, Notch or Angled corner, type the corners, or Draw the outline by tapping corners. Add Beam and Column: they block equipment and the NEC check flags them in working space. Conduit runs: bends are drawn and measured at their real radius (NEC Chapter 9 Table 2, or a sweep you pick), Draw the path to follow walls, rise, drop or go around things, and place straps, strut trapezes or rod hangers. The NEC check now checks bend radius and support spacing, and the material list includes elbows, supports, rod and anchors. The view now fits the room to your screen, walls in front of you fade, and plain numbers in room sizes mean feet.'},
  {b:'2026-12-14h',t:'Daily report, payroll, crew map and quote reader',x:'Project, Daily report: one page for the GC from the daily log, timesheets, installed work, deliveries, inspections and photos, with Get weather. Timesheets, Payroll export: hours per worker per day for a week, as a spreadsheet. Takeoff, Crew locations: pin where each crew works today. Compare supplier quotes, Read their quote (PDF): fills in the prices for you to check. The 3D room NEC check now shows voltage drop and panel load, form templates are shared through your account or company, field crew get a view-only takeoff, and Account has Sign out and clear this device for shared iPads.'},
  {b:'2026-12-14g',t:'Company members and roles',x:'Account and sync, Company: the owner starts a company, invites people with an 8-letter code (texted or emailed, good for 7 days) and sets each person as Project manager, Superintendent or Field crew, with Prices and All projects switches. In Projects, Move to company or Create company project, then tick who works on each one. The server checks every read and write, so people only get the projects and prices their role allows.'},
@@ -5416,10 +5419,10 @@ function sheets(){let L=$$('shL');if(!L){L=document.createElement('div');L.id='s
  return L}
 async function shBuild(L){const b=L.querySelector('.shb');SH.doc=S.doc||S.img;SH.thumbs={};if(SH.io)SH.io.disconnect();b.innerHTML='';const n=S.doc?S.pages:1;let labels=null;try{if(S.doc)labels=await S.doc.getPageLabels()}catch(e){}
  for(let i=1;i<=n;i++){const d=document.createElement('button');d.dataset.pg=i;d.className='sht';d.innerHTML='<canvas width="1" height="1"></canvas><span>'+(labels&&labels[i-1]?esc(labels[i-1]):'Sheet '+i)+'</span>';b.appendChild(d)}
- SH.io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){SH.io.unobserve(en.target);thumb(en.target)}}),{root:b,rootMargin:'200px'});b.querySelectorAll('.sht').forEach(x=>SH.io.observe(x));shMark()}
+ SH.io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){SH.io.unobserve(en.target);thumb(en.target)}}),{root:null,rootMargin:'300px'});b.querySelectorAll('.sht').forEach(x=>SH.io.observe(x));shMark()}
 let tq=Promise.resolve();
 function thumb(el){tq=tq.then(async()=>{const doc=SH.doc;if(!doc||doc!==(S.doc||S.img))return;const cv=el.querySelector('canvas'),W=132;
- try{if(S.doc){const pg=await S.doc.getPage(+el.dataset.pg);const v1=pg.getViewport({scale:1}),sc=W/v1.width,vp=pg.getViewport({scale:sc});cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:g,viewport:vp}).promise}
+ try{if(S.doc){if(window.psThumbWait&&!(await psThumbWait(el))){setTimeout(()=>{if(SH.io&&doc===SH.doc)SH.io.observe(el)},1500);return}if(doc!==(S.doc||S.img))return;if(window.psThumbPic&&await psThumbPic(+el.dataset.pg,cv,W))return;const pg=await S.doc.getPage(+el.dataset.pg);const v1=pg.getViewport({scale:1}),sc=W/v1.width,vp=pg.getViewport({scale:sc});cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:g,viewport:vp}).promise}
   else{const im=S.img,sc=W/im.naturalWidth;cv.width=W;cv.height=Math.round(im.naturalHeight*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height)}}catch(e){dbg('sheet thumb failed',e&&e.message)}})}
 function shMark(){const L=$$('shL');if(!L)return;L.querySelectorAll('.sht').forEach(b=>{const on=+b.dataset.pg===S.page;b.classList.toggle('on',on);if(on&&L.offsetParent)b.scrollIntoView({block:'nearest'})})}
 function shSync(){const L=sheets();const on=shWant()&&take()&&hasPlan()&&(S.doc?S.pages>1:false);L.classList.toggle('hide',!on);$$('shB').classList.toggle('on',on);$$('shB').style.display=(S.doc&&S.pages>1)?'':'none';
@@ -10449,6 +10452,58 @@ function open(){let d=$$('cwDlg');if(!d){d=document.createElement('dialog');d.id
 function btn(){const rf=$$('rfB');if(!rf||$$('cwB'))return;const b=document.createElement('button');b.id='cwB';b.textContent='Crew locations';b.style.cssText='width:100%;margin-top:6px;min-height:44px';rf.parentElement.after(b);b.onclick=open}
 btn();addEventListener('load',btn);
 window.psCrewMap={open,L,onPage,day:()=>day(),setDay:d=>{DAY=d}};
+})();
+</script>
+<script>/* ===== 14j: faster plan PDFs. Sheets you have seen open at once, the next sheet is drawn ahead, sheet thumbnails wait their turn ===== */
+(function(){
+const ipad=/iPad|iPhone/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+window.psIpad=ipad;
+const busy=()=>(typeof rBusy!=='undefined'&&rBusy)||(typeof dtBusy!=='undefined'&&dtBusy);
+let lastDraw=0;
+/* ---- drawn sheets kept in memory (2 on iPad, 4 on a PC), plus the next sheet drawn ahead ---- */
+window.psPF=(()=>{const M=[];let task=null,T=0,pf=false;const max=()=>ipad||(typeof PL!=='undefined'&&PL>1)?2:4;
+ const find=(doc,pg)=>M.findIndex(x=>x.doc===doc&&x.pg===pg&&x.pl===PL);
+ function trim(keep){while(M.length>max()){const i=M.findIndex(x=>x!==keep);if(i<0)break;const o=M.splice(i,1)[0];o.c.width=o.c.height=0}}
+ function get(doc,pg){const i=find(doc,pg);if(i<0)return null;const e=M.splice(i,1)[0];M.push(e);return e}
+ function put(doc,pg,src,base){lastDraw=Date.now();if(find(doc,pg)>=0)return;const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);const e={doc,pg,pl:PL,c,w:base.w,h:base.h};M.push(e);trim(e)}
+ function stop(){if(task){try{task.cancel()}catch(e){}task=null}sched()}
+ function sched(ms){clearTimeout(T);T=setTimeout(run,ms||1200)}
+ async function run(){const doc=S.doc;if(!doc||pf)return;if(busy()||Date.now()-lastDraw<800){sched(800);return}
+  const cur=S.page,want=[cur+1,cur-1].filter(n=>n>=1&&n<=S.pages&&find(doc,n)<0);if(!want.length)return;const n=want[0];pf=true;let c=null;
+  try{const p=await doc.getPage(n),b=p.getViewport({scale:1}),vp=p.getViewport({scale:rs(b.width,b.height)});c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+   task=p.render({canvasContext:c.getContext('2d'),viewport:vp});await task.promise;task=null;
+   if(doc===S.doc&&find(doc,n)<0){const e={doc,pg:n,pl:PL,c,w:b.width,h:b.height};const keep=M.find(x=>x.doc===doc&&x.pg===S.page);M.push(e);if(keep){M.splice(M.indexOf(keep),1);M.push(keep)}trim(keep);c=null;dbg('sheet',n,'drawn ahead');if(window.psPV)psPV.save(S.key,n,e.c,{w:b.width,h:b.height})}}
+  catch(e){task=null}finally{pf=false;if(c)c.width=c.height=0}
+  if(doc===S.doc&&S.page===cur&&want.length>1&&max()>2)sched(400)}
+ return{get,put,stop,sched,busy:()=>pf,clear(){M.forEach(o=>o.c.width=o.c.height=0);M.length=0}}})();
+
+/* ---- a small picture of each sheet you have opened, kept on this device, shown at once while the sharp sheet draws ---- */
+window.psPV=(()=>{let db=null;const N='pullsheet-pview',MAXN=60;
+ const open=()=>db||(db=new Promise(res=>{try{const r=indexedDB.open(N,1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('p')}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
+ const tx=async(m,f)=>{const d=await open();if(!d)return null;return new Promise(res=>{try{const t=d.transaction('p',m),s=t.objectStore('p');const q=f(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}})};
+ async function get(key,pg){if(!key)return null;return tx('readonly',s=>s.get(key+'|'+pg))}
+ let el=null,want=null;
+ function hide(){want=null;if(el){el.remove();el=null}}
+ async function show(key,pg){hide();const k=key+'|'+pg;want=k;const r=await get(key,pg);if(want!==k||!r||!r.blob)return;if(typeof PCK!=='undefined'&&PCK&&PCK.doc===S.doc&&PCK.page===pg&&S.doc)return;
+  const v=document.getElementById('view');if(!v||!v.offsetParent)return;const R=v.getBoundingClientRect(),w=Math.max(100,v.clientWidth-30),h=w*r.h/r.w;
+  el=document.createElement('div');el.id='psPv';el.style.cssText='position:fixed;z-index:5;pointer-events:none;left:'+(R.left+15)+'px;top:'+(R.top+15)+'px;width:'+w+'px;height:'+Math.min(h,R.height-20)+'px;overflow:hidden;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2)';
+  const im=new Image();im.style.cssText='width:100%;display:block';im.src=URL.createObjectURL(r.blob);im.onload=()=>URL.revokeObjectURL(im.src);el.appendChild(im);
+  const t=document.createElement('div');t.textContent='Sharpening…';t.style.cssText='position:absolute;right:8px;top:8px;background:rgba(31,78,121,.9);color:#fff;font:600 13px system-ui;padding:4px 10px;border-radius:999px';el.appendChild(t);document.body.appendChild(el)}
+ const q=[];let saving=false;
+ function save(key,pg,src,base){if(!key||!src||!src.width)return;const k=key+'|'+pg;if(q.some(x=>x.k===k))return;
+  const sc=Math.min(1,Math.sqrt(1.4e6/(src.width*src.height))),c=document.createElement('canvas');c.width=Math.round(src.width*sc);c.height=Math.round(src.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
+  q.push({k,c,w:base.w,h:base.h});drain()}
+ async function drain(){if(saving)return;saving=true;try{while(q.length){const it=q.shift();const blob=await new Promise(r=>it.c.toBlob(r,'image/jpeg',.72));it.c.width=0;if(!blob)continue;
+   await tx('readwrite',s=>s.put({blob,w:it.w,h:it.h,t:Date.now()},it.k));}
+  const keys=await tx('readonly',s=>s.getAllKeys());if(keys&&keys.length>MAXN){const all=await tx('readonly',s=>s.getAll());const L=keys.map((k,i)=>[k,(all&&all[i]&&all[i].t)||0]).sort((a,b)=>a[1]-b[1]);await tx('readwrite',s=>{L.slice(0,keys.length-MAXN).forEach(x=>s.delete(x[0]))})}}
+  catch(e){}finally{saving=false}}
+ return{get,show,hide,save}})();
+
+/* ---- sheet thumbnails: only the ones you can see, after the sheet itself is drawn, using the saved pictures when there are some ---- */
+window.psThumbWait=async function(el,box){for(let i=0;i<600;i++){if(!busy()&&!psPF.busy()&&Date.now()-lastDraw>600)break;await new Promise(r=>setTimeout(r,150))}
+ const a=el.getBoundingClientRect(),bx=el.closest('.shb'),b=bx?bx.getBoundingClientRect():{top:0,bottom:innerHeight};if(!el.offsetParent||!a.height||a.bottom<Math.max(0,b.top)-150||a.top>Math.min(innerHeight,b.bottom)+150)return false;return true};
+window.psThumbPic=async function(pg,cv,W){try{const r=await psPV.get(S.key,pg);if(!r||!r.blob)return false;const bm=await createImageBitmap(r.blob);cv.width=W;cv.height=Math.round(W*bm.height/bm.width);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);bm.close&&bm.close();return true}catch(e){return false}};
+window.psDrawn=()=>{lastDraw=Date.now()};
 })();
 </script>
 </body>
