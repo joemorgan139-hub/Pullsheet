@@ -679,7 +679,7 @@ body.hasdock #top #undo,body.hasdock #top #done{display:none!important}
     <h3>Totals</h3>
     <select id="grp" class="full" aria-label="Group totals by"><option value="sys">Group by system</option><option value="room">Group by room</option></select>
     <div id="totals"></div>
-    <div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-crash>Problems and crash reports</button> <button data-about>About and legal</button> <button data-mode>Mode</button></div>
+    <div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-crash>Problems and crash reports</button> <button data-about>About and updates</button> <button data-mode>Mode</button></div>
 </aside>
 </main>
 <section id="asm" class="hide"></section>
@@ -690,7 +690,7 @@ body.hasdock #top #undo,body.hasdock #top #done{display:none!important}
 <div id="zc" class="hide"><div id="zr"></div><div id="zh">Drag a box around the part to zoom in, or tap a spot</div><button id="zx">Cancel</button></div>
 <dialog id="nwDlg"><h2 style="margin:0 0 4px">New assembly</h2><label class="sub" style="display:block">Name it<input id="nwName" style="width:100%;font-size:17px" placeholder="e.g. Duplex, 12 ft ceiling"></label><div class="sub" style="margin:10px 0 6px">Start from one of these, then change anything:</div><div id="nwList" class="asl"></div><div style="margin-top:10px"><button id="nwCancel">Cancel</button></div></dialog>
 <dialog id="logDlg"><h2 style="margin:0 0 4px">Diagnostic log</h2><p class="sub" style="margin:0 0 6px">If something will not open, tap Copy and send this to Claude.</p><pre id="logTx" style="max-height:56vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.4 ui-monospace,Menlo,monospace;background:#fff;color:#000;padding:8px;border-radius:8px;margin:0;border:1px solid #888"></pre><div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button id="logCopy" class="on">Copy log</button><button id="logClear">Clear</button><button id="logClose">Close</button></div></dialog>
-<dialog id="abDlg"><h2 style="margin:0 0 4px">About and legal</h2><div style="max-height:64vh;overflow:auto"><h3>Independent tool</h3><p>This app is an independent tool. It is not made by, affiliated with, or endorsed by any manufacturer, supply house, software company or code body.</p><h3>Names and trademarks</h3><p>Trade names and brand names that appear in part searches (for example the slang or brand names crews use for common parts) belong to their owners. They are used only so you can find the generic part you mean. They do not suggest sponsorship or endorsement, and the app lists no prices, part numbers or supplier data.</p><h3>Markups and symbols</h3><p>Shapes, stamps and electrical symbols are simple generic drawings made for this app. Stamp wording is plain English.</p><h3>Codes and quantities</h3><p>The app contains no code text. Quantities, wire lengths and material lists are estimates built from your measurements and settings. Check them against the plans, the adopted electrical code and your supplier before you order or install.</p><h3>Your data</h3><p>Takeoffs, project records and photos are stored on this device. Sign in to also keep them in your own account (photos and drawings in its private file storage).</p><h3>Open-source software</h3><ul><li>PDF.js (Apache License 2.0), Mozilla and contributors, draws PDF pages.</li><li>three.js (MIT License), Copyright 2010-2026 Three.js Authors, draws the 3D room layout.</li><li>Inter typeface (SIL Open Font License 1.1) via Google Fonts, with system fonts as the fallback.</li></ul></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="abClose" class="on">Close</button></div></dialog>
+<dialog id="abDlg"><h2 style="margin:0 0 4px">About and updates</h2><div id="abVer" style="border:1px solid var(--line,#ccc);border-radius:12px;padding:10px 12px;margin:6px 0 10px"><div style="font-size:16px">This is build <b id="abBuild">?</b> <span style="opacity:.75">(<span id="abWhere"></span>)</span></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button id="abUpd" class="on" style="min-height:44px">Check for updates</button><span id="abUpdMsg"></span></div></div><div style="max-height:64vh;overflow:auto"><h3>Independent tool</h3><p>This app is an independent tool. It is not made by, affiliated with, or endorsed by any manufacturer, supply house, software company or code body.</p><h3>Names and trademarks</h3><p>Trade names and brand names that appear in part searches (for example the slang or brand names crews use for common parts) belong to their owners. They are used only so you can find the generic part you mean. They do not suggest sponsorship or endorsement, and the app lists no prices, part numbers or supplier data.</p><h3>Markups and symbols</h3><p>Shapes, stamps and electrical symbols are simple generic drawings made for this app. Stamp wording is plain English.</p><h3>Codes and quantities</h3><p>The app contains no code text. Quantities, wire lengths and material lists are estimates built from your measurements and settings. Check them against the plans, the adopted electrical code and your supplier before you order or install.</p><h3>Your data</h3><p>Takeoffs, project records and photos are stored on this device. Sign in to also keep them in your own account (photos and drawings in its private file storage).</p><h3>Open-source software</h3><ul><li>PDF.js (Apache License 2.0), Mozilla and contributors, draws PDF pages.</li><li>three.js (MIT License), Copyright 2010-2026 Three.js Authors, draws the 3D room layout.</li><li>Inter typeface (SIL Open Font License 1.1) via Google Fonts, with system fonts as the fallback.</li></ul></div><div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="abClose" class="on">Close</button></div></dialog>
 <dialog id="colDlg"><h2 style="margin:0 0 4px">App colors</h2><p class="sub" style="margin:0 0 10px">Pick a color set, or choose your own. Saved on this device.</p>
 <h3 class="colH">Light or dark</h3><div class="seg colMode"><button data-m="auto">Match iPad</button><button data-m="light">Light</button><button data-m="dark">Dark</button></div>
 <h3 class="colH">Color sets</h3><div id="colSets" class="colSets"></div>
@@ -917,7 +917,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-14m-combine');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-14n-ipadupdate');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3311,7 +3311,7 @@ function pmDash(){const p=PM.proj;
  const byD=(a,b)=>a[2].localeCompare(b[2]);
  h+='<div class="pm2"><div class="card"><h2>Overdue</h2>'+(od.length?od.sort(byD).map(([k,r])=>pmRow(k,r,1)).join(''):'<div class="sub">Nothing is overdue.</div>')+'</div>';
  h+='<div class="card"><h2>Due in the next 7 days</h2>'+(soon.length?soon.sort(byD).map(([k,r])=>pmRow(k,r,1)).join(''):'<div class="sub">Nothing due this week.</div>')+'</div></div>';
- h+=pmLook();return h+'<div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-crash>Problems and crash reports</button> <button data-about>About and legal</button> <button data-mode>Mode</button></div>'}
+ h+=pmLook();return h+'<div class="about"><button data-acct>Account and sync</button> <button data-tour>App tour</button> <button data-news>What&rsquo;s new</button> <button data-colors>App colors</button> <button data-log>Diagnostic log</button> <button data-crash>Problems and crash reports</button> <button data-about>About and updates</button> <button data-mode>Mode</button></div>'}
 function pmLook(){const t0=today(),d0=new Date(t0+'T12:00:00'),mon=addDays(t0,-((d0.getDay()+6)%7)),end=addDays(mon,20),n0=dayNum(mon);
  const l=PM.sched.filter(r=>r.start&&(r.finish||r.start)&&!isDone('sched',r)&&(r.finish||r.start)>=mon&&r.start<=end).sort((a,b)=>a.start.localeCompare(b.start));
  let h='<div class="card"><h2>3-week look-ahead</h2><div class="la"><div class="lah"><span class="lal"></span><div class="lat">'+[0,1,2].map(i=>'<b>Week of '+addDays(mon,i*7).slice(5)+'</b>').join('')+'</div></div>';
@@ -3827,6 +3827,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-14n',t:'See your build and check for updates',x:'Menu, About and updates shows which build this device is on, with a Check for updates button. After you rebuild the iPad app once, it also checks every time you open it (and every 30 minutes while open), not only on a fresh start.'},
  {b:'2026-12-14m',t:'Combine PDFs into one plan set',x:'Project, Plan sets, Combine PDFs (or Takeoff, Tools, Add PDFs to this set): pick the PDFs in sheet order and tap Combine. You get one plan set with all the sheets. Takeoffs, scales and markups from each PDF come along on the right sheets, items with the same name join into one, and photo and RFI pins move over. The separate PDFs stay until you remove them.'},
  {b:'2026-12-14l',t:'Draw conduit in 3D, conduit groups, pads and sections',x:'3D room layout: select a run (or tap Conduit run and a panel) and tap Draw in 3D. Drag up to rise, sideways to run across and down to drop; each turn becomes a bend. Choose Square (90s) or Any angle, or type lengths. Tap a panel or box to end in it. Runs can leave or land on the top, bottom or a side. A panel now has Add a group of conduits: several out of one face, run side by side with even bends, and a printable face layout with dimensions. Put gear on a housekeeping pad (concrete in the material list), and join panels or switchboard sections as Section 1, 2, 3 so the working space is checked as one lineup.'},
  {b:'2026-12-14k',t:'Trace a room on the plan for 3D',x:'Takeoff, Tools, Trace a room for 3D: with the sheet scale set, tap the corners of the room (walls snap square and show their length), close it, mark doors, columns and panels if you like, type the ceiling height, and tap Make 3D room. The room opens in the 3D layout at the traced size, and a dashed outline stays on the plan. Also, 3D conduit runs have a Route choice: Direct (any angle) runs straight from point to point with no automatic 90s, and counts each bend at its true angle.'},
@@ -10855,6 +10856,43 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-cbopen]'
 function btn(){const cw=$$('tr3B')||$$('cwB');if(!cw||$$('cbB'))return;const b=document.createElement('button');b.id='cbB';b.dataset.cbopen='cur';b.textContent='Add PDFs to this set';b.style.cssText='width:100%;margin-top:6px;min-height:44px';cw.after(b)}
 btn();addEventListener('load',btn);
 window.psCombine={open,close,combine,mergeData,movePins,get CB(){return CB}};
+})();
+
+</script>
+<style>#abUpdMsg{flex:1;min-width:200px;font-size:14px;line-height:1.35}#abUpdMsg.ok{color:#2f9e5b;font-weight:700}#abUpdMsg.bad{color:#d62828;font-weight:700}</style>
+<script>
+/* ===== Build number + Check for updates (About and updates) ===== */
+(function(){
+const has=()=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.update);
+const isPadOld=()=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.save)&&!has();
+const isWin=()=>typeof window.Neutralino!=='undefined'||!!window.psDir;
+let ready='';
+function box(){return document.getElementById('abVer')}
+function say(t,cls){const e=document.getElementById('abUpdMsg');if(!e)return;e.textContent=t;e.className=cls||''}
+function fill(){const b=box();if(!b)return;
+ const where=has()||isPadOld()?'iPad app':isWin()?'Windows app':'web version';
+ document.getElementById('abBuild').textContent=(window.PSBUILD||'unknown');
+ document.getElementById('abWhere').textContent=where;
+ const btn=document.getElementById('abUpd');
+ if(ready){say('Update '+ready+' is downloaded. Tap "Load it now".','ok');btn.textContent='Load it now';btn.dataset.go='1'}
+ else{btn.textContent='Check for updates';delete btn.dataset.go;
+  if(!has()&&!window.psCheckUpdate){
+   if(isPadOld())say('This iPad app looks for updates only when it starts fresh. To check now: swipe Pullsheet closed in the app switcher, open it, and when the green bar shows, tap it. Rebuild the iPad app once from the newest Pullsheet.swiftpm.zip to get this button and checks every time you open it.','');
+   else if(isWin())say('The Windows app checks each time it starts. Close it and open it again to check now.','');
+   else say('The web version is always the newest build.','');
+  }else say('','')}}
+function check(){const btn=document.getElementById('abUpd');
+ if(btn&&btn.dataset.go){location.reload();return}
+ if(has()){say('Checking…','');try{window.webkit.messageHandlers.update.postMessage('check')}catch(e){say('Could not check: '+e.message,'bad')}return}
+ if(window.psCheckUpdate){say('Checking…','');Promise.resolve(window.psCheckUpdate()).then(r=>window.psUpdateResult(r&&r.status||r||'error',r&&r.build||'')).catch(()=>window.psUpdateResult('offline',''));return}
+ fill()}
+window.psUpdateResult=function(st,b){if(typeof dbg==='function')dbg('update check',st,b);
+ if(st==='ready'||st==='new'){ready=b||ready;fill();return}
+ const m={same:'You are on the newest build'+(b?' ('+b+')':'')+'.',offline:'Could not reach the update server. Check the internet connection and try again.',unsigned:'An update was found but its signature did not match, so it was ignored.',busy:'Already checking…',error:'Something went wrong while checking. Try again in a minute.'};
+ say(m[st]||String(st),st==='same'?'ok':st==='busy'?'':'bad')};
+const oReady=window.psUpdateReady;
+window.psUpdateReady=function(b){ready=b||ready;try{oReady&&oReady(b)}catch(e){}if(document.getElementById('abDlg')&&document.getElementById('abDlg').open)fill()};
+document.addEventListener('click',e=>{if(e.target.closest('[data-about]'))setTimeout(fill,0);if(e.target.closest('#abUpd'))check()});
 })();
 
 </script>
