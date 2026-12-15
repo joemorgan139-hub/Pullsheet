@@ -400,6 +400,11 @@ body.noprice [data-act="tab"][data-v="est"],body.noprice [data-act="tab"][data-v
 
 /* 14h: field crew view only */
 body.crew #tMu,body.crew #tCal,body.crew #items .x,body.crew #items .cp,body.crew #inName,body.crew #inType,body.crew #inSys,body.crew #inAsm,body.crew label:has(#inColor),body.crew #addItem,body.crew #acB,body.crew #lgB,body.crew #olAdd,body.crew #cadB,body.crew #abRed,body.crew #abSet,body.crew #preset,body.crew #undo,body.crew #undo2,body.crew #done,body.crew [data-fd="count"],body.crew [data-fd="run"],body.crew [data-fd="undo"],body.crew [data-fd="done"],body.crew #routeOpts,body.crew #cont{display:none!important}
+
+/* 14k: trace a room for 3D */
+#tr3Bar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:40;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);width:max-content;max-width:min(1000px,94vw)}
+#tr3Bar .sp{flex:1}#tr3Bar label{display:flex;gap:6px;align-items:center}#tr3Bar button{min-height:44px}
+body.field #tr3B,body.field #tr3Bar{display:none!important}
 </style>
 <style>/* ===== layout 14c ===== */
 #top{flex-wrap:wrap}
@@ -912,7 +917,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script>
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-14j-fastpdf');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-14k-trace3d');addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -3822,6 +3827,7 @@ const NEWS=[
  {b:'2026-12-12zh',t:'Photos on the plan',x:'In the Takeoff menu, tap Add a photo to this page, take or pick a photo, then tap the plan where it was taken. A camera mark shows on the plan. Tap it to see the photo. Photos also show in Project, Photos.',v:'take'},
  {b:'2026-12-12zi',t:'Signed T&M tickets',x:'Open a T&M ticket in Project and tap Customer signs. The customer reads the ticket, signs with a finger and prints their name. Then print it, save it as a PDF, or email it.',v:'pm',sel:'#vPm'},
  {b:'2026-12-12zj',t:'Auto-count',x:'Pick a Count item, tap Auto-count in the menu, and drag a box around one symbol on the plan. Pullsheet finds the matching ones. Tap any wrong ones to skip them, then tap Add.',v:'take'},
+ {b:'2026-12-14k',t:'Trace a room on the plan for 3D',x:'Takeoff, Tools, Trace a room for 3D: with the sheet scale set, tap the corners of the room (walls snap square and show their length), close it, mark doors, columns and panels if you like, type the ceiling height, and tap Make 3D room. The room opens in the 3D layout at the traced size, and a dashed outline stays on the plan. Also, 3D conduit runs have a Route choice: Direct (any angle) runs straight from point to point with no automatic 90s, and counts each bend at its true angle.'},
  {b:'2026-12-14j',t:'Plan PDFs open faster',x:'Sheets you have opened before show at once while they sharpen. The next sheet is drawn ahead, so Next is quick. Sheet list thumbnails now draw only for the sheets you can see, after the sheet itself, so they no longer slow down opening, zooming or changing sheets. Zoomed in, short pans no longer redraw the sheet.'},
  {b:'2026-12-14i',t:'3D rooms: any shape, beams and real conduit bends',x:'3D room layout, Room tab: pick L-shape, Notch or Angled corner, type the corners, or Draw the outline by tapping corners. Add Beam and Column: they block equipment and the NEC check flags them in working space. Conduit runs: bends are drawn and measured at their real radius (NEC Chapter 9 Table 2, or a sweep you pick), Draw the path to follow walls, rise, drop or go around things, and place straps, strut trapezes or rod hangers. The NEC check now checks bend radius and support spacing, and the material list includes elbows, supports, rod and anchors. The view now fits the room to your screen, walls in front of you fade, and plain numbers in room sizes mean feet.'},
  {b:'2026-12-14h',t:'Daily report, payroll, crew map and quote reader',x:'Project, Daily report: one page for the GC from the daily log, timesheets, installed work, deliveries, inspections and photos, with Get weather. Timesheets, Payroll export: hours per worker per day for a week, as a spreadsheet. Takeoff, Crew locations: pin where each crew works today. Compare supplier quotes, Read their quote (PDF): fills in the prices for you to check. The 3D room NEC check now shows voltage drop and panel load, form templates are shared through your account or company, field crew get a view-only takeoff, and Account has Sign out and clear this device for shared iPads.'},
@@ -9836,7 +9842,8 @@ function condOf(o,r){if(o.cond&&o.cond!=='auto')return{c:+o.cond,why:'set by you
  if(best.what==='eq')return{c:3,why:'faces '+(best.p.name||TYPES[best.p.type].n),clear:best.d};
  return r.wall==='c2'?{c:2,why:'faces a concrete, block or grounded wall',clear:best.d}:{c:1,why:'faces a drywall or insulated wall',clear:best.d}}
 function route(run,r){const A=r.objs.find(o=>o.id===run.a),B=r.objs.find(o=>o.id===run.b);if(!A||!B)return null;const ta=A.y+A.h,tb=B.y+B.h,E=run.e!=null?run.e:Math.max(r.h-12,Math.max(ta,tb)+6);let p=[[A.x,ta,A.z]];
- if(Array.isArray(run.pts)&&run.pts.length){const W=run.pts,f=W[0],l=W[W.length-1];p.push([A.x,+f[1],A.z]);W.forEach(q=>p.push([+q[0],+q[1],+q[2]]));p.push([B.x,+l[1],B.z]);p.push([B.x,tb,B.z])}
+ if(run.rt==='direct'){(run.pts||[]).forEach(q=>p.push([+q[0],+q[1],+q[2]]));p.push([B.x,tb,B.z])}
+ else if(Array.isArray(run.pts)&&run.pts.length){const W=run.pts,f=W[0],l=W[W.length-1];p.push([A.x,+f[1],A.z]);W.forEach(q=>p.push([+q[0],+q[1],+q[2]]));p.push([B.x,+l[1],B.z]);p.push([B.x,tb,B.z])}
  else{if(E>ta+.5)p.push([A.x,E,A.z]);else p[0][1]=E;if(Math.abs(B.x-A.x)>.5)p.push([B.x,E,A.z]);if(Math.abs(B.z-A.z)>.5)p.push([B.x,E,B.z]);if(E>tb+.5)p.push([B.x,tb,B.z])}
  let q0=[];p.forEach(q=>{const a=q0[q0.length-1];if(!a||Math.hypot(q[0]-a[0],q[1]-a[1],q[2]-a[2])>.25)q0.push(q)});
  for(let k=1;k<q0.length-1;){const a=q0[k-1],q=q0[k],c=q0[k+1],u=[q[0]-a[0],q[1]-a[1],q[2]-a[2]],v=[c[0]-q[0],c[1]-q[1],c[2]-q[2]],cr=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]);if(cr<=1e-6*Math.hypot(...u)*Math.hypot(...v)&&u[0]*v[0]+u[1]*v[1]+u[2]*v[2]>0)q0.splice(k,1);else k++}
@@ -9915,7 +9922,7 @@ function doorPt(d,r){const q=doorGeo(d,r);return{x:q.x,z:q.z}}
 function status(r){const c=check(r);return{bad:c.filter(x=>x.st==='bad').length,chk:c.filter(x=>x.st==='chk').length,ok:c.filter(x=>x.st==='ok').length}}
 /* ---------- material list (exact, no extra) ---------- */
 function mats(r){const M={},eq={},G={sft:0,rod:0,an:0,bc:0,nut:0,wa:0};r.runs.forEach(run=>{const g=route(run,r);if(!g)return;const size=run.size||'3/4"',k=size+' '+(run.t||'EMT'),m=M[k]||(M[k]={k,size,t:run.t||'EMT',ft:0,el:{},cp:0,cn:0,st:0,hg:0,tz:0,runs:0});const ft=g.len/12;m.ft+=ft;m.runs++;const sticks=Math.ceil(ft/10-1e-9);m.cp+=Math.max(0,sticks-1);m.cn+=2;
-  if(bendMode(run)==='elbow')g.degs.forEach((d,i)=>{const a=[90,45,30,22.5,15].find(x=>Math.abs(d-x)<=2);if(!a)return;const kk=a+'° elbow'+(Math.abs(g.rads[i]-stdR(run))>.25?', '+IN(g.rads[i])+'" radius':'');m.el[kk]=(m.el[kk]||0)+1;m.cp++});
+  if(bendMode(run)==='elbow')g.degs.forEach((d,i)=>{const a=[90,45,30,22.5,15].find(x=>Math.abs(d-x)<=2);if(!a){if(d>=2){const kk=Math.round(d)+'° bend (no stock elbow: bend in field)';m.el[kk]=(m.el[kk]||0)+1}return}const kk=a+'° elbow'+(Math.abs(g.rads[i]-stdR(run))>.25?', '+IN(g.rads[i])+'" radius':'');m.el[kk]=(m.el[kk]||0)+1;m.cp++});
   const rad=(OD[size]||1)/2;(run.sup||[]).forEach(s=>{const q=pathAt(g,+s.s||0);if(!q)return;const t=s.t||'strap',flat=Math.abs(q.d[1])<.7;if(t==='strap'||!flat){m.st++;return}const y0=t==='hang'?q.p[1]+rad+1:q.p[1]-rad-.82,n=t==='hang'?1:2;let top=r.h;
    if(t==='hang')top=ceilAt(q.p[0],q.p[2],y0,r);else{const px=-q.d[2],pz=q.d[0],pn=Math.hypot(px,pz)||1;top=Math.min(ceilAt(q.p[0]+px/pn*5,q.p[2]+pz/pn*5,y0,r),ceilAt(q.p[0]-px/pn*5,q.p[2]-pz/pn*5,y0,r))}
    G.rod+=n*Math.max(0,top-y0);if(top<r.h-.1)G.bc+=n;else G.an+=n;if(t==='hang'){m.hg++;G.nut+=2}else{m.tz++;G.sft+=1;G.nut+=4;G.wa+=4}})});
@@ -9998,7 +10005,7 @@ function pointer(cv){const P=new Map();let mode=null,st=null,drag=null,moved=fal
  const up=ev=>{const was=mode;P.delete(ev.pointerId);if(P.size<2&&mode==='pinch'){mode=null;st=null;return}if(!st){return}st=null;mode=null;
   if(was==='drag'){drag=null;save();side();return}if(moved)return;
   const hits=at(ev).intersectObjects(V.meshes,false),h=hits[0];
-  if(TOOL==='path'){const pt=floorAt(ev,PATHY);if(!pt)return;const r0=room(),run=r0.runs.find(q=>q.id===SEL),A=run&&obj(run.a);let x=Math.round(pt.x/3)*3,z=Math.round(pt.z/3)*3;const L=DRAW[DRAW.length-1]||(A?[A.x,A.z]:null);if(L){if(Math.abs(x-L[0])<Math.abs(z-L[1])*.15)x=L[0];else if(Math.abs(z-L[1])<Math.abs(x-L[0])*.15)z=L[1]}
+  if(TOOL==='path'){const pt=floorAt(ev,PATHY);if(!pt)return;const r0=room(),run=r0.runs.find(q=>q.id===SEL),A=run&&obj(run.a);let x=Math.round(pt.x/3)*3,z=Math.round(pt.z/3)*3;const L=DRAW[DRAW.length-1]||(A?[A.x,A.z]:null);if(L&&run.rt!=='direct'){if(Math.abs(x-L[0])<Math.abs(z-L[1])*.15)x=L[0];else if(Math.abs(z-L[1])<Math.abs(x-L[0])*.15)z=L[1]}
    [x,z]=hugWall(x,z,(OD[(run&&run.size)||'3/4"']||1)/2+.25,r0);if(DRAW.length&&L[0]===x&&L[1]===z)return;DRAW.push([x,z]);scene();side();return}
   if(TOOL==='outline'){const pt=floorAt(ev,0);if(!pt)return;let x=Math.round(pt.x/6)*6,z=Math.round(pt.z/6)*6;const L=DRAW[DRAW.length-1];if(L){if(Math.abs(x-L[0])<Math.abs(z-L[1])*.15)x=L[0];else if(Math.abs(z-L[1])<Math.abs(x-L[0])*.15)z=L[1]}
    if(DRAW.length>=3&&Math.hypot(x-DRAW[0][0],z-DRAW[0][1])<=12){finishDraw();return}if(L&&L[0]===x&&L[1]===z)return;DRAW.push([x,z]);scene();side();return}
@@ -10040,10 +10047,10 @@ function side(){const p=$$('r3p');if(!p)return;const r=room();document.querySele
     '<div class="r3row">'+fld('Working space',sel('o.cond',o.cond||'auto',[['auto','Work it out (Condition '+condOf(o,r).c+')'],['1','Condition 1'],['2','Condition 2'],['3','Condition 3']]))+fld('Highest handle above floor',tin('o.handle',o.handle!=null&&o.handle!==''?ftin(o.handle):'','e.g. 6\'-4"'))+'</div>'+
     (pls.length&&o.type==='panel'?fld('Panel schedule',sel('o.pid',o.pid||'',[['','Not linked']].concat(pls.map(p=>[p.id,p.name||'Panel'])))):'')}
    h+=Ty.struct?'<p class="sub">'+(o.type==='beam'?'Beams are overhead. Set the bottom height. Turn 90° to run it the other way. Equipment can sit under it but not into it.':'Columns block equipment. The NEC check flags one in a working space.')+'</p>':'<p class="sub">Drag it on the plan to move it. Near a square wall it lines up flat against the wall, facing into the room.</p>'}
-  else if(run){const g=route(run,r),A=obj(run.a),B=obj(run.b),sd=g?g.degs.reduce((a,b)=>a+b,0):0;h=(TOOL==='path'?'<div class="r3card"><b>Drawing the path</b><p class="sub">Tap each turn on the plan, in order. The run stays '+ftin(PATHY)+' high (change heights after to rise or drop). A tap near a wall puts it tight to the wall. Turns snap to 3" and straight lines.</p><p><b>'+DRAW.length+'</b> point'+(DRAW.length===1?'':'s')+'.</p><div class="r3row"><button data-r3a="pfin" class="on"'+(DRAW.length?'':' disabled')+'>Finish</button><button data-r3a="dback">Undo last point</button><button data-r3a="dcancel">Cancel</button></div></div>':'')+'<h3>Conduit run</h3><p class="sub">'+e(A?(A.name||TYPES[A.type].n):'?')+' to '+e(B?(B.name||TYPES[B.type].n):'?')+(g?' · '+ftin(g.len)+' · '+g.bends+' bend'+(g.bends===1?'':'s')+(g.bends?' ('+Math.round(sd)+'°)':''):'')+'</p>'+
+  else if(run){const g=route(run,r),A=obj(run.a),B=obj(run.b),sd=g?g.degs.reduce((a,b)=>a+b,0):0;h=(TOOL==='path'?'<div class="r3card"><b>Drawing the path</b><p class="sub">Tap each turn on the plan, in order. The run stays '+ftin(PATHY)+' high (change heights after to rise or drop). A tap near a wall puts it tight to the wall. '+(run.rt==='direct'?'Direct route: lines go at any angle.':'Turns snap to 3" and straight lines.')+'</p><p><b>'+DRAW.length+'</b> point'+(DRAW.length===1?'':'s')+'.</p><div class="r3row"><button data-r3a="pfin" class="on"'+(DRAW.length?'':' disabled')+'>Finish</button><button data-r3a="dback">Undo last point</button><button data-r3a="dcancel">Cancel</button></div></div>':'')+'<h3>Conduit run</h3><p class="sub">'+e(A?(A.name||TYPES[A.type].n):'?')+' to '+e(B?(B.name||TYPES[B.type].n):'?')+(g?' · '+ftin(g.len)+' · '+g.bends+' bend'+(g.bends===1?'':'s')+(g.bends?' ('+Math.round(sd)+'°)':''):'')+'</p>'+
    '<div class="r3row">'+fld('Size',sel('u.size',run.size||'3/4"',SIZES.map(s=>[s,s])))+fld('Type',sel('u.t',run.t||'EMT',Object.keys(CT).map(k=>[k,CT[k].n])))+fld('Run height',tin('u.e',g?ftin(g.E):'',''))+'</div>'+
-   '<div class="r3row">'+fld('Bends',sel('u.bm',bendMode(run),[['field','Bent in the field'],['elbow','Factory elbows']]))+fld('Bend radius',sel('u.rad',run.rad||'',[['','Standard '+IN(stdR(run))+'"'],['12','12"'],['18','18"'],['24','24" sweep'],['36','36" sweep'],['48','48" sweep']]))+'</div>'+
-   '<h3>Path</h3><p class="sub">'+(run.pts&&run.pts.length?'Follows '+run.pts.length+' point'+(run.pts.length===1?'':'s')+'. Give points different heights to rise or drop.':'Automatic: up, across and down. Draw a path to follow walls, go around things or add offsets.')+'</p>'+(run.pts||[]).map((q,i)=>'<div class="r3row"><b style="min-width:22px;align-self:center">'+(i+1)+'</b>'+fld('From left',tin('q.'+i+'.x',ftin(q[0])))+fld('From back',tin('q.'+i+'.z',ftin(q[2])))+fld('Height',tin('q.'+i+'.y',ftin(q[1])))+'<button data-r3a="qadd" data-i="'+i+'">Add after</button><button data-r3a="qdel" data-i="'+i+'">Remove</button></div>').join('')+
+   '<div class="r3row">'+fld('Route',sel('u.rt',run.rt||'square',[['square','Square (90° turns)'],['direct','Direct (any angle)']]))+'</div><div class="r3row">'+fld('Bends',sel('u.bm',bendMode(run),[['field','Bent in the field'],['elbow','Factory elbows']]))+fld('Bend radius',sel('u.rad',run.rad||'',[['','Standard '+IN(stdR(run))+'"'],['12','12"'],['18','18"'],['24','24" sweep'],['36','36" sweep'],['48','48" sweep']]))+'</div>'+
+   '<h3>Path</h3><p class="sub">'+(run.rt==='direct'?(run.pts&&run.pts.length?'Direct: straight from point to point through '+run.pts.length+' point'+(run.pts.length===1?'':'s')+', bends at the true angle. Give points heights to go up or down.':'Direct: one straight run from box to box, no 90s. Draw a path to add turns at any angle.'):run.pts&&run.pts.length?'Follows '+run.pts.length+' point'+(run.pts.length===1?'':'s')+'. Give points different heights to rise or drop.':'Automatic: up, across and down. Draw a path to follow walls, go around things or add offsets.')+'</p>'+(run.pts||[]).map((q,i)=>'<div class="r3row"><b style="min-width:22px;align-self:center">'+(i+1)+'</b>'+fld('From left',tin('q.'+i+'.x',ftin(q[0])))+fld('From back',tin('q.'+i+'.z',ftin(q[2])))+fld('Height',tin('q.'+i+'.y',ftin(q[1])))+'<button data-r3a="qadd" data-i="'+i+'">Add after</button><button data-r3a="qdel" data-i="'+i+'">Remove</button></div>').join('')+
    '<div class="r3row"><button data-r3a="pdraw">Draw the path</button>'+(run.pts&&run.pts.length?'<button data-r3a="pauto">Back to automatic</button>':'')+'</div>'+
    '<h3>Supports</h3>'+(g?(()=>{let t='';check(r).filter(x=>x.id===run.id&&x.art===CT[run.t||'EMT'].sa).forEach(x=>t+='<p class="sub" style="font-weight:700;color:'+(x.st==='ok'?'#2b8a3e':x.st==='chk'?'#b26b00':'#c1121f')+'">'+e(x.t)+'</p>');return t})():'')+
    '<div class="r3row"><button data-r3a="sauto" data-t="strap">Place straps</button><button data-r3a="sauto" data-t="trap">Place strut trapezes</button><button data-r3a="sauto" data-t="hang">Place rod hangers</button></div>'+
@@ -10110,7 +10117,7 @@ document.addEventListener('click',async ev=>{if(!$$('r3v'))return;const t=ev.tar
  else if(a==='print'){const ok=await printDoc(doc());if(!ok){const ok2=await dlSave(safeName(r.name)+'.html',doc());msg(ok2?'Saved. Open it to print.':'Printing is not available here.')}}});
 document.addEventListener('change',ev=>{if(!$$('r3v'))return;const t=ev.target;if(t.dataset&&t.dataset.r3f){snap();setF(t.dataset.r3f,t.value,t);if(/^(o\.(pid|cond|v)|u\.|r\.wall|d\.|w\.|q\.|s\.|p\.)/.test(t.dataset.r3f)||SIDE==='room')side()}});
 addEventListener('keydown',ev=>{if(!$$('r3v'))return;if(ev.target.closest&&ev.target.closest('input,select,textarea'))return;if(ev.key==='Escape'){if(TOOL){TOOL=null;PICK=null;DRAW=[];tip('');scene();side()}else close()}if((ev.key==='Delete'||ev.key==='Backspace')&&SEL){const r=room(),o=obj(SEL);snap();if(o){r.objs=r.objs.filter(x=>x!==o);r.runs=r.runs.filter(x=>x.a!==o.id&&x.b!==o.id)}else r.runs=r.runs.filter(x=>x.id!==SEL);SEL=null;save();scene();side()}});
-window.ps3D={bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene};
+window.ps3D={select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene};
 })();
 </script>
 <script>/* ===== Company: members, invite codes, roles, company projects (enforced on the server with row-level security) ===== */
@@ -10504,6 +10511,66 @@ window.psThumbWait=async function(el,box){for(let i=0;i<600;i++){if(!busy()&&!ps
  const a=el.getBoundingClientRect(),bx=el.closest('.shb'),b=bx?bx.getBoundingClientRect():{top:0,bottom:innerHeight};if(!el.offsetParent||!a.height||a.bottom<Math.max(0,b.top)-150||a.top>Math.min(innerHeight,b.bottom)+150)return false;return true};
 window.psThumbPic=async function(pg,cv,W){try{const r=await psPV.get(S.key,pg);if(!r||!r.blob)return false;const bm=await createImageBitmap(r.blob);cv.width=W;cv.height=Math.round(W*bm.height/bm.width);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);bm.close&&bm.close();return true}catch(e){return false}};
 window.psDrawn=()=>{lastDraw=Date.now()};
+})();
+</script>
+<script>/* ===== 14k: trace a room on a scaled plan, then make the 3D room from it (Office mode) ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+let T=null; /* {pts:[[x,y]] base units, closed, mode:null|'door'|'col'|'panel', marks:[{t,x,y}], cur:[x,y]|null, page, key} */
+const fl=v=>typeof fiTxt==='function'?fiTxt(v):(Math.round(v*10)/10)+"'";
+const k=()=>ppf()||0;
+function bar(){let b=$$('tr3Bar');if(!T){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='tr3Bar';document.body.appendChild(b)}
+ const P=T.pts,K=k();let h='';
+ if(!T.closed){const last=P.length>1?Math.hypot(P[P.length-1][0]-P[P.length-2][0],P[P.length-1][1]-P[P.length-2][1])/K:0;
+  h='<b>Trace the room</b><span class="sub">Tap each inside corner. Tap the first corner to close it. Walls snap square.</span><span class="sub"><b>'+P.length+'</b> corner'+(P.length===1?'':'s')+(P.length>1?' · last wall '+fl(last):'')+'</span><span class="sp"></span><button data-tr3="undo">Undo corner</button>'+(P.length>=3?'<button data-tr3="close" class="on">Close room</button>':'')+'<button data-tr3="x">Cancel</button>'}
+ else{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),W=(Math.max(...xs)-Math.min(...xs))/K,L=(Math.max(...ys)-Math.min(...ys))/K,n=t=>T.marks.filter(m=>m.t===t).length;
+  h='<b>Room traced: '+fl(W)+' × '+fl(L)+'</b><span class="sub">Tap a button, then tap the plan to mark it (optional).</span>'+
+   ['door','col','panel'].map(t=>'<button data-tr3m="'+t+'" class="'+(T.mode===t?'on':'')+'">'+({door:'Door',col:'Column',panel:'Panel'})[t]+(n(t)?' ('+n(t)+')':'')+'</button>').join('')+
+   '<button data-tr3="mundo"'+(T.marks.length?'':' disabled')+'>Undo mark</button><label class="sub">Name<input id="tr3N" value="'+e(T.name||'Electrical room')+'" style="width:150px;min-height:40px"></label><label class="sub">Ceiling<input id="tr3H" value="'+e(T.hgt||"10'")+'" style="width:70px;min-height:40px"></label><span class="sp"></span><button data-tr3="make" class="on">Make 3D room</button><button data-tr3="x">Cancel</button>'}
+ b.innerHTML=h}
+function start(){if(!(S.doc||S.img)){msg('Open a drawing first.',true);return}if(!k()){msg('Set the scale for this sheet first, then trace the room.',true);return}
+ T={pts:[],closed:false,mode:null,marks:[],cur:null,page:S.page,key:S.key};if(typeof setTool==='function')setTool('pan');bar();draw();msg('Tap each inside corner of the room.')}
+function stop(){T=null;bar();draw()}
+/* snap: first corner (close), square to the last wall, walls straight */
+function snapPt(q){const P=T.pts,z=S.zoom;if(P.length>=3&&Math.hypot(q.x-P[0][0],q.y-P[0][1])*z<16)return{close:true,p:P[0]};let x=q.x,y=q.y;const L=P[P.length-1];
+ if(L){const dx=x-L[0],dy=y-L[1],a=Math.atan2(dy,dx)*180/Math.PI,r=((a%90)+90)%90;if(r<8||r>82){if(Math.abs(dx)>Math.abs(dy))y=L[1];else x=L[0]}
+  if(P.length>=2&&P[0]){if(Math.abs(x-P[0][0])*z<8)x=P[0][0];if(Math.abs(y-P[0][1])*z<8)y=P[0][1]}}
+ return{p:[x,y]}}
+function nearWall(x,y){const P=T.pts;let best=null;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;let t=((x-a[0])*dx+(y-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const px=a[0]+dx*t,py=a[1]+dy*t,d=Math.hypot(px-x,py-y);if(!best||d<best.d)best={d,x:px,y:py,i}}return best}
+const prevClick=window.rfiClick;window.rfiClick=function(ev){if(!T||S.page!==T.page||S.key!==T.key)return prevClick?prevClick(ev):false;const q=ptr(ev);
+ if(!T.closed){const s=snapPt(q);if(s.close){T.closed=true;msg('Room closed. Mark doors, columns or panels if you like, then tap Make 3D room.')}else T.pts.push(s.p);bar();draw();return true}
+ if(T.mode){let x=q.x,y=q.y;if(T.mode==='door'){const w=nearWall(x,y);if(w){x=w.x;y=w.y}}T.marks.push({t:T.mode,x,y});bar();draw();return true}
+ return true};
+const prevDraw=window.acDraw;window.acDraw=function(c){if(prevDraw)prevDraw(c);const z=S.zoom;
+ /* rooms already traced on this sheet */
+ try{(Array.isArray(PM.r3)?PM.r3:[]).forEach(r=>{const s=r.src;if(!s||s.k!==S.key||s.page!==S.page||!Array.isArray(s.uv))return;c.save();c.strokeStyle='#7b3fa0';c.lineWidth=2/z;c.setLineDash([8/z,5/z]);c.beginPath();s.uv.forEach((p,i)=>{const x=p[0]*S.base.w,y=p[1]*S.base.h;i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.stroke();c.setLineDash([]);
+  const p=s.uv[0];c.fillStyle='#7b3fa0';c.font='700 '+(12/z)+'px system-ui';c.fillText('3D: '+(r.name||'Room'),p[0]*S.base.w+6/z,p[1]*S.base.h-6/z);c.restore()})}catch(err){}
+ if(!T||S.page!==T.page||S.key!==T.key)return;const P=T.pts,K=k();c.save();c.lineJoin='round';
+ if(P.length){c.fillStyle='rgba(232,89,12,.08)';c.strokeStyle='#e8590c';c.lineWidth=3/z;c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(T.closed){c.closePath();c.fill()}else if(T.cur){c.lineTo(T.cur[0],T.cur[1])}c.stroke();
+  const lab=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])/K;if(L<.5)return;const t=fl(L),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;c.font='800 '+(13/z)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.lineWidth=4/z;c.strokeStyle='#fff';c.strokeText(t,mx,my);c.fillStyle='#b8430a';c.fillText(t,mx,my)};
+  for(let i=1;i<P.length;i++)lab(P[i-1],P[i]);if(T.closed)lab(P[P.length-1],P[0]);else if(T.cur)lab(P[P.length-1],T.cur);
+  P.forEach((p,i)=>{c.fillStyle=i===0?'#1f4e79':'#e8590c';c.beginPath();c.arc(p[0],p[1],(i===0&&!T.closed?7:5)/z,0,7);c.fill()})}
+ T.marks.forEach(m=>{c.fillStyle=m.t==='door'?'#3a7d44':m.t==='col'?'#6c757d':'#1f4e79';const s=m.t==='col'?6/K:m.t==='door'?18/K:10/K;c.globalAlpha=.85;c.fillRect(m.x-s,m.y-s,s*2,s*2);c.globalAlpha=1;c.fillStyle='#fff';c.font='800 '+(10/z)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(m.t==='door'?'D':m.t==='col'?'C':'P',m.x,m.y)});
+ c.restore()};
+/* show the next wall while the mouse moves (PC) */
+document.addEventListener('pointermove',ev=>{if(!T||T.closed||!T.pts.length||ev.pointerType==='touch')return;const o=$$('ov');if(!o||!o.contains(ev.target)&&ev.target!==o)return;const s=snapPt(ptr(ev));T.cur=s.p;if(window.psFrame)psFrame(draw);else draw()},{passive:true});
+function make(){const K=k(),r3=window.ps3D;if(!r3){msg('3D is not available here.',true);return}const hIn=(()=>{const v=String(($$('tr3H')||{}).value||"10'").trim();const f=parseLen(/^\d+(\.\d+)?$/.test(v)?v+"'":v);return f>0?f*12:120})();
+ const name=(($$('tr3N')||{}).value||'Electrical room').trim()||'Electrical room',I=12/K;
+ const pts=T.pts.map(p=>[Math.round(p[0]*I),Math.round(p[1]*I)]),mx=Math.min(...pts.map(p=>p[0])),mz=Math.min(...pts.map(p=>p[1]));
+ const r=r3.newRoom(name,100,100,Math.round(hIn));r.doors=[];const er=r3.setShape(r,pts);if(er){PM.r3=r3.rooms().filter(x=>x!==r);pmSave();msg(er,true);return}
+ const sh=([x,y])=>[x*I-mx,y*I-mz];
+ const D=T.marks.filter(m=>m.t==='door');r.doors=D.map(()=>({id:uid(),w:36,h:84,swing:'out',panic:false}));r3.attachDoors(r,D.map(m=>{const q=sh([m.x,m.y]);return{x:q[0],z:q[1]}}));
+ let nc=0,np=0;T.marks.forEach(m=>{const q=sh([m.x,m.y]);if(m.t==='col'){nc++;r.objs.push({id:uid(),type:'col',name:'Column '+nc,w:12,d:12,h:r.h,y:0,x:q[0],z:q[1],rot:0,v:0,a:'',cond:'auto'})}
+  else if(m.t==='panel'){np++;const Ty=r3.TYPES.panel,o={id:uid(),type:'panel',name:'Panel '+np,w:Ty.w,d:Ty.d,h:Ty.h,y:Ty.y,x:q[0],z:q[1],rot:0,v:Ty.v,a:Ty.a,cond:'auto'};o.handle=o.y+o.h-6;r3.wallSnap(o,r);r.objs.push(o)}});
+ r.src={k:T.key,page:T.page,uv:T.pts.map(p=>[p[0]/S.base.w,p[1]/S.base.h]),scale:K};pmSave();stop();draw();msg('3D room made from the plan.');r3.open(r.id)}
+document.addEventListener('click',ev=>{const b=ev.target.closest('#tr3Bar [data-tr3],#tr3Bar [data-tr3m]');if(!b||!T)return;
+ if(b.dataset.tr3m){T.mode=T.mode===b.dataset.tr3m?null:b.dataset.tr3m;bar();return}const a=b.dataset.tr3;
+ if(a==='x'){stop();msg('');return}if(a==='undo'){T.pts.pop();bar();draw();return}if(a==='close'){if(T.pts.length>=3){T.closed=true;bar();draw()}return}
+ if(a==='mundo'){T.marks.pop();bar();draw();return}if(a==='make'){T.name=($$('tr3N')||{}).value;T.hgt=($$('tr3H')||{}).value;make()}});
+addEventListener('keydown',ev=>{if(T&&ev.key==='Escape'&&!(ev.target.closest&&ev.target.closest('input'))){stop();msg('')}});
+function btn(){const cw=$$('cwB')||($$('rfB')&&$$('rfB').parentElement);if(!cw||$$('tr3B'))return;const b=document.createElement('button');b.id='tr3B';b.textContent='Trace a room for 3D';b.style.cssText='width:100%;margin-top:6px;min-height:44px';cw.after(b);b.onclick=start}
+btn();addEventListener('load',btn);
+window.psTrace3D={start,stop,get T(){return T},make};
 })();
 </script>
 </body>
