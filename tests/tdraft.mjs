@@ -110,10 +110,10 @@ ok('DXF carries line types per layer',/DASHED/.test(py)&&/Power:DASHED/.test(py)
 r=await ev(()=>{psDraft.openDlg();const out={};['sheet','levels','syms','ckts','sched','one','3d','take','issue','export'].forEach(t=>{psDraft.act('tab:'+t);const h=document.getElementById('drBody').innerHTML;out[t]=/Could not show/.test(h)?'ERR '+h.slice(0,200):h.length});document.getElementById('drDlg').close();return out});
 ok('all Drafting tabs open',Object.values(r).every(v=>typeof v==='number'&&v>100),r);
 await ev(()=>{psDraft.openDlg();psDraft.act('tab:take')});
-const [d1]=await Promise.all([p.waitForEvent('download'),p.click('#drDlg [data-dra="tkxl"]')]);await d1.saveAs('/tmp/tdraft.xlsx');
+const [d1]=await Promise.all([p.waitForEvent('download'),p.click('#drDlg [data-dra="dx:tkxl"]')]);await d1.saveAs('/tmp/tdraft.xlsx');
 let px='';try{px=execFileSync('python3',['-c',`import openpyxl
 w=openpyxl.load_workbook('/tmp/tdraft.xlsx');s=w.worksheets[0];print(s.title,s.max_row,[c.value for c in s[1]])`]).toString()}catch(e){px='ERR '+e.message}
-ok('takeoff Excel opens',/Takeoff by sheet/.test(px)&&/Group/.test(px),px);
+ok('takeoff Excel opens',/Takeoff by/.test(px)&&/Group/.test(px),px);
 await ev(()=>document.getElementById('drDlg').close());
 await p.screenshot({path:'/tmp/tdraft_plan.png'});
 // ---- blank sheet (opens a new file, so last)

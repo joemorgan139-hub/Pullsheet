@@ -7,7 +7,7 @@ const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'
 const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],redo:[],ver:0,shift:false,sym:'duplex',symItem:'',rot:0,hr:{pn:'',ck:'',h:1,n:1,g:1,ws:'12',item:''},tx:'',tsz:16,op:null};
 const MC=document.createElement('canvas').getContext('2d');
 function txW(x){MC.font='600 '+(x.sz||16)+'px system-ui';return Math.max(...String(x.s||'').split('\n').map(l=>MC.measureText(l).width),8)/S.zoom}
-function dimG(x){const L=dst(x.a,x.b)||1,ux=(x.b.x-x.a.x)/L,uy=(x.b.y-x.a.y)/L,nx=-uy,ny=ux,o=x.o||0;return{L,ux,uy,nx,ny,a2:{x:x.a.x+nx*o,y:x.a.y+ny*o},b2:{x:x.b.x+nx*o,y:x.b.y+ny*o}}}
+function dimG(x){if(x.ax==='h'||x.ax==='v'){const h=x.ax==='h',L=(h?Math.abs(x.b.x-x.a.x):Math.abs(x.b.y-x.a.y))||1,ux=h?(Math.sign(x.b.x-x.a.x)||1):0,uy=h?0:(Math.sign(x.b.y-x.a.y)||1),nx=-uy,ny=ux,o=x.o||0,a2={x:x.a.x+nx*o,y:x.a.y+ny*o};return{L,ux,uy,nx,ny,a2,b2:{x:a2.x+ux*L,y:a2.y+uy*L}}}const L=dst(x.a,x.b)||1,ux=(x.b.x-x.a.x)/L,uy=(x.b.y-x.a.y)/L,nx=-uy,ny=ux,o=x.o||0;return{L,ux,uy,nx,ny,a2:{x:x.a.x+nx*o,y:x.a.y+ny*o},b2:{x:x.b.x+nx*o,y:x.b.y+ny*o}}}
 const SYS={power:'Power',light:'Lighting',lv:'Low voltage',fa:'Fire alarm'};
 const symName=k=>{if(window.psDraft&&String(k).startsWith('u:'))return psDraft.symName(k);const f=(typeof MU_SYMS!=='undefined'?MU_SYMS:[]).find(x=>x[0]===k);return f?f[1]:k};
 const symR=()=>10/S.zoom;
@@ -42,6 +42,7 @@ function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const c
  if(sn.end)C.p.forEach(p=>cand(p,'end'));
  if(sn.int){const L=[];E.forEach(x=>segsOf(x).forEach(s=>{if(segD(q,s[0],s[1])<r)L.push(s)}));const bd0=bd;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const p=xsec(L[i],L[j]);if(p){const v=dst(p,q);if(v<r&&(!best||best.t==='mid'||v<bd0)){if(v<bd||!best||best.t==='mid'){bd=v;best={x:p.x,y:p.y,t:'int'}}}}}}
  if(!best&&from&&(sn.perp||sn.par)&&window.psDraft){const pp=psDraft.snapPP(q,from,E,r,sn);if(pp)return pp}
+ if(!best&&sn.guide&&window.psDraft&&psDraft.guide){const gd=psDraft.guide(q,from,E,r);if(gd)return gd}
  if(best)return best;
  const k=ppf(),g=sn.grid&&k?d.grid*k:0;
  if(from&&sn.ortho&&!C.shift){const dx=q.x-from.x,dy=q.y-from.y;let L=Math.hypot(dx,dy);const st=(+sn.pa||45)*Math.PI/180,an=Math.round(Math.atan2(dy,dx)/st)*st;if(g)L=Math.round(L/g)*g;return{x:from.x+L*Math.cos(an),y:from.y+L*Math.sin(an),t:g?'grid':'orth'}}
@@ -50,6 +51,7 @@ function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const c
 function distTo(x,q){if(x.k==='line'||x.k==='rect'||x.k==='hr'||x.k==='pl')return Math.min.apply(null,segsOf(x).map(s=>segD(q,s[0],s[1])));
  if(x.k==='circ')return Math.abs(dst(q,x.c)-x.r);
  if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(!g)return segD(q,x.a,x.b);if(onArc(g,Math.atan2(q.y-g.cy,q.x-g.cx)))return Math.abs(Math.hypot(q.x-g.cx,q.y-g.cy)-g.r);return Math.min(dst(q,x.a),dst(q,x.b))}
+ if(window.psKinds&&psKinds[x.k])return psKinds[x.k].dist(x,q);
  if(x.k==='sym')return Math.max(0,dst(q,x.p)-symR());
  if(x.k==='dim'){const g=dimG(x);return segD(q,g.a2,g.b2)}
  if(x.k==='text'){const h=(x.sz||16)*1.25/S.zoom,n=String(x.s||'').split('\n').length,w=txW(x);const inX=q.x>=x.p.x-2/S.zoom&&q.x<=x.p.x+w,inY=q.y>=x.p.y-h*.9&&q.y<=x.p.y+h*(n-1)+h*.3;return inX&&inY?0:1e9}
@@ -143,12 +145,12 @@ function typed(){const k=ppf(),last=C.p[C.p.length-1],v=id=>{const el=$$(id);ret
  else if(C.t==='circ')place({x:last.x+a*k,y:last.y});
  ['cdA','cdB'].forEach(id=>{const el=$$(id);if(el)el.value=''});const f=$$('cdA');if(f&&C.p.length)f.focus()}
 /* drawing */
-function path(c,x){c.beginPath();if(x.k==='pl'){x.pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));if(x.closed)c.closePath();return}if(x.k==='dim'){const g=dimG(x);c.moveTo(g.a2.x,g.a2.y);c.lineTo(g.b2.x,g.b2.y);return}if(x.k==='text'){const h=(x.sz||16)*1.25/S.zoom,n=String(x.s||'').split('\n').length;c.rect(x.p.x-2/S.zoom,x.p.y-h*.9,txW(x)+4/S.zoom,h*n);return}if(x.k==='hr'){x.pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));return}if(x.k==='sym'){c.arc(x.p.x,x.p.y,symR()*1.4,0,T2);return}if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
+function path(c,x){c.beginPath();if(window.psKinds&&psKinds[x.k]){psKinds[x.k].path(c,x);return}if(x.k==='pl'){x.pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));if(x.closed)c.closePath();return}if(x.k==='dim'){const g=dimG(x);c.moveTo(g.a2.x,g.a2.y);c.lineTo(g.b2.x,g.b2.y);return}if(x.k==='text'){const h=(x.sz||16)*1.25/S.zoom,n=String(x.s||'').split('\n').length;c.rect(x.p.x-2/S.zoom,x.p.y-h*.9,txW(x)+4/S.zoom,h*n);return}if(x.k==='hr'){x.pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));return}if(x.k==='sym'){c.arc(x.p.x,x.p.y,symR()*1.4,0,T2);return}if(x.k==='line'){c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}
  else if(x.k==='rect')c.rect(Math.min(x.a.x,x.b.x),Math.min(x.a.y,x.b.y),Math.abs(x.b.x-x.a.x),Math.abs(x.b.y-x.a.y));
  else if(x.k==='circ')c.arc(x.c.x,x.c.y,x.r,0,T2);
  else if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(g)c.arc(g.cx,g.cy,g.r,g.a0,g.a1,g.ccw);else{c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}}}
 function label(c,a,b,txt,z){const m=mid(a,b);let an=Math.atan2(b.y-a.y,b.x-a.x);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;c.save();c.translate(m.x,m.y);c.rotate(an);c.font='600 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='bottom';c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(txt,0,-3/z);c.fillText(txt,0,-3/z);c.restore()}
-function drawEnt(c,x,col,z,lbl){if(x.col)col=x.col;c.strokeStyle=col;c.fillStyle=col;{const L0=x.ly?lyr(x.ly):null;c.lineWidth=(+x.lw||(L0&&+L0.lw)||2)/z;if(L0&&c.setLineDash){const t=x.lt||L0.lt;c.setLineDash(t==='dash'?[12/z,7/z]:t==='dot'?[2/z,5/z]:t==='center'?[18/z,5/z,4/z,5/z]:[])}}
+function drawEnt(c,x,col,z,lbl){if(x.col)col=x.col;if(window.psKinds&&psKinds[x.k]){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=(+x.lw||2)/z;if(c.setLineDash)c.setLineDash([]);psKinds[x.k].draw(c,x,col,z);return}c.strokeStyle=col;c.fillStyle=col;{const L0=x.ly?lyr(x.ly):null;c.lineWidth=(+x.lw||(L0&&+L0.lw)||2)/z;if(L0&&c.setLineDash){const t=x.lt||L0.lt;c.setLineDash(t==='dash'?[12/z,7/z]:t==='dot'?[2/z,5/z]:t==='center'?[18/z,5/z,4/z,5/z]:[])}}
  if(x.k==='text'){c.save();const fs=x.h?x.h:(x.sz||16)/z;c.font=(x.h?'400 ':'600 ')+fs+'px system-ui';c.textAlign=x.al||'left';c.textBaseline=x.bl||'alphabetic';if(x.rot){c.translate(x.p.x,x.p.y);c.rotate(x.rot);c.translate(-x.p.x,-x.p.y)}const lh=fs*1.25;if(x.h&&fs*z<3){c.restore();return}String(x.s||'').split('\n').forEach((l,i)=>{c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.85)';c.strokeText(l,x.p.x,x.p.y+i*lh);c.fillText(l,x.p.x,x.p.y+i*lh)});c.restore();return}
  if(x.k==='dim'){const g=dimG(x),k=ppf(),sg=(x.o||0)>=0?1:-1,gap=3/z,ov=5/z;c.save();c.lineWidth=1.3/z;c.beginPath();
   [[x.a,g.a2],[x.b,g.b2]].forEach(([p,q])=>{const d=dst(p,q);if(d>gap){c.moveTo(p.x+g.nx*sg*gap,p.y+g.ny*sg*gap);c.lineTo(q.x+g.nx*sg*ov,q.y+g.ny*sg*ov)}});
@@ -173,7 +175,7 @@ const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);lyPanel();con
  grid(c,z);
  const E=ents();if(!E.length&&!C.on)return;
  if(C.sel.size){c.save();c.globalAlpha=.35;E.forEach(x=>{if(!C.sel.has(x.id))return;c.strokeStyle='#ffd60a';c.lineWidth=9/z;path(c,x);c.stroke()});c.restore()}
- c.save();c.lineCap='round';c.lineJoin='round';E.forEach(x=>{if(vis(x))drawEnt(c,x,lyr(x.ly).c,z,lbl)});c.restore();
+ c.save();c.lineCap='round';c.lineJoin='round';E.forEach(x=>{if(vis(x)){const L1=lyr(x.ly);c.globalAlpha=L1&&L1.op!=null&&L1.op!==''?Math.max(.05,Math.min(1,+L1.op)):1;drawEnt(c,x,L1.c,z,lbl)}});c.globalAlpha=1;c.restore();
  if(!C.on)return;const h=C.hov,last=C.p[C.p.length-1],col=lyr(D().cur).c;
  if(h&&last){c.save();c.setLineDash([6/z,4/z]);c.globalAlpha=.85;let tmp=null;
   if(C.t==='line')tmp={k:'line',a:last,b:h};else if(C.t==='rect')tmp={k:'rect',a:last,b:h};else if(C.t==='circ')tmp={k:'circ',c:last,r:dst(last,h)};else if(C.t==='dim')tmp=C.p.length===2?(()=>{const g=dimG({a:C.p[0],b:C.p[1],o:0});return{k:'dim',a:C.p[0],b:C.p[1],o:(h.x-C.p[0].x)*g.nx+(h.y-C.p[0].y)*g.ny}})():{k:'line',a:last,b:h};else if(C.t==='hr')tmp=Object.assign({k:'hr',pts:C.p.concat([h])},C.hr);else if(C.t==='arc')tmp=C.p.length===2?{k:'arc',a:C.p[0],b:C.p[1],m:h}:{k:'line',a:last,b:h};
@@ -224,7 +226,7 @@ function aciHex(n){const f=ACI.find(a=>a[0]===n);if(f)return'#'+[f[1],f[2],f[3]]
 const lname=n=>String(n||'0').replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,60)||'0';
 function dxfOut(incCad,incTk){const k=ppf(),u=k?12/k:1,X=x=>+(x*u).toFixed(4),Y=y=>+(-y*u).toFixed(4),d=D(),L=[],lay={},z0=S.zoom;const g=(c,v)=>{L.push(c,v)};
  const R=Rec();S.zoom=1;try{
-  if(incCad)ents().filter(vis).forEach(x=>{const l=lyr(x.ly);R.ly=lname(l.n);lay[R.ly]=l.c;drawEnt(R,x,l.c,1,false)});
+  if(incCad)ents().filter(x=>vis(x)&&lyr(x.ly).plot!==false).forEach(x=>{const l=lyr(x.ly);R.ly=lname(l.n);lay[R.ly]=l.c;drawEnt(R,x,l.c,1,false)});
   if(incTk)S.meas.filter(m=>m.page===S.page&&!m.cad&&!(window.cadHid&&cadHid(m))).forEach(m=>{const it=S.items.find(i=>i.id===m.item);if(!it)return;R.ly=lname('TAKEOFF '+(it.system||'Other'));lay[R.ly]=it.color;
    if(m.type==='count')m.pts.forEach(p=>{R.beginPath();R.arc(p.x,p.y,6,0,T2);R.stroke()});else{R.beginPath();m.pts.forEach((p,i)=>i?R.lineTo(p.x,p.y):R.moveTo(p.x,p.y));if(m.type==='area')R.closePath();R.stroke()}});
  }finally{S.zoom=z0}
@@ -329,7 +331,7 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
   (extra&&C.sel.size&&C.t==='select'?'<div class="cdrow">'+extra+'</div>':'')+
   '<div class="cdrow"><span class="sub">Snap to</span>'+[['end','Ends'],['mid','Middles'],['int','Crossings']].map(([k,n])=>'<button data-cs="'+k+'" class="'+(d.sn[k]?'on':'')+'">'+n+'</button>').join('')+
   '<button data-cs="grid" class="'+(d.sn.grid?'on':'')+'">Grid</button><select data-cg aria-label="Grid size">'+GRIDS.map(([v,n])=>'<option value="'+v+'"'+(Math.abs(+v-d.grid)<1e-4?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
-  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="Lock to angle steps">Straight</button><select data-cpa aria-label="Angle step">'+[90,45,30,15,5].map(v=>'<option value="'+v+'"'+((+d.sn.pa||45)===v?' selected':'')+'>every '+v+'°</option>').join('')+'</select><button data-cs="perp" class="'+(d.sn.perp?'on':'')+'">Square to</button><button data-cs="par" class="'+(d.sn.par?'on':'')+'">Parallel</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+hrUI+txUI+'</div>'+(opUI?'<div class="cdrow">'+opUI+'</div>':'')+(window.cadBarRow?cadBarRow(C):'');
+  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="Lock to angle steps">Straight</button><select data-cpa aria-label="Angle step">'+[90,45,30,15,5].map(v=>'<option value="'+v+'"'+((+d.sn.pa||45)===v?' selected':'')+'>every '+v+'°</option>').join('')+'</select><button data-cs="perp" class="'+(d.sn.perp?'on':'')+'">Square to</button><button data-cs="par" class="'+(d.sn.par?'on':'')+'">Parallel</button><button data-cs="guide" class="'+(d.sn.guide?'on':'')+'">Line up</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+hrUI+txUI+'</div>'+(opUI?'<div class="cdrow">'+opUI+'</div>':'')+(window.cadBarRow?cadBarRow(C):'');
  const sc=b.querySelector('.cdsym canvas');if(sc&&typeof symPrev==='function')symPrev(sc,C.sym,lyr(d.cur).c)}
 function symDlg(){let d=$$('cadSymDlg');if(!d){d=document.createElement('dialog');d.id='cadSymDlg';d.style.width='min(820px,96vw)';document.body.appendChild(d);
   d.addEventListener('click',ev=>{const b=ev.target.closest('[data-csk]');if(b){C.sym=b.dataset.csk;C.symItem='';d.close();bar();info();draw();return}if(ev.target.closest('[data-csx]'))d.close()})}

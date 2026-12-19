@@ -19,3 +19,5 @@ Test-only tools (never shipped in the app): Playwright (Apache-2.0) and headless
 Services (not bundled code): Supabase (sign-in, sync, storage; free plan), Open-Meteo (weather for daily reports; free for non-commercial use only, paid plan needed if Pullsheet is sold), GitHub (app updates), Google Drive (user's own files through Drive for desktop or the Drive app).
 
 Not used, and why: DWG readers (LibreDWG is GPL, ODA SDK is paid). IFC import would use web-ifc (MPL-2.0) and needs review before shipping.
+
+Beta07 (2026-12-19) adds no third-party code, fonts or symbol art. The 148 added symbols, SVG/DXF symbol import and one-line drawings are written for Pullsheet.
