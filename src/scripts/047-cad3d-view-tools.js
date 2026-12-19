@@ -84,7 +84,7 @@ function side(sd,r,h){const ps=P(),e=ps.esc;
  if(sd==='sel'){const run=r.runs.find(x=>x.id===ps.SEL);if(run){let c='<h3>Knockouts</h3><p class="sub">Tap the exact spot on the box. It sets the face and the distance from center.</p><div class="r3row"><button data-cad="slot" data-end="a">Tap where it leaves</button>'+(run.b?'<button data-cad="slot" data-end="b">Tap where it lands</button>':'')+'</div>';
    if(!run.bk){c+='<div class="r3row"><button data-cad="nextto" data-end="a">Put it next to the others</button></div>';if(!(run.pts&&run.pts.length))c+='<h3>Change the route without redrawing</h3><p class="sub">Turns the automatic route into points you can type in, move, add or remove.</p><button data-cad="editpts">Edit the points</button>'}
    (window.psCADrun||[]).forEach(f=>{try{c+=f(run,r)}catch(x){console.warn(x)}});
-   const i=h.indexOf('<h3>Supports</h3>');h=i>=0?h.slice(0,i)+c+h.slice(i):h+c}}
+   const i=h.indexOf('<h3>Supports</h3>');h=i>=0?h.slice(0,i)+c+h.slice(i):h+c}else{const o=ps.obj(ps.SEL);if(o)(window.psCADobj||[]).forEach(f=>{try{h+=f(o,r)}catch(x){console.warn(x)}})}}
  return h}
 /* the automatic route turned into typed points (route becomes "as drawn"; the ends stay on the boxes) */
 function editPts(run,r){const R=P().routePts(run,r);if(!R)return false;const p=R.p,s=P().SIDEF;let a=1+(s(run.af)?1:0),b=p.length-(run.b?1+(s(run.bf)?1:0):0);const mid=p.slice(a,b);P().snap();run.pts=mid.map(q=>q.map(v=>Math.round(v*4)/4));run.rt='direct';return true}

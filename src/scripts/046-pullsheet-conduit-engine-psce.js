@@ -101,7 +101,26 @@ function faceLayout(face,items,opt){opt=opt||{};const mode=opt.mode||'locknut',g
  return{slots,fits,notes,mode,rows}}
 function r2(v){return Math.round(v*100)/100}
 
-const psCE={SIZES,OD_EMT,OD_PIPE,LOCKNUT,STRUT,R_STD,R_OTH,TYPES,od,locknut,V,centerline,at,sample,distToBox,distRuns,offset,rolling,saddle3,saddle4,faceLayout,version:'2026-12-19a'};
+/* ---------- automatic routing on a plan grid (A* with a cost per turn) ----------
+   W x H cells; blocked[i+j*W] = 1 where the conduit cannot go; extra[i+j*W] = added cost (or null).
+   turn = cost of each 90 (in cells). Returns the cells from s to t, or null. */
+function astar2(W,H,blocked,extra,s,t,turn){const N=W*H,idx=(i,j)=>i+j*W,DI=[1,0,-1,0],DJ=[0,1,0,-1],G=new Float64Array(N*4).fill(Infinity),from=new Int32Array(N*4).fill(-1),done=new Uint8Array(N*4);
+ const hp=[],push=(f,k)=>{hp.push([f,k]);let c=hp.length-1;while(c){const p=(c-1)>>1;if(hp[p][0]<=hp[c][0])break;[hp[p],hp[c]]=[hp[c],hp[p]];c=p}},
+  pop=()=>{const top=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let c=0;for(;;){const a=2*c+1,b=a+1;let m=c;if(a<hp.length&&hp[a][0]<hp[m][0])m=a;if(b<hp.length&&hp[b][0]<hp[m][0])m=b;if(m===c)break;[hp[m],hp[c]]=[hp[c],hp[m]];c=m}}return top};
+ const h=(i,j)=>Math.abs(i-t[0])+Math.abs(j-t[1]),ok=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&(!blocked[idx(i,j)]||(i===t[0]&&j===t[1]));
+ for(let d=0;d<4;d++){const k=idx(s[0],s[1])*4+d;G[k]=0;push(h(s[0],s[1]),k)}
+ while(hp.length){const [,k]=pop();if(done[k])continue;done[k]=1;const c=k>>2,d=k&3,i=c%W,j=(c-i)/W;
+  if(i===t[0]&&j===t[1]){const out=[];let q=k;while(q>=0){const cc=q>>2,ii=cc%W;out.push([ii,(cc-ii)/W]);q=from[q]}out.reverse();return out.filter((p,n)=>!n||p[0]!==out[n-1][0]||p[1]!==out[n-1][1])}
+  for(let nd=0;nd<4;nd++){if(nd===((d+2)&3))continue;const ni=i+DI[nd],nj=j+DJ[nd];if(!ok(ni,nj))continue;const nc=idx(ni,nj),nk=nc*4+nd,g=G[k]+1+(extra?extra[nc]:0)+(nd!==d&&from[k]>=0?turn:0);if(g<G[nk]){G[nk]=g;from[nk]=k;push(g+h(ni,nj),nk)}}}
+ return null}
+/* keep only the cells where the path turns */
+function corners(cells){if(!cells||cells.length<3)return cells?cells.slice():null;const out=[cells[0]];for(let k=1;k<cells.length-1;k++){const a=cells[k-1],b=cells[k],c=cells[k+1];if((b[0]-a[0])!==(c[0]-b[0])||(b[1]-a[1])!==(c[1]-b[1]))out.push(b)}out.push(cells[cells.length-1]);return out}
+/* shortest distance between two segments (for clash checks) */
+function segDist(p1,q1,p2,q2){const d1=V.sub(q1,p1),d2=V.sub(q2,p2),r=V.sub(p1,p2),a=V.dot(d1,d1),e=V.dot(d2,d2),f=V.dot(d2,r);let s,t;
+ if(a<=1e-12&&e<=1e-12){s=t=0}else if(a<=1e-12){s=0;t=Math.max(0,Math.min(1,f/e))}else{const c=V.dot(d1,r);if(e<=1e-12){t=0;s=Math.max(0,Math.min(1,-c/a))}else{const b=V.dot(d1,d2),dn=a*e-b*b;s=dn>1e-12?Math.max(0,Math.min(1,(b*f-c*e)/dn)):0;t=(b*s+f)/e;if(t<0){t=0;s=Math.max(0,Math.min(1,-c/a))}else if(t>1){t=1;s=Math.max(0,Math.min(1,(b-c)/a))}}}
+ const A=V.add(p1,V.mul(d1,s)),B=V.add(p2,V.mul(d2,t));return{d:V.dist(A,B),a:A,b:B}}
+
+const psCE={SIZES,OD_EMT,OD_PIPE,LOCKNUT,STRUT,R_STD,R_OTH,TYPES,od,locknut,V,centerline,at,sample,distToBox,distRuns,offset,rolling,saddle3,saddle4,faceLayout,astar2,corners,segDist,version:'2026-12-19b'};
 if(typeof module!=='undefined'&&module.exports)module.exports=psCE;else root.psCE=psCE;
 })(typeof window!=='undefined'?window:globalThis);
 

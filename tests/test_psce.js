@@ -50,4 +50,14 @@ L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'}],{mode:'locknut',strut:'deep'});cons
 L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'}],{mode:'locknut',strut:'shallow'});ok('shallow strut run off wall',near(L.slots[0].wall.run,.875+.461));
 // box on deep strut, conduit on shallow strut: offset grows by the depth difference
 L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'}],{mode:'locknut',strut:'shallow',boxOff:1.625});ok('mixed strut offset',near(L.slots[0].wall.offset,1.625+L.slots[0].v-(.875+.461)));
+// A*: open 10x10 grid, corner to corner: one turn with a big turn cost, length 18 steps
+{const W=10,H=10,B=new Uint8Array(100);let p=C.astar2(W,H,B,null,[0,0],[9,9],50);ok('astar finds a path',p&&p.length===19,p&&p.length);ok('astar one turn when turns cost a lot',C.corners(p).length===3,C.corners(p));
+ // wall across the middle with a gap at the top row: path must go through the gap
+ for(let j=1;j<10;j++)B[5+j*10]=1;p=C.astar2(W,H,B,null,[0,9],[9,9],1);ok('astar goes through the gap',p&&p.some(q=>q[0]===5&&q[1]===0),p);ok('astar never steps on a blocked cell',p.every(q=>!B[q[0]+q[1]*10]));
+ for(let j=0;j<10;j++)B[5+j*10]=1;ok('astar null when blocked',C.astar2(W,H,B,null,[0,9],[9,9],1)===null);
+ // extra cost steers it: cost on row 0 makes it take row 9 instead
+ const B2=new Uint8Array(100),X=new Float32Array(100);for(let i=0;i<10;i++)X[i]=5;p=C.astar2(W,H,B2,X,[0,0],[9,0],1);ok('extra cost steers the path',p&&!p.slice(1,-1).every(q=>q[1]===0),p)}
+// segment distance: parallel 3" apart, crossing, skew
+ok('segDist parallel',near(C.segDist([0,0,0],[10,0,0],[0,3,0],[10,3,0]).d,3));ok('segDist crossing',near(C.segDist([0,0,0],[10,0,0],[5,-5,0],[5,5,0]).d,0));ok('segDist skew',near(C.segDist([0,0,0],[10,0,0],[5,2,-5],[5,2,5]).d,2));
+ok('segDist past the end',near(C.segDist([0,0,0],[10,0,0],[13,4,0],[20,4,0]).d,5));
 console.log(pass+' pass, '+fail+' fail');process.exit(fail?1:0);
