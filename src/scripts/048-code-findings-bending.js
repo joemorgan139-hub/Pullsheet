@@ -113,8 +113,8 @@ document.addEventListener('change',ev=>{if(!document.getElementById('r3v'))retur
 /* ---------- pins on the plan sheet a room was traced from ---------- */
 const cache=new WeakMap();
 function roomPins(r){const j=JSON.stringify(r)+JSON.stringify(PM.nec||{});const c=cache.get(r);if(c&&c.j===j)return c.p;let p=[];try{p=pinsFor(r)}catch(x){}cache.set(r,{j,p});return p}
-function planPt(r,p){const s=r.src,K=+s.scale||0;if(!K||!window.S||!S.base)return null;const ps=P(),poly=ps.poly(r),xs=s.uv.map(q=>q[0]*S.base.w),ys=s.uv.map(q=>q[1]*S.base.h),mx=Math.min(...poly.map(q=>q[0])),mz=Math.min(...poly.map(q=>q[1]));return[Math.min(...xs)+(p[0]-mx)*K/12,Math.min(...ys)+(p[2]-mz)*K/12]}
-const prevDraw=window.acDraw;window.acDraw=function(c){if(prevDraw)prevDraw(c);try{if(!window.ps3D||!Array.isArray(PM.r3)||!window.S)return;const z=S.zoom||1;
+function planPt(r,p){const s=r.src,K=+s.scale||0;if(!K||typeof S==='undefined'||!S.base)return null;const ps=P(),poly=ps.poly(r),xs=s.uv.map(q=>q[0]*S.base.w),ys=s.uv.map(q=>q[1]*S.base.h),mx=Math.min(...poly.map(q=>q[0])),mz=Math.min(...poly.map(q=>q[1]));return[Math.min(...xs)+(p[0]-mx)*K/12,Math.min(...ys)+(p[2]-mz)*K/12]}
+const prevDraw=window.acDraw;window.acDraw=function(c){if(prevDraw)prevDraw(c);try{if(!window.ps3D||!Array.isArray(PM.r3)||typeof S==='undefined')return;const z=S.zoom||1;
  PM.r3.forEach(r=>{const s=r.src;if(!s||s.k!==S.key||s.page!==S.page||!Array.isArray(s.uv))return;roomPins(r).forEach(x=>{const q=planPt(r,x.p);if(!q)return;c.save();c.fillStyle=x.st==='bad'?'#c1121f':'#b26b00';c.strokeStyle='#fff';c.lineWidth=2/z;c.beginPath();c.arc(q[0],q[1],9/z,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='800 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(x.n),q[0],q[1]);c.restore()})})}catch(err){}};
 window.psRules={enrich,necHtml,pins,pinList,goPin,ops,bends,sheet,calcOut,CALC,bender,labels,planPt,roomPins,nec};
 })();

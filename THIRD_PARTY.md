@@ -14,6 +14,8 @@ Kept under Pullsheet's Independent Development Policy (item 6). Update this file
 | Inter typeface | current | OFL-1.1 | UI font | Google Fonts at run time, system font fallback |
 | Neutralinojs | see Windows build | MIT | Windows desktop wrapper | Windows app only |
 
+Test-only tools (never shipped in the app): Playwright (Apache-2.0) and headless Chrome for browser tests; ezdxf (MIT) to check DXF files; openpyxl (MIT) to check Excel files; IfcOpenShell (LGPL-3.0) to validate IFC files.
+
 Services (not bundled code): Supabase (sign-in, sync, storage; free plan), Open-Meteo (weather for daily reports; free for non-commercial use only, paid plan needed if Pullsheet is sold), GitHub (app updates), Google Drive (user's own files through Drive for desktop or the Drive app).
 
 Not used, and why: DWG readers (LibreDWG is GPL, ODA SDK is paid). IFC import would use web-ifc (MPL-2.0) and needs review before shipping.

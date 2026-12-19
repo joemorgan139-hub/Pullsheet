@@ -4,17 +4,19 @@ const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x)),T2=Math.
 const LY0=[['power','Power','#d62828'],['light','Lighting','#1d6fe0'],['lv','Low voltage','#7c3aed'],['fa','Fire alarm','#ea7a00'],['notes','Notes and dimensions','#222222'],['other','Other','#5b6570']];
 const GRIDS=[['0.0416667','1/2"'],['0.0833333','1"'],['0.5','6"'],['1',"1'"],['2',"2'"],['5',"5'"],['10',"10'"]];
 const TOOLS=[['select','Select'],['line','Line'],['rect','Box'],['circ','Circle'],['arc','Arc'],['sym','Symbol'],['hr','Homerun'],['dim','Dimension'],['text','Text']];
-const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],shift:false,sym:'duplex',symItem:'',rot:0,hr:{pn:'',ck:'',h:1,n:1,g:1,ws:'12',item:''},tx:'',tsz:16,op:null};
+const C={on:false,t:'line',p:[],hov:null,sel:new Set(),undo:[],redo:[],ver:0,shift:false,sym:'duplex',symItem:'',rot:0,hr:{pn:'',ck:'',h:1,n:1,g:1,ws:'12',item:''},tx:'',tsz:16,op:null};
 const MC=document.createElement('canvas').getContext('2d');
 function txW(x){MC.font='600 '+(x.sz||16)+'px system-ui';return Math.max(...String(x.s||'').split('\n').map(l=>MC.measureText(l).width),8)/S.zoom}
 function dimG(x){const L=dst(x.a,x.b)||1,ux=(x.b.x-x.a.x)/L,uy=(x.b.y-x.a.y)/L,nx=-uy,ny=ux,o=x.o||0;return{L,ux,uy,nx,ny,a2:{x:x.a.x+nx*o,y:x.a.y+ny*o},b2:{x:x.b.x+nx*o,y:x.b.y+ny*o}}}
 const SYS={power:'Power',light:'Lighting',lv:'Low voltage',fa:'Fire alarm'};
-const symName=k=>{const f=(typeof MU_SYMS!=='undefined'?MU_SYMS:[]).find(x=>x[0]===k);return f?f[1]:k};
+const symName=k=>{if(window.psDraft&&String(k).startsWith('u:'))return psDraft.symName(k);const f=(typeof MU_SYMS!=='undefined'?MU_SYMS:[]).find(x=>x[0]===k);return f?f[1]:k};
 const symR=()=>10/S.zoom;
 function D(){if(!S.cad||typeof S.cad!=='object')S.cad={};const d=S.cad;if(!Array.isArray(d.ents))d.ents=[];if(!Array.isArray(d.ly)||!d.ly.length)d.ly=LY0.map(([id,n,c])=>({id,n,c,on:true}));if(!d.cur||!d.ly.some(l=>l.id===d.cur))d.cur=d.ly[0].id;if(!(+d.grid>0))d.grid=1;if(!d.sn)d.sn={end:1,mid:1,int:1,grid:0,ortho:1};return d}
 const lyr=id=>D().ly.find(l=>l.id===id)||D().ly[0];
 const vis=x=>{const l=lyr(x.ly);return !l||l.on!==false};
 const ents=()=>D().ents.filter(x=>x.pg===S.page);
+const lk=x=>{const l=lyr(x.ly);return !!(l&&l.lock)};
+const near=(q,r)=>window.psDraft&&psDraft.near?psDraft.near(q,r):ents();
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),dst=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y),P=p=>({x:p.x,y:p.y});
 const nA=v=>((v%T2)+T2)%T2;
 /* feet -> 10' 6-1/4" */
@@ -35,13 +37,14 @@ function snapPts(x){if(x.k==='line')return[[x.a,'end'],[x.b,'end'],[mid(x.a,x.b)
  return[]}
 function xsec(s,t){const [a,b]=s,[c,d]=t,r={x:b.x-a.x,y:b.y-a.y},q={x:d.x-c.x,y:d.y-c.y},den=r.x*q.y-r.y*q.x;if(Math.abs(den)<1e-9)return null;const u=((c.x-a.x)*q.y-(c.y-a.y)*q.x)/den,v=((c.x-a.x)*r.y-(c.y-a.y)*r.x)/den;if(u<-1e-6||u>1+1e-6||v<-1e-6||v>1+1e-6)return null;return{x:a.x+u*r.x,y:a.y+u*r.y}}
 function snap(q,from){const d=D(),sn=d.sn,r=14/S.zoom;let best=null,bd=r;const cand=(p,t)=>{const v=dst(p,q);if(v<bd){bd=v;best={x:p.x,y:p.y,t}}};
- const E=ents().filter(vis);
+ const E=near(q,r).filter(vis);
  if(sn.end||sn.mid)E.forEach(x=>snapPts(x).forEach(([p,t])=>{if(t==='mid'?sn.mid:sn.end)cand(p,t)}));
  if(sn.end)C.p.forEach(p=>cand(p,'end'));
  if(sn.int){const L=[];E.forEach(x=>segsOf(x).forEach(s=>{if(segD(q,s[0],s[1])<r)L.push(s)}));const bd0=bd;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const p=xsec(L[i],L[j]);if(p){const v=dst(p,q);if(v<r&&(!best||best.t==='mid'||v<bd0)){if(v<bd||!best||best.t==='mid'){bd=v;best={x:p.x,y:p.y,t:'int'}}}}}}
+ if(!best&&from&&(sn.perp||sn.par)&&window.psDraft){const pp=psDraft.snapPP(q,from,E,r,sn);if(pp)return pp}
  if(best)return best;
  const k=ppf(),g=sn.grid&&k?d.grid*k:0;
- if(from&&sn.ortho&&!C.shift){const dx=q.x-from.x,dy=q.y-from.y;let L=Math.hypot(dx,dy);const an=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4);if(g)L=Math.round(L/g)*g;return{x:from.x+L*Math.cos(an),y:from.y+L*Math.sin(an),t:g?'grid':'orth'}}
+ if(from&&sn.ortho&&!C.shift){const dx=q.x-from.x,dy=q.y-from.y;let L=Math.hypot(dx,dy);const st=(+sn.pa||45)*Math.PI/180,an=Math.round(Math.atan2(dy,dx)/st)*st;if(g)L=Math.round(L/g)*g;return{x:from.x+L*Math.cos(an),y:from.y+L*Math.sin(an),t:g?'grid':'orth'}}
  if(g)return{x:Math.round(q.x/g)*g,y:Math.round(q.y/g)*g,t:'grid'};
  return{x:q.x,y:q.y,t:''}}
 function distTo(x,q){if(x.k==='line'||x.k==='rect'||x.k==='hr'||x.k==='pl')return Math.min.apply(null,segsOf(x).map(s=>segD(q,s[0],s[1])));
@@ -51,7 +54,7 @@ function distTo(x,q){if(x.k==='line'||x.k==='rect'||x.k==='hr'||x.k==='pl')retur
  if(x.k==='dim'){const g=dimG(x);return segD(q,g.a2,g.b2)}
  if(x.k==='text'){const h=(x.sz||16)*1.25/S.zoom,n=String(x.s||'').split('\n').length,w=txW(x);const inX=q.x>=x.p.x-2/S.zoom&&q.x<=x.p.x+w,inY=q.y>=x.p.y-h*.9&&q.y<=x.p.y+h*(n-1)+h*.3;return inX&&inY?0:1e9}
  return 1e9}
-function hit(q){const r=12/S.zoom;let best=null,bd=r;ents().filter(vis).forEach(x=>{const v=distTo(x,q);if(v<bd){bd=v;best=x}});return best}
+function hit(q){const r=12/S.zoom;let best=null,bd=r;near(q,r).filter(x=>vis(x)&&!lk(x)).forEach(x=>{const v=distTo(x,q);if(v<bd){bd=v;best=x}});return best}
 function hrCk(x){return String(x.ck||'').split(/[\s,;\/]+/).map(v=>parseInt(v,10)).filter(v=>v>0)}
 function hrTxt(x){const c=hrCk(x);return (x.pn||'')+(c.length?(x.pn?'-':'')+c.join(','):'')}
 function hrVolt(pn){const l=(typeof PM!=='undefined'&&Array.isArray(PM.panels))?PM.panels:[];const p=l.find(q=>String(q.name||'').trim().toLowerCase()===String(pn||'').trim().toLowerCase());return p?String(p.v||'208'):'208'}
@@ -83,19 +86,20 @@ function opArray(rows,cols,dy,dx){const L=selEnts(),k=ppf();if(!L.length)return;
  if(rows*cols*L.length>800){msg('That makes too many copies. Keep it under 800.',true);return}snapshot();let n=0;
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!r&&!c)continue;const f=p=>({x:p.x+c*dx*k,y:p.y+r*dy*k});L.forEach(x=>{D().ents.push(Object.assign(xfEnt(x,f),{id:uid()}));n++})}
  save();syncSyms();draw();bar();msg('Made '+n+' copies.')}
-function snapshot(){C.undo.push(JSON.stringify(D().ents));if(C.undo.length>60)C.undo.shift()}
+function snapshot(){C.ver++;C.redo=[];C.undo.push(JSON.stringify(D().ents));if(C.undo.length>60)C.undo.shift()}
 function addEnt(x){snapshot();x.id=uid();x.pg=S.page;x.ly=D().cur;{const l=lyr(x.ly);if(l&&l.on===false){l.on=true;C.lsig='';msg('Layer '+e(l.n)+' was hidden, so it is shown again.')}}D().ents.push(x);save();if(x.k==='sym')syncSyms();return x}
-function cadUndo(){if(C.p.length){C.p.pop();draw();bar();return}const s=C.undo.pop();if(s==null){msg('Nothing to undo.');return}D().ents=JSON.parse(s);C.sel.clear();save();syncSyms();draw();bar()}
+function cadUndo(){if(C.p.length){C.p.pop();draw();bar();return}const s=C.undo.pop();if(s==null){msg('Nothing to undo.');return}C.ver++;C.redo.push(JSON.stringify(D().ents));D().ents=JSON.parse(s);C.sel.clear();save();syncSyms();draw();bar()}
+function cadRedo(){const s=C.redo.pop();if(s==null){msg('Nothing to redo.');return}C.ver++;C.undo.push(JSON.stringify(D().ents));D().ents=JSON.parse(s);C.sel.clear();save();syncSyms();draw();bar()}
 function delSel(){if(!C.sel.size)return;snapshot();D().ents=D().ents.filter(x=>!C.sel.has(x.id));const n=C.sel.size;C.sel.clear();save();syncSyms();draw();bar();msg('Deleted '+n+'.')}
 /* placing points */
 function opClick(q){const O=C.op;
  if(O.k==='box'){if(!O.a){O.a=P(q);info();draw();return}const x0=Math.min(O.a.x,q.x),x1=Math.max(O.a.x,q.x),y0=Math.min(O.a.y,q.y),y1=Math.max(O.a.y,q.y);
-  ents().filter(vis).forEach(x=>{const pp=ptsOf(x);if(pp.length&&pp.every(p=>p.x>=x0&&p.x<=x1&&p.y>=y0&&p.y<=y1))C.sel.add(x.id)});C.op=null;msg(C.sel.size+' picked.');bar();draw();return}
+  ents().filter(x=>vis(x)&&!lk(x)).forEach(x=>{const pp=ptsOf(x);if(pp.length&&pp.every(p=>p.x>=x0&&p.x<=x1&&p.y>=y0&&p.y<=y1))C.sel.add(x.id)});C.op=null;msg(C.sel.size+' picked.');bar();draw();return}
  if(!O.base){O.base=P(q);info();bar();draw();return}
  if(O.k==='move'||O.k==='copy'){opMove(q.x-O.base.x,q.y-O.base.y,O.k==='copy');if(O.k==='move'){C.op=null;msg('Moved.')}else{O.base=null;C.sel=new Set(O.orig);msg('Copied. Tap a new base point to copy again, or Stop.')}bar();draw();return}
  if(O.k==='rot'){const a=Math.atan2(-(q.y-O.base.y),q.x-O.base.x)*180/Math.PI;opRot(O.base,Math.round(a/(C.shift?1:15))*(C.shift?1:15));C.op=null;msg('Turned.');bar();draw();return}}
 function place(q){if(C.op){opClick(q);return}const t=C.t,last=C.p[C.p.length-1];
- if(t==='select'){const h=hit(q);if(!h){if(C.sel.size){C.sel.clear();msg('Nothing picked.')}}else{if(C.sel.has(h.id))C.sel.delete(h.id);else C.sel.add(h.id);msg(C.sel.size+' picked. Tap more, or use the buttons below.')}draw();bar();return}
+ if(t==='select'){const h=hit(q);if(!h){if(C.sel.size){C.sel.clear();msg('Nothing picked.')}}else{const G=h.grp?D().ents.filter(y=>y.grp===h.grp).map(y=>y.id):[h.id];if(C.sel.has(h.id))G.forEach(i=>C.sel.delete(i));else G.forEach(i=>C.sel.add(i));msg(C.sel.size+' picked. Tap more, or use the buttons below.')}draw();bar();return}
  if(!ppf())msg('Tip: set the scale for this page so lengths are real feet and inches.',true);
  if(t==='line'){if(!last){C.p=[P(q)];info();bar();draw();return}if(dst(last,q)<3/S.zoom){stop();return}addEnt({k:'line',a:P(last),b:P(q)});C.p=[P(q)];info();bar();draw();return}
  if(t==='rect'){if(!last){C.p=[P(q)];info();bar();draw();return}if(Math.abs(q.x-last.x)<1e-6||Math.abs(q.y-last.y)<1e-6){msg('Pick the opposite corner.',true);return}addEnt({k:'rect',a:P(last),b:P(q)});C.p=[];info();bar();draw();return}
@@ -144,7 +148,7 @@ function path(c,x){c.beginPath();if(x.k==='pl'){x.pts.forEach((p,i)=>i?c.lineTo(
  else if(x.k==='circ')c.arc(x.c.x,x.c.y,x.r,0,T2);
  else if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(g)c.arc(g.cx,g.cy,g.r,g.a0,g.a1,g.ccw);else{c.moveTo(x.a.x,x.a.y);c.lineTo(x.b.x,x.b.y)}}}
 function label(c,a,b,txt,z){const m=mid(a,b);let an=Math.atan2(b.y-a.y,b.x-a.x);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;c.save();c.translate(m.x,m.y);c.rotate(an);c.font='600 '+(11/z)+'px system-ui';c.textAlign='center';c.textBaseline='bottom';c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(txt,0,-3/z);c.fillText(txt,0,-3/z);c.restore()}
-function drawEnt(c,x,col,z,lbl){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2/z;
+function drawEnt(c,x,col,z,lbl){if(x.col)col=x.col;c.strokeStyle=col;c.fillStyle=col;{const L0=x.ly?lyr(x.ly):null;c.lineWidth=(+x.lw||(L0&&+L0.lw)||2)/z;if(L0&&c.setLineDash){const t=x.lt||L0.lt;c.setLineDash(t==='dash'?[12/z,7/z]:t==='dot'?[2/z,5/z]:t==='center'?[18/z,5/z,4/z,5/z]:[])}}
  if(x.k==='text'){c.save();const fs=x.h?x.h:(x.sz||16)/z;c.font=(x.h?'400 ':'600 ')+fs+'px system-ui';c.textAlign=x.al||'left';c.textBaseline=x.bl||'alphabetic';if(x.rot){c.translate(x.p.x,x.p.y);c.rotate(x.rot);c.translate(-x.p.x,-x.p.y)}const lh=fs*1.25;if(x.h&&fs*z<3){c.restore();return}String(x.s||'').split('\n').forEach((l,i)=>{c.lineWidth=3/z;c.strokeStyle='rgba(255,255,255,.85)';c.strokeText(l,x.p.x,x.p.y+i*lh);c.fillText(l,x.p.x,x.p.y+i*lh)});c.restore();return}
  if(x.k==='dim'){const g=dimG(x),k=ppf(),sg=(x.o||0)>=0?1:-1,gap=3/z,ov=5/z;c.save();c.lineWidth=1.3/z;c.beginPath();
   [[x.a,g.a2],[x.b,g.b2]].forEach(([p,q])=>{const d=dst(p,q);if(d>gap){c.moveTo(p.x+g.nx*sg*gap,p.y+g.ny*sg*gap);c.lineTo(q.x+g.nx*sg*ov,q.y+g.ny*sg*ov)}});
@@ -162,6 +166,7 @@ function hrDeco(c,x,col,z){const P2=x.pts;if(P2.length<2)return;const a=P2[P2.le
 function mark(c,p,z){const r=7/z;c.save();c.strokeStyle='#00a651';c.lineWidth=2/z;c.beginPath();
  if(p.t==='end')c.rect(p.x-r,p.y-r,2*r,2*r);else if(p.t==='mid'){c.moveTo(p.x,p.y-r);c.lineTo(p.x+r,p.y+r);c.lineTo(p.x-r,p.y+r);c.closePath()}
  else if(p.t==='int'){c.moveTo(p.x-r,p.y-r);c.lineTo(p.x+r,p.y+r);c.moveTo(p.x+r,p.y-r);c.lineTo(p.x-r,p.y+r)}else if(p.t==='cen')c.arc(p.x,p.y,r,0,T2);
+ else if(p.t==='perp'){c.moveTo(p.x-r,p.y-r);c.lineTo(p.x-r,p.y+r);c.lineTo(p.x+r,p.y+r);c.moveTo(p.x-r,p.y);c.lineTo(p.x,p.y);c.lineTo(p.x,p.y+r)}else if(p.t==='par'){c.moveTo(p.x-r,p.y+r*.4);c.lineTo(p.x+r*.4,p.y-r);c.moveTo(p.x-r*.4,p.y+r);c.lineTo(p.x+r,p.y-r*.4)}
  else if(p.t==='grid'){c.moveTo(p.x-r,p.y);c.lineTo(p.x+r,p.y);c.moveTo(p.x,p.y-r);c.lineTo(p.x,p.y+r)}c.stroke();c.restore()}
 function grid(c,z){const d=D(),k=ppf();if(!C.on||!d.sn.grid||!k)return;const g=d.grid*k;if(g*z<10)return;const nx=S.base.w/g,ny=S.base.h/g;if(nx*ny>60000)return;c.save();c.fillStyle='rgba(0,120,200,.35)';const s=1.6/z;for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)c.fillRect(i*g-s/2,j*g-s/2,s,s);c.restore()}
 const prev=window.acDraw;window.acDraw=function(c){if(prev)prev(c);lyPanel();const z=S.zoom,lbl=!$$('lbl')||$$('lbl').checked;
@@ -292,14 +297,14 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
   b.addEventListener('click',ev=>{const x=ev.target.closest('button');if(!x)return;const a=x.dataset.cd;
    if(x.dataset.ct){C.t=x.dataset.ct;C.p=[];C.op=null;if((C.t==='dim'||C.t==='text')&&D().ly.some(l=>l.id==='notes'&&l.on!==false))D().cur='notes';if(C.t!=='select')C.sel.clear();info();bar();draw();return}
    if(x.dataset.cs){const sn=D().sn;sn[x.dataset.cs]=sn[x.dataset.cs]?0:1;save();bar();draw();return}
-   if(a==='done'){if(C.p.length)stop();off();return}if(a==='undo'){cadUndo();return}if(a==='del'){delSel();return}if(a==='stop'){stop();return}if(a==='go'){typed();return}if(a==='clr'){C.sel.clear();bar();draw();return}
+   if(a==='done'){if(C.p.length)stop();off();return}if(a==='undo'){cadUndo();return}if(a==='redo'){cadRedo();return}if(a==='del'){delSel();return}if(a==='stop'){stop();return}if(a==='go'){typed();return}if(a==='clr'){C.sel.clear();bar();draw();return}
    if(x.dataset.cop){const k=x.dataset.cop;if(C.op&&C.op.k===k){C.op=null}else{C.op={k,orig:[...C.sel]};if(k!=='box'&&!C.sel.size){C.op=null;msg('Pick something first.',true)}}info();bar();draw();return}
    if(x.dataset.crq){if(C.op&&C.op.base){opRot(C.op.base,+x.dataset.crq);C.op=null;bar();draw();msg('Turned.')}return}
    if(a==='opx'){C.op=null;info();bar();draw();return}
-   if(a==='all'){ents().filter(vis).forEach(x=>C.sel.add(x.id));msg(C.sel.size+' picked.');bar();draw();return}
+   if(a==='all'){ents().filter(x=>vis(x)&&!lk(x)).forEach(x=>C.sel.add(x.id));msg(C.sel.size+' picked.');bar();draw();return}
    if(a==='sympick'){symDlg();return}if(a==='symrot'){C.rot=((C.rot||0)+Math.PI/2)%T2;bar();draw();return}
    if(window.cadAct&&cadAct(a,x))return});
-  b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl!==undefined){D().cur=t.value;save();bar();draw()}if(t.dataset.cg!==undefined){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(t.dataset.csi!==undefined){C.symItem=t.value}
+  b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl!==undefined){D().cur=t.value;save();bar();draw()}if(t.dataset.cg!==undefined){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(t.dataset.cpa!==undefined){D().sn.pa=+t.value;D().sn.ortho=1;save();bar();draw()}if(t.dataset.csi!==undefined){C.symItem=t.value}
    if(t.dataset.cmv!==undefined&&t.value){snapshot();D().ents.forEach(x=>{if(C.sel.has(x.id))x.ly=t.value});const l=lyr(t.value);if(l.on===false)l.on=true;save();C.lsig='';msg('Moved '+C.sel.size+' to '+e(l.n)+'.');bar();draw();return}
    if(t.dataset.ctz!==undefined){C.tsz=+t.value;draw()}if(t.id==='cdTx')C.tx=t.value;if(t.dataset.cte!==undefined){const x=D().ents.find(y=>C.sel.has(y.id));if(x&&x.k==='text'&&t.value.trim()){snapshot();x.s=t.value;save();draw()}}
    if(t.dataset.chr){const f=t.dataset.chr;C.hr[f]=t.value;if(f==='ck'){const n=hrCk(C.hr).length;if(n){C.hr.h=n;C.hr.n=n;bar()}}draw()}if(window.cadChg)cadChg(t)});
@@ -320,11 +325,11 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
  const extra=(window.cadBarExtra?cadBarExtra(C):'')+edUI;
  b.innerHTML='<div class="cdrow"><span class="seg">'+TOOLS.concat(window.CAD_TOOLS||[]).map(([t,n])=>'<button data-ct="'+t+'" class="'+(C.t===t?'on':'')+'">'+n+'</button>').join('')+'</span>'+
   '<label class="cdl">Layer<select data-cl>'+d.ly.map(l=>'<option value="'+e(l.id)+'"'+(l.id===d.cur?' selected':'')+'>'+e(l.n)+(l.on===false?' (hidden)':'')+'</option>').join('')+'</select></label><span class="cddot" style="background:'+lyr(d.cur).c+'"></span>'+
-  '<span style="flex:1"></span>'+(C.sel.size?'<b>'+C.sel.size+' picked</b><button data-cd="clr">Clear</button><button data-cd="del">Delete</button>':'')+'<button data-cd="undo">Undo</button><button data-cd="done" class="on">Done</button></div>'+
+  '<span style="flex:1"></span>'+(C.sel.size?'<b>'+C.sel.size+' picked</b><button data-cd="clr">Clear</button><button data-cd="del">Delete</button>':'')+'<button data-cd="undo">Undo</button><button data-cd="redo">Redo</button><button data-cd="done" class="on">Done</button></div>'+
   (extra&&C.sel.size&&C.t==='select'?'<div class="cdrow">'+extra+'</div>':'')+
   '<div class="cdrow"><span class="sub">Snap to</span>'+[['end','Ends'],['mid','Middles'],['int','Crossings']].map(([k,n])=>'<button data-cs="'+k+'" class="'+(d.sn[k]?'on':'')+'">'+n+'</button>').join('')+
   '<button data-cs="grid" class="'+(d.sn.grid?'on':'')+'">Grid</button><select data-cg aria-label="Grid size">'+GRIDS.map(([v,n])=>'<option value="'+v+'"'+(Math.abs(+v-d.grid)<1e-4?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
-  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="0, 45 and 90 degrees">Straight</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+hrUI+txUI+'</div>'+(opUI?'<div class="cdrow">'+opUI+'</div>':'');
+  '<button data-cs="ortho" class="'+(d.sn.ortho?'on':'')+'" title="Lock to angle steps">Straight</button><select data-cpa aria-label="Angle step">'+[90,45,30,15,5].map(v=>'<option value="'+v+'"'+((+d.sn.pa||45)===v?' selected':'')+'>every '+v+'°</option>').join('')+'</select><button data-cs="perp" class="'+(d.sn.perp?'on':'')+'">Square to</button><button data-cs="par" class="'+(d.sn.par?'on':'')+'">Parallel</button>'+(C.t==='line'&&last?'<button data-cd="stop">Stop line</button>':'')+typ+symUI+hrUI+txUI+'</div>'+(opUI?'<div class="cdrow">'+opUI+'</div>':'')+(window.cadBarRow?cadBarRow(C):'');
  const sc=b.querySelector('.cdsym canvas');if(sc&&typeof symPrev==='function')symPrev(sc,C.sym,lyr(d.cur).c)}
 function symDlg(){let d=$$('cadSymDlg');if(!d){d=document.createElement('dialog');d.id='cadSymDlg';d.style.width='min(820px,96vw)';document.body.appendChild(d);
   d.addEventListener('click',ev=>{const b=ev.target.closest('[data-csk]');if(b){C.sym=b.dataset.csk;C.symItem='';d.close();bar();info();draw();return}if(ev.target.closest('[data-csx]'))d.close()})}
@@ -340,6 +345,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#cadB')){C.on?off()
  if(C.on&&ev.target.closest('#undo')){ev.stopPropagation();ev.preventDefault();cadUndo();return}
  if(C.on&&ev.target.closest('#done')){ev.stopPropagation();ev.preventDefault();if(C.p.length)stop();else off();return}},true);
 addEventListener('keydown',ev=>{if(ev.key==='Shift')C.shift=true;if(!C.on)return;const inp=ev.target.matches&&ev.target.matches('input,textarea,select');
+ if((ev.ctrlKey||ev.metaKey)&&!inp&&(ev.key==='y'||ev.key==='Y'||((ev.key==='z'||ev.key==='Z')&&ev.shiftKey))){ev.preventDefault();ev.stopImmediatePropagation();cadRedo();return}
  if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'&&!inp){ev.preventDefault();ev.stopImmediatePropagation();cadUndo();return}
  if(inp)return;
  if(ev.key==='Escape'){ev.stopImmediatePropagation();if(C.op){C.op=null;info();bar();draw()}else if(C.p.length)stop();else if(C.sel.size){C.sel.clear();bar();draw()}return}
@@ -348,6 +354,6 @@ addEventListener('keydown',ev=>{if(ev.key==='Shift')C.shift=true;if(!C.on)return
  if(/^[0-9.]$/.test(ev.key)&&C.p.length&&$$('cdA')&&C.t!=='text'){ev.preventDefault();const f=$$('cdA');f.focus();f.value+=ev.key}},true);
 addEventListener('keyup',ev=>{if(ev.key==='Shift')C.shift=false});
 const st0=window.setTool;window.setTool=function(t){if(C.on&&t!=='pan'){C.on=false;C.p=[];C.sel.clear();bar()}return st0.apply(this,arguments)};
-window.psCad={dxfOut,dxfRead,dxfGeo,dxfImport,Rec,opMove,opRot,opArray,opClick,selEnts,hrWires,hrTxt,hrFinish,syncSyms,symName,C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
+window.psCad={cadUndo,cadRedo,lk,ptsOf,xfEnt,delSel,typed,dimG,txW,rc,lyPanel:()=>{C.lsig='';lyPanel()},dxfOut,dxfRead,dxfGeo,dxfImport,Rec,opMove,opRot,opArray,opClick,selEnts,hrWires,hrTxt,hrFinish,syncSyms,symName,C,D,ents,lyr,vis,snap,snapPts,segsOf,distTo,hit,addEnt,snapshot,place,bar,info,on,off,arcG,cfi,mid,dst,path,drawEnt,stop};
 })();
 /* ===== end CAD ===== */
