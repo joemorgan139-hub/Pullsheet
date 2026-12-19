@@ -29,10 +29,13 @@ function radOf(run){return +run.rad>0?+run.rad:stdR(run)}
 function bendMode(run){return run.bm||((run.t||'EMT')==='EMT'?'field':'elbow')}
 /* most allowed between supports: EMT 358.30 and RMC 344.30 = 10 ft; PVC Table 352.30 by size */
 function supMax(run){const t=run.t||'EMT',i=SIZES.indexOf(run.size||'3/4"');if(t!=='PVC')return 120;return i<=2?36:i<=5?60:i<=7?72:84}
-let R=null,V=null,SEL=null,UNDO=[],TOOL=null,PICK=null,SHOWWS=true,SIDE='sel',DRAW=[],PATHY=0;
+let R=null,V=null,SEL=null,UNDO=[],REDO=[],TOOL=null,PICK=null,SHOWWS=true,SIDE='sel',DRAW=[],PATHY=0;
 function room(){return rooms().find(r=>r.id===R)}
 function obj(id){const r=room();return r&&r.objs.find(o=>o.id===id)}
-function snap(){const r=room();if(!r)return;UNDO.push(JSON.stringify(r));if(UNDO.length>40)UNDO.shift()}
+function snap(){const r=room();if(!r)return;UNDO.push(JSON.stringify(r));if(UNDO.length>40)UNDO.shift();REDO=[]}
+function swapRoom(from,to,none){const j=from.pop();if(!j){msg(none);return false}const cur=room();if(cur)to.push(JSON.stringify(cur));const o=JSON.parse(j),i=rooms().findIndex(x=>x.id===o.id);if(i>=0)rooms()[i]=o;if(SEL&&!obj(SEL)&&!o.runs.some(x=>x.id===SEL))SEL=null;save();scene();side();return true}
+function undo(){return swapRoom(UNDO,REDO,'Nothing to undo.')}
+function redo(){return swapRoom(REDO,UNDO,'Nothing to redo.')}
 let svT=0;function save(){clearTimeout(svT);svT=setTimeout(()=>pmSave(),250)}
 function newRoom(name,w,l,h){const r={id:uid(),name:name||'Electrical room',w:w||144,l:l||120,h:h||108,wall:'c2',doors:[{id:uid(),wall:'S',at:24,w:36,h:84,swing:'out',panic:false}],objs:[],runs:[]};rooms().push(r);pmSave();return r}
 /* ---------- geometry helpers (inches; x across, z deep, y up) ---------- */
@@ -155,7 +158,13 @@ function layKick(bk,A,M,Lr,O,R){const L=bk.lay||{};if(!L.strut||L.strut==='free'
   const run=Math.abs(dl)/Math.tan(ang),need=stub+run+2*radOf(m)*Math.tan(ang/2)+1,L1=vL(vS(P[1],P[0]));if(L1<need){out.push({pts:P,R:Ri,dl,skip:true,need});return}
   const sh=vM(X.F,dl),a=vA(P[0],vM(up,stub)),b=vA(vA(a,vM(up,run)),sh),Q=[P[0],a,b],RR=[0,radOf(m),radOf(m)];
   const last=P.length-1,openEnd=!bk.b;for(let k=1;k<=last;k++){const mv=k<last||openEnd;Q.push(mv?vA(P[k],sh):P[k]);RR.push(k<last?Ri[k]:0)}
-  out.push({pts:Q,R:RR,dl})});return{list:out,dep,bo}}
+  let end=null;if(!openEnd&&L.kickB!==false)end=kickEnd(Q,RR,X.F,ang,stub,radOf(m));
+  out.push({pts:end?end.Q:Q,R:end?end.R:RR,dl,dlB:end?end.d:0,needB:end&&end.need})});return{list:out,dep,bo}}
+/* two bends just before the landing knockout: Q[last] stays put, the leg above it moves by the wall-ward difference */
+function kickEnd(Q,RR,F,ang,stub,rad){const n=Q.length;if(n<3)return null;const E=Q[n-1],pv=Q[n-2],v=vS(pv,E),Lv=Math.abs(v[1]);if(Lv<1e-6)return null;
+ const up=[0,Math.sign(v[1]),0],d=vD(v,F),hz=vL(vS(v,vA(vM(F,d),[0,v[1],0])));if(Math.abs(d)<.05||hz>.05)return null;
+ const run=Math.abs(d)/Math.tan(ang),need=stub+run+2*rad*Math.tan(ang/2)+1;if(Lv<need)return{Q,R:RR,d,need,skip:true};
+ const a2=vA(E,vM(up,stub)),b2=vA(vA(a2,vM(up,run)),vM(F,d)),Q2=Q.slice(0,n-1).concat([b2,a2,E]),R2=RR.slice(0,n-1).concat([rad,rad,0]);return{Q:Q2,R:R2,d}}
 function layText(bk,A,M){if(!bk.lay)return '';const L=bk.lay,{lay}=layOffsets(bk,A,M),F=layFace(bk,A),side=SIDEF(bk.face);let h='';
  if(!lay.fits)h+='<p class="sub" style="color:#c1121f;font-weight:700">'+lay.notes.map(e).join(' ')+'</p>';
  const xs=lay.slots;if(xs.length){const cc=xs.length>1&&xs[1].row===xs[0].row?IN(xs[1].u-xs[0].u)+'"':'';h+='<p class="sub">'+(cc?'First two on '+cc+' centers. ':'')+'Leftmost '+IN(xs[0].u)+'" from the left edge, '+IN(xs[0].v)+'" '+(side?'down from the top':'from the back')+'.</p>'}
@@ -307,7 +316,7 @@ function supCheck(run,g,o,add){const C=CT[run.t||'EMT'],L=g.len,mx=supMax(run),S
 /* path drawing: a tap near a wall puts the run tight to that wall */
 function hugWall(x,z,off,r){let best=null;edges(r).forEach(E=>{const s=(x-E.ax)*E.ux+(z-E.az)*E.uz;if(s<-1||s>E.len+1)return;const d=(x-E.ax)*E.nx+(z-E.az)*E.nz;if(d<-12||d>8)return;if(!best||Math.abs(d)<Math.abs(best.d))best={E,d}});if(!best)return[x,z];const k=off-best.d;return[Math.round((x+best.E.nx*k)*4)/4,Math.round((z+best.E.nz*k)*4)/4]}
 function finishPath(){const r=room(),run=r.runs.find(x=>x.id===SEL);if(!run||!DRAW.length){TOOL=null;DRAW=[];tip('');scene();side();return}snap();run.pts=DRAW.map(p=>[p[0],PATHY,p[1]]);if(run.sup&&run.sup.length&&run.supt){const g=route(run,r);if(g)autoSup(run,g,run.supt)}TOOL=null;DRAW=[];tip('');save();scene();view('3d');side()}
-function supMesh(g,run,s,r,grp,rad){const T=V.T,q=pathAt(g,+s.s||0);if(!q)return;const x=q.p[0],y=q.p[1],z=q.p[2],d=q.d,dv=new T.Vector3(d[0],d[1],d[2]),gray='#5c6670',add=m=>{m.userData={run:run.id};grp.add(m);V.meshes.push(m)},t=s.t||'strap';
+function supMesh(g,run,s,r,grp,rad){const T=V.T,q=pathAt(g,+s.s||0);if(!q)return;const x=q.p[0],y=q.p[1],z=q.p[2],d=q.d,dv=new T.Vector3(d[0],d[1],d[2]),gray='#5c6670',add=m=>{m.userData={run:run.id,sup:s.id||1};grp.add(m);V.meshes.push(m)},t=s.t||'strap';
  const rod=(px,pz,y0)=>{const top=ceilAt(px,pz,y0,r),L=top-y0;if(L<=.5)return;const m=new T.Mesh(new T.CylinderGeometry(.19,.19,L,6),mat('#7a838c'));m.position.set(px,y0+L/2,pz);add(m)};
  if(t==='hang'&&Math.abs(d[1])<.7){const m=boxMesh(rad*2+1,1,1.2,gray,1,false);m.position.set(x,y+rad+.5,z);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dv);add(m);rod(x,z,y+rad+1);return}
  let px=-d[2],pz=d[0];const pn=Math.hypot(px,pz);if(t==='trap'&&pn>.3){px/=pn;pz/=pn;const sy=y-rad-.82,m=boxMesh(1.625,1.625,12,'#8a9299',1,'#4b555e');m.position.set(x,sy,z);m.rotation.y=Math.atan2(px,pz);add(m);rod(x+px*5,z+pz*5,sy);rod(x-px*5,z-pz*5,sy);return}
@@ -385,8 +394,8 @@ function open(id){if(!window.THREE3){msg('3D is not available on this device.',t
 function close(){if(V){try{V.ro&&V.ro.disconnect();V.ren.dispose();V.ren.forceContextLoss()}catch(err){}V=null}const d=$$('r3v');if(d)d.remove();R=null;document.body.classList.remove('r3on');pmSave();if(typeof pmRender==='function'&&typeof PT!=='undefined'&&PT==='r3')pmRender()}
 function build(){const old=$$('r3v');if(old)old.remove();const r=room();if(!r)return;const d=document.createElement('div');d.id='r3v';
  d.innerHTML='<div class="r3top"><button data-r3a="close">Close</button><b class="r3nm">'+e(r.name)+'</b><span class="sp"></span>'+
-  '<div class="r3seg"><button data-r3a="v3d" class="on">3D</button><button data-r3a="vtop">Top</button><button data-r3a="vfront">Front</button></div>'+
-  '<button data-r3a="undo">Undo</button><button data-r3a="ws" class="'+(SHOWWS?'on':'')+'">Working space</button></div>'+
+  '<div class="r3seg"><button data-r3a="v3d" class="on">3D</button><button data-r3a="vtop">Top</button><button data-r3a="vfront">Front</button><button data-r3a="vside">Side</button><button data-r3a="viso">Iso</button></div>'+
+  '<button data-r3a="undo">Undo</button><button data-r3a="redo">Redo</button><button data-r3a="ws" class="'+(SHOWWS?'on':'')+'">Working space</button></div><div id="r3cad" class="r3cad"></div>'+
   '<div class="r3body"><div class="r3cv"><canvas id="r3c"></canvas><div id="r3lb"></div><div class="r3add"><span class="sub">Add</span>'+Object.keys(TYPES).map(k=>'<button data-r3add="'+k+'">'+e(k==='other'?'Pipe/duct':TYPES[k].n.replace('Pull or junction box','Box').replace('Column or support','Column').replace('Housekeeping pad','Pad'))+'</button>').join('')+'<button data-r3a="run">Conduit run</button><button data-r3a="door">Door</button></div><div id="r3tip" class="r3tip"></div></div>'+
   '<div class="r3side"><div class="r3tabs"><button data-r3s="room">Room</button><button data-r3s="sel">Selected</button><button data-r3s="nec">NEC check</button><button data-r3s="mat">Material</button></div><div id="r3p"></div></div></div>';
  document.body.appendChild(d);document.body.classList.add('r3on');init3d();side()}
@@ -394,32 +403,33 @@ function init3d(){const T=window.THREE3,cv=$$('r3c'),ren=new T.WebGLRenderer({ca
  const sc=new T.Scene();sc.background=new T.Color('#eef1f4');const cam=new T.PerspectiveCamera(32,1,1,40000);
  sc.add(new T.HemisphereLight(0xffffff,0x8a8f96,1.6));const dl=new T.DirectionalLight(0xffffff,1.6);dl.position.set(300,600,400);sc.add(dl);
  const grp=new T.Group();sc.add(grp);V={T,ren,sc,cam,grp,yaw:-.7,pit:.6,dist:0,tgt:new T.Vector3(),meshes:[],ortho:false};
- V.vk='3d';const ro=new ResizeObserver(()=>{resize();draw3()});ro.observe(cv.parentElement);V.ro=ro;resize();view('3d');scene();pointer(cv)}
+ V.vk='3d';const ro=new ResizeObserver(()=>{resize();draw3()});ro.observe(cv.parentElement);V.ro=ro;resize();view('3d');scene();pointer(cv);if(window.psCAD)psCAD.built(cv)}
 function resize(){if(!V)return;const p=$$('r3c').parentElement,w=p.clientWidth,h=p.clientHeight;if(!w||!h)return;const a0=V.cam.aspect,f0=V.dist&&a0?fitDist(V.vk||'3d',a0):0;V.ren.setSize(w,h,false);/* the Add bar covers the bottom: fit the room to the part above it */const ab=Math.min(h*.4,(p.querySelector('.r3add')||{}).offsetHeight||0),vh=Math.max(1,h-ab);V.cam.aspect=w/vh;V.cam.setViewOffset(w,vh,0,0,w,h);V.cam.updateProjectionMatrix();if(f0)V.dist*=fitDist(V.vk||'3d',V.cam.aspect)/f0}
 /* how far back the camera must be to show the whole room on this screen shape */
 function fitDist(k,asp){const r=room(),vf=V.cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*(asp||V.cam.aspect||1)),t=Math.tan(vf/2),th=Math.tan(hf/2);
- if(k==='top')return Math.max(r.l/2/t,r.w/2/th)*1.12+r.h;if(k==='front')return Math.max(r.h/2/t,r.w/2/th)*1.12+r.l;
+ if(k==='top')return Math.max(r.l/2/t,r.w/2/th)*1.12+r.h;if(k==='front')return Math.max(r.h/2/t,r.w/2/th)*1.12+r.l;if(k==='side')return Math.max(r.h/2/t,r.l/2/th)*1.12+r.w;
  const rad=Math.sqrt(r.w*r.w+r.l*r.l+r.h*r.h)/2;return rad/Math.sin(Math.min(vf,hf)/2)*1.02}
 let raf=0;function draw3(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!V)return;const c=V.cam,t=V.tgt;c.position.set(t.x+V.dist*Math.cos(V.pit)*Math.sin(V.yaw),t.y+V.dist*Math.sin(V.pit),t.z+V.dist*Math.cos(V.pit)*Math.cos(V.yaw));c.lookAt(t);(V.walls||[]).forEach(w=>{const out=(c.position.x-w.x)*w.nx+(c.position.z-w.z)*w.nz>0&&V.pit<1.4;w.m.material.opacity=out?.05:.28;w.m.material.depthWrite=false;w.m.children.forEach(l=>{l.material.opacity=out?.15:.7})});V.ren.render(V.sc,c);labels()})}
 function mat(col,op){const T=V.T;return new T.MeshStandardMaterial({color:col,roughness:.6,metalness:.15,transparent:op<1,opacity:op==null?1:op,depthWrite:!(op<1)})}
 function boxMesh(w,h,d,col,op,edge){const T=V.T,m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(col,op));if(edge!==false){const l=new T.LineSegments(new T.EdgesGeometry(m.geometry),new T.LineBasicMaterial({color:edge||'#4b555e',transparent:true,opacity:.7}));m.add(l)}return m}
-function scene(){if(!V)return;const T=V.T,g=V.grp,r=room();while(g.children.length){const c=g.children.pop();c.traverse&&c.traverse(x=>{x.geometry&&x.geometry.dispose();x.material&&x.material.dispose&&x.material.dispose()})}V.meshes=[];
+function scene(){if(!V)return;const T=V.T,g=V.grp,r=room();while(g.children.length){const c=g.children.pop();c.traverse&&c.traverse(x=>{x.geometry&&!x.geometry.userData.keep&&x.geometry.dispose();x.material&&x.material.dispose&&x.material.dispose()})}V.meshes=[];
  const P=poly(r),EG=edges(r);{const tri=earcut2(P),pos=[];tri.forEach(i=>pos.push(P[i][0],0,P[i][1]));const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const fl=new T.Mesh(ge,new T.MeshStandardMaterial({color:'#d9dde1',roughness:.9,side:T.DoubleSide}));fl.raycast=()=>{};g.add(fl);V.floor=fl;
   const gl=[];for(let x=12;x<r.w;x+=12)cutLine(P,x,0).forEach(([a,b])=>gl.push(x,.15,a,x,.15,b));for(let z=12;z<r.l;z+=12)cutLine(P,z,1).forEach(([a,b])=>gl.push(a,.15,z,b,.15,z));
-  if(gl.length){const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(gl,3));const gm=new T.LineSegments(gg,new T.LineBasicMaterial({color:0xbcc3ca}));gm.raycast=()=>{};g.add(gm)}}
+  if(gl.length){const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(gl,3));const gm=new T.LineSegments(gg,new T.LineBasicMaterial({color:0xbcc3ca}));gm.raycast=()=>{};gm.userData={k:'grid'};g.add(gm)}}
   const t=4,wc='#c6ccd2';V.walls=[];EG.forEach((E,i)=>{const pv=EG[(i+EG.length-1)%EG.length],nx=EG[(i+1)%EG.length],vx=(a,b)=>a.ux*b.uz-a.uz*b.ux>1e-6,e0=vx(pv,E)?t:0,e1=vx(E,nx)?t:0,cx=(E.ax+E.bx)/2-E.nx*t/2+E.ux*(e1-e0)/2,cz=(E.az+E.bz)/2-E.nz*t/2+E.uz*(e1-e0)/2,m=boxMesh(E.len+e0+e1,r.h,t,wc,.28);m.position.set(cx,r.h/2,cz);m.rotation.y=Math.atan2(-E.uz,E.ux);m.raycast=()=>{};g.add(m);V.walls.push({m,x:cx,z:cz,nx:-E.nx,nz:-E.nz})});
  r.doors.forEach(d=>{const q=doorGeo(d,r),m=boxMesh(+d.w||36,+d.h||84,t+1,d.panic?'#3a7d44':'#8a6a4a',.85);m.position.set(q.x+q.ox*t/2,(+d.h||84)/2,q.z+q.oz*t/2);m.rotation.y=Math.atan2(-q.uz,q.ux);m.userData={door:d.id};g.add(m);V.meshes.push(m)});
  const cks=check(r);
  r.objs.forEach(o=>{const Ty=TYPES[o.type]||TYPES.jbox,m=boxMesh(o.w,o.h,o.d,SEL===o.id?'#f0812f':(o.col||Ty.col),1,SEL===o.id?'#c25a10':'#3d464e');m.position.set(o.x,o.y+o.h/2,o.z);m.rotation.y=(o.rot||0)*Math.PI/180;
   if(Ty.live){const f=boxMesh(o.w*.8,Math.min(o.h*.8,o.h-2),.6,'#3d4650',1,false);f.position.set(0,0,o.d/2+.3);m.add(f)}
   m.userData={id:o.id};g.add(m);V.meshes.push(m);
-  const LUx=lineup(o,r);if(SHOWWS&&Ty.live&&+o.v>0&&(!LUx||LUx[0]===o)){const cd=condOf(o,r),D=LUx?Math.max(...LUx.map(p=>depthFor(+p.v||0,condOf(p,r).c))):depthFor(+o.v,cd.c),ws=LUx?wsLU(LUx,D):wsBox(o,D),bad=cks.some(c=>c.id===o.id&&c.st==='bad'&&/^110\.26\(A/.test(c.art));const w=boxMesh(ws.x1-ws.x0,ws.H,ws.z1-ws.z0,bad?'#e03131':'#2f9e44',.13,bad?'#e03131':'#2f9e44');w.position.set((ws.x0+ws.x1)/2,ws.H/2,(ws.z0+ws.z1)/2);w.raycast=()=>{};g.add(w)}});
+  const LUx=lineup(o,r);if(SHOWWS&&Ty.live&&+o.v>0&&(!LUx||LUx[0]===o)){const cd=condOf(o,r),D=LUx?Math.max(...LUx.map(p=>depthFor(+p.v||0,condOf(p,r).c))):depthFor(+o.v,cd.c),ws=LUx?wsLU(LUx,D):wsBox(o,D),bad=cks.some(c=>c.id===o.id&&c.st==='bad'&&/^110\.26\(A/.test(c.art));const w=boxMesh(ws.x1-ws.x0,ws.H,ws.z1-ws.z0,bad?'#e03131':'#2f9e44',.13,bad?'#e03131':'#2f9e44');w.position.set((ws.x0+ws.x1)/2,ws.H/2,(ws.z0+ws.z1)/2);w.raycast=()=>{};w.userData={k:'ws'};g.add(w)}});
  r.runs.forEach(run=>{const gm=route(run,r);if(!gm)return;const rad=(OD[run.size||'3/4"']||1)/2,col=(SEL===run.id||(run.bk&&selBk()===run.bk))?'#f0812f':CT[run.t||'EMT'].col,M=mat(col);
-  gm.pl.forEach(sg=>{const a=new T.Vector3(...sg[0]),b=new T.Vector3(...sg[1]),L=a.distanceTo(b);if(L<.01)return;const c=new T.Mesh(new T.CylinderGeometry(rad,rad,L+(sg[2]?rad*.1:0),14),M);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());c.userData={run:run.id};g.add(c);V.meshes.push(c)});
+  gm.pl.forEach(sg=>{const a=new T.Vector3(...sg[0]),b=new T.Vector3(...sg[1]),L=a.distanceTo(b);if(L<.01)return;const c=new T.Mesh(V.uc||(V.uc=(()=>{const q=new T.CylinderGeometry(1,1,1,14);q.userData.keep=1;return q})()),M);c.scale.set(rad,L+(sg[2]?rad*.1:0),rad);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());c.userData={run:run.id};g.add(c);V.meshes.push(c)});
   (run.sup||[]).forEach(s=>supMesh(gm,run,s,r,g,rad))});
  if(TOOL==='outline'||TOOL==='path'){const DY=TOOL==='path'?PATHY:1,S=Math.max(r.w,r.l)*3,gh=new T.GridHelper(S,Math.round(S/12),0xd3d8dd,0xd3d8dd);gh.position.set(r.w/2,.05,r.l/2);gh.raycast=()=>{};g.add(gh);
   DRAW.forEach((p,i)=>{const s=boxMesh(6,2,6,'#e8590c',1,false);s.position.set(p[0],DY,p[1]);s.raycast=()=>{};g.add(s);if(i){const q=DRAW[i-1],dx=p[0]-q[0],dz=p[1]-q[1],L=Math.hypot(dx,dz),m=boxMesh(L,1.5,2.5,'#e8590c',1,false);m.position.set((p[0]+q[0])/2,DY,(p[1]+q[1])/2);m.rotation.y=Math.atan2(-dz,dx);m.raycast=()=>{};g.add(m)}})}
  if(TOOL==='pen'&&PEN)penDraw(g);
+ if(window.psCAD)try{psCAD.after(g,r)}catch(x){console.warn('3D tools',x)}
  draw3()}
 function labels(){const lb=$$('r3lb');if(!lb||!V)return;const r=room(),c=$$('r3c'),W=c.clientWidth,H=c.clientHeight,T=V.T;let h='';
  r.objs.forEach(o=>{const v=new T.Vector3(o.x,o.y+o.h+4,o.z).project(V.cam);if(v.z>1)return;const x=(v.x+1)/2*W,y=(1-v.y)/2*H;if(x<-50||y<-20||x>W+50||y>H+20)return;h+='<span style="left:'+x+'px;top:'+y+'px" class="'+(SEL===o.id?'on':'')+'">'+e((o.name||TYPES[o.type].n)+(o.lu&&o.sec?' · Sec '+o.sec:''))+'</span>'});
@@ -435,7 +445,7 @@ function pointer(cv){const P=new Map();let mode=null,st=null,drag=null,moved=fal
   st={x:ev.clientX,y:ev.clientY,yaw:V.yaw,pit:V.pit};mode=(ev.button===2||ev.shiftKey||ev.button===1)?'pan':'orbit';if(TOOL==='pen'&&mode==='orbit'&&!ev.altKey){mode='pen';penDown(ev)}
   if(mode==='orbit'&&!TOOL){const hits=at(ev).intersectObjects(V.meshes,false);const h=hits.find(x=>x.object.userData.id);if(h){const o=obj(h.object.userData.id);if(o&&o.id===SEL){const p=floorAt(ev,0);if(p){drag={o,dx:o.x-p.x,dz:o.z-p.z,snapped:false};mode='drag'}}}}});
  cv.addEventListener('pointermove',ev=>{if(!P.has(ev.pointerId))return;const pv=P.get(ev.pointerId);P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-  if(mode==='pinch'&&P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);V.dist=Math.max(24,Math.min(8000,pinch.dist*pinch.d/Math.max(d,1)));const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;moved=true;draw3();return}
+  if(mode==='pinch'&&P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);V.dist=Math.max(24,Math.min(V.dmax||8000,pinch.dist*pinch.d/Math.max(d,1)));const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;moved=true;draw3();return}
   if(!st)return;const dx=ev.clientX-st.x,dy=ev.clientY-st.y;if(Math.hypot(dx,dy)>4)moved=true;if(!moved)return;
   if(mode==='pen'){penMove(ev)}else if(mode==='orbit'){V.yaw=st.yaw-dx*.008;V.pit=Math.max(.05,Math.min(1.55,st.pit+dy*.006));draw3()}
   else if(mode==='pan'){panBy(ev.clientX-pv.x,ev.clientY-pv.y);draw3()}
@@ -443,6 +453,7 @@ function pointer(cv){const P=new Map();let mode=null,st=null,drag=null,moved=fal
  const up=ev=>{const was=mode;P.delete(ev.pointerId);if(P.size<2&&mode==='pinch'){mode=null;st=null;return}if(!st){return}st=null;mode=null;
   if(was==='drag'){drag=null;save();side();return}if(was==='pen'&&moved){penUp();return}if(moved)return;
   const hits=at(ev).intersectObjects(V.meshes,false),h=hits[0];
+  if(window.psCAD&&psCAD.tap(ev,h,y=>floorAt(ev,y)))return;
   if(TOOL==='pen'){const id=h&&h.object.userData.id,t=id&&obj(id);if(t&&!TYPES[t.type].struct&&t.type!=='pad'&&!TYPES[t.type].foreign)penEnd(id);return}
   if(TOOL==='join'){const id=h&&h.object.userData.id,t=id&&obj(id),o=obj(PICK);if(!t||!o||t===o||!TYPES[t.type].live){tip('Tap a panel or other electrical equipment.');return}if(t.lu&&t.lu===o.lu)return;snap();const rr=room();if(t.lu){const lu=t.lu;delete t.lu;delete t.sec;renumber(lu,rr)}joinTo(o,t,rr);TOOL=null;PICK=null;tip('');SEL=o.id;save();scene();side();return}
   if(TOOL==='path'){const pt=floorAt(ev,PATHY);if(!pt)return;const r0=room(),run=r0.runs.find(q=>q.id===SEL),A=run&&obj(run.a);let x=Math.round(pt.x/3)*3,z=Math.round(pt.z/3)*3;const L=DRAW[DRAW.length-1]||(A?[A.x,A.z]:null);if(L&&run.rt!=='direct'){if(Math.abs(x-L[0])<Math.abs(z-L[1])*.15)x=L[0];else if(Math.abs(z-L[1])<Math.abs(x-L[0])*.15)z=L[1]}
@@ -452,9 +463,9 @@ function pointer(cv){const P=new Map();let mode=null,st=null,drag=null,moved=fal
   if(TOOL==='run'){const id=h&&h.object.userData.id;if(!id){tip('Tap a piece of equipment or a box.');return}if(!PICK){PICK=id;tip('Now tap where it goes for an automatic run, or tap Draw it in 3D.');SEL=id;SIDE='sel';scene();side();return}if(PICK===id)return;snap();const r=room(),run={id:uid(),a:PICK,b:id,size:'3/4"',t:'EMT',wires:[]};r.runs.push(run);PICK=null;TOOL=null;SEL=run.id;SIDE='sel';tip('');save();scene();side();return}
   SEL=h?(h.object.userData.id||h.object.userData.run||null):null;if(h&&h.object.userData.door){SIDE='room';SEL=null}else if(SEL)SIDE='sel';scene();side()};
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',ev=>{P.delete(ev.pointerId);mode=null;st=null;drag=null});
- cv.addEventListener('wheel',ev=>{ev.preventDefault();V.dist=Math.max(24,Math.min(8000,V.dist*Math.exp(ev.deltaY*.0012)));draw3()},{passive:false});
+ cv.addEventListener('wheel',ev=>{ev.preventDefault();V.dist=Math.max(24,Math.min(V.dmax||8000,V.dist*Math.exp(ev.deltaY*.0012)));draw3()},{passive:false});
  cv.addEventListener('contextmenu',ev=>ev.preventDefault())}
-function panBy(dx,dy){const T=V.T,c=V.cam,s=V.dist*.0016,rt=new T.Vector3().setFromMatrixColumn(c.matrix,0),upv=new T.Vector3().setFromMatrixColumn(c.matrix,1);V.tgt.addScaledVector(rt,-dx*s).addScaledVector(upv,dy*s)}
+function panBy(dx,dy){const T=V.T,c=V.cam,s=V.dist*Math.tan(c.fov*Math.PI/360)*.00558,rt=new T.Vector3().setFromMatrixColumn(c.matrix,0),upv=new T.Vector3().setFromMatrixColumn(c.matrix,1);V.tgt.addScaledVector(rt,-dx*s).addScaledVector(upv,dy*s)}
 /* flush against the nearest wall within 8", front facing into the room */
 function wallSnap(o,r){const b=bb(o);let best=null;edges(r).forEach(E=>{const hz=Math.abs(E.uz)<1e-6,vt=Math.abs(E.ux)<1e-6;if(!hz&&!vt)return;let d,ov,th;
   if(hz){d=E.nz>0?b.z0-E.az:E.az-b.z1;ov=Math.min(b.x1,Math.max(E.ax,E.bx))-Math.max(b.x0,Math.min(E.ax,E.bx));th=b.z1-b.z0}else{d=E.nx>0?b.x0-E.ax:E.ax-b.x1;ov=Math.min(b.z1,Math.max(E.az,E.bz))-Math.max(b.z0,Math.min(E.az,E.bz));th=b.x1-b.x0}
@@ -469,7 +480,7 @@ function shapeHtml(r){if(TOOL==='outline')return '<div class="r3card"><b>Drawing
  if(r.pts)h+='<p class="sub">Corners, in feet from the left wall and the back wall. The numbers show on the floor.</p>'+r.pts.map((p,i)=>'<div class="r3row"><b style="min-width:22px;align-self:center">'+(i+1)+'</b>'+fld('From left',tin('p.'+i+'.x',ftin(p[0])))+fld('From back',tin('p.'+i+'.z',ftin(p[1])))+'<button data-r3a="padd" data-i="'+i+'" title="Add a corner after this one">+ Add</button>'+(r.pts.length>3?'<button data-r3a="pdel" data-i="'+i+'" title="Remove this corner" aria-label="Remove corner">✕</button>':'')+'</div>').join('');
  return h}
 function tip(t){const el=$$('r3tip');if(el){el.textContent=t;el.style.display=t?'block':'none'}}
-function view(k){if(!V)return;const r=room();V.vk=k;V.tgt.set(r.w/2,k==='top'?0:r.h/2.4,r.l/2);if(k==='top'){V.yaw=0;V.pit=1.5699}else if(k==='front'){V.yaw=0;V.pit=.08}else{V.yaw=-.7;V.pit=.55}V.dist=fitDist(k)
+function view(k){if(!V)return;const r=room();V.vk=k;V.tgt.set(r.w/2,k==='top'?0:r.h/2.4,r.l/2);if(window.psCAD)psCAD.view(k);if(k==='top'){V.yaw=0;V.pit=1.5699}else if(k==='front'){V.yaw=0;V.pit=.08}else if(k==='side'){V.yaw=Math.PI/2;V.pit=.08}else if(k==='iso'){V.yaw=-Math.PI/4;V.pit=.6155}else{V.yaw=-.7;V.pit=.55}V.dist=fitDist(k)
  document.querySelectorAll('#r3v .r3seg button').forEach(b=>b.classList.toggle('on',b.dataset.r3a==='v'+k));draw3()}
 /* ---------- side panel ---------- */
 const fld=(l,inp)=>'<label class="sub r3f">'+l+inp+'</label>';
@@ -503,7 +514,7 @@ function side(){const p=$$('r3p');if(!p)return;const r=room();document.querySele
   h='<h3>NEC 2023 check</h3><p class="sub">A helper, not an inspection. Article numbers are for reference: check the code book and your inspector. Tap an item to select it.</p>'+(c.length?Object.keys(by).map(n=>'<div class="r3card" data-r3go="'+e(by[n][0].id)+'"><b>'+e(n)+'</b>'+by[n].map(x=>'<div class="r3ck" style="color:'+cl[x.st]+'"><i>'+ic[x.st]+'</i><span><small>'+e(x.art)+'</small> '+e(x.t)+'</span></div>').join('')+'</div>').join(''):'<p>Add equipment to check it.</p>')+
   '<p class="sub">Checks: working space depth, width and height (110.26(A)), things in the working space, entrance for large equipment (110.26(C)(2)), doors near 800A equipment (110.26(C)(3)), dedicated space above panels and switchboards (110.26(E)(1)), handle height (240.24(A), 404.8(A)), beams and columns in the way, bends between pull points (358.26, 344.26, 352.26), EMT fill (Chapter 9), voltage drop on runs with wires (informational notes to 210.19(A) and 215.2(A), recommendations only) and the calculated load from the panel schedule against the panel rating (220.40, 408.30).</p><button data-r3a="print">Print or PDF</button>'}
  else if(SIDE==='mat'){const rows=mats(r);h='<h3>Material for this room</h3><p class="sub">Exact quantities, no extra added. Conduit lengths follow the runs as drawn. Lengths include the bends at their real radius. Couplings are one per 10 ft stick plus one per factory elbow. Supports are the ones placed on each run.</p>'+(rows.length?'<table class="r3t"><tr><th>Qty</th><th></th><th>Item</th></tr>'+rows.map(x=>'<tr><td><b>'+x[1]+'</b></td><td>'+x[2]+'</td><td>'+e(x[3])+'</td></tr>').join('')+'</table><div class="r3row"><button data-r3a="csv">Spreadsheet</button><button data-r3a="print">Print or PDF</button></div>':'<p>Nothing placed yet.</p>')}
- p.innerHTML=sideExtra(r)+h;if(V)draw3()}
+ if(window.psCAD)h=psCAD.side(SIDE,r,h);p.innerHTML=sideExtra(r)+h;if(V)draw3()}
 function setF(k,v,t){const r=room();const parts=k.split('.');let changed=true;
  if(parts[0]==='r'){const f=parts[1];if(f==='name'){r.name=v;const n=document.querySelector('#r3v .r3nm');if(n)n.textContent=v}else if(f==='wall')r.wall=v;else{const x=parseIn(ftNum(v),null);if(x==null||x<24){changed=false;msg('Type the size in feet, like 12 or 12\'-6".',true)}else{const oh=r.h;r[f]=Math.min(x,1200);if(f==='h')r.objs.forEach(o=>{if(Math.abs(o.y+o.h-oh)<.5){if(o.type==='col')o.h=r.h-o.y;if(o.type==='beam')o.y=r.h-o.h}});setTimeout(()=>view(V&&V.vk||'3d'),0)}}}
  else if(parts[0]==='d'){const d=r.doors[+parts[1]],f=parts[2];if(!d)return;if(f==='panic')d.panic=t.checked;else if(f==='e'){d.e=+v;d.at=0}else if(f==='wall'||f==='swing')d[f]=v;else{const x=parseIn(f==='h'?v:ftNum(v),null);if(x==null)changed=false;else d[f]=Math.max(0,x)}}
@@ -530,9 +541,9 @@ document.addEventListener('click',async ev=>{if(!$$('r3v'))return;const t=ev.tar
  const g=t.closest('[data-r3go]');if(g){const id=g.dataset.r3go;if(obj(id)||room().runs.some(x=>x.id===id)){SEL=id;SIDE='sel';scene();side()}return}
  const ad=t.closest('[data-r3add]');if(ad){addObj(ad.dataset.r3add);return}
  const b=t.closest('[data-r3a]');if(!b)return;const a=b.dataset.r3a,r=room();
- if(a==='close')close();else if(a==='v3d')view('3d');else if(a==='vtop')view('top');else if(a==='vfront')view('front');
+ if(a==='close')close();else if(a==='v3d')view('3d');else if(a==='vtop')view('top');else if(a==='vfront')view('front');else if(a==='vside')view('side');else if(a==='viso')view('iso');
  else if(a==='ws'){SHOWWS=!SHOWWS;b.classList.toggle('on',SHOWWS);scene()}
- else if(a==='undo'){const j=UNDO.pop();if(!j){msg('Nothing to undo.');return}const o=JSON.parse(j),i=rooms().findIndex(x=>x.id===o.id);if(i>=0)rooms()[i]=o;if(SEL&&!obj(SEL)&&!o.runs.some(x=>x.id===SEL))SEL=null;save();scene();side()}
+ else if(a==='undo')undo();else if(a==='redo')redo();
  else if(a==='run'){if(r.objs.length<2){tip('Add at least two pieces of equipment or boxes first.');return}TOOL='run';PICK=null;tip('Tap where the run starts (a panel, box or other equipment).')}
  else if(a==='door'){snap();r.doors.push(r.pts?{id:uid(),e:0,at:Math.max(0,Math.round(edges(r)[0].len-60)),w:36,h:84,swing:'out',panic:false}:{id:uid(),wall:'S',at:Math.max(0,r.w-60),w:36,h:84,swing:'out',panic:false});SIDE='room';save();scene();side()}
  else if(a==='sh'){snap();const k=b.dataset.k,w=r.w,l=r.l,R6=v=>Math.round(v/6)*6;let er=null;if(k==='rect'){const cs=r.doors.map(d=>doorPt(d,r));delete r.pts;attachDoors(r,cs)}else er=setShape(r,k==='L'?[[0,0],[w,0],[w,R6(l/2)],[R6(w/2),R6(l/2)],[R6(w/2),l],[0,l]]:k==='notch'?[[0,0],[w,0],[w,l],[R6(w*.65),l],[R6(w*.65),R6(l*.7)],[R6(w*.35),R6(l*.7)],[R6(w*.35),l],[0,l]]:[[0,0],[w,0],[w,R6(l*.6)],[R6(w*.6),l],[0,l]]);if(er){UNDO.pop();msg(er,true)}else{save();scene();view(V.vk||'3d')}side()}
@@ -574,5 +585,5 @@ document.addEventListener('click',async ev=>{if(!$$('r3v'))return;const t=ev.tar
  else if(a==='print'){const ok=await printDoc(doc());if(!ok){const ok2=await dlSave(safeName(r.name)+'.html',doc());msg(ok2?'Saved. Open it to print.':'Printing is not available here.')}}});
 document.addEventListener('change',ev=>{if(!$$('r3v'))return;const t=ev.target;if(t.dataset&&t.dataset.r3f){snap();setF(t.dataset.r3f,t.value,t);if(/^(o\.(pid|cond|v|h|w|d|ov)|g\.|k\.size|u\.|r\.wall|d\.|w\.|q\.|s\.|p\.)/.test(t.dataset.r3f)||SIDE==='room')side()}});
 addEventListener('keydown',ev=>{if(!$$('r3v'))return;if(ev.target.closest&&ev.target.closest('input,select,textarea'))return;if(ev.key==='Escape'){if(TOOL==='pen'){penCancel()}else if(TOOL){TOOL=null;PICK=null;DRAW=[];tip('');scene();side()}else close()}if((ev.key==='Delete'||ev.key==='Backspace')&&SEL){const r=room(),o=obj(SEL);snap();if(o){objGone(o,r);r.objs=r.objs.filter(x=>x!==o);r.runs=r.runs.filter(x=>x.a!==o.id&&x.b!==o.id)}else r.runs=r.runs.filter(x=>x.id!==SEL);SEL=null;save();scene();side()}});
-window.ps3D={routePts,bankGeo,offsetPath,facePt,faceEntries,lineup,padOn,padOff,joinTo,penStart,penAdd,penEnd,penDone,penType,penCancel,concrete,banks,get PEN(){return PEN},get KD(){return KD},select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene};
+window.ps3D={routePts,bankGeo,offsetPath,facePt,faceEntries,lineup,padOn,padOff,joinTo,penStart,penAdd,penEnd,penDone,penType,penCancel,concrete,banks,get PEN(){return PEN},get KD(){return KD},select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene,undo,redo,snap,save,room,obj,draw3,tip,get TOOL(){return TOOL},set TOOL(v){TOOL=v},get SEL(){return SEL},set SEL(v){SEL=v},get SIDE(){return SIDE},set SIDE(v){SIDE=v},get UNDO(){return UNDO},get REDO(){return REDO},ftin,parseIn,ftNum,IN,esc:e,OD,CT,SIZES,fld,tin,sel,front,axes,bankOf,members,stdR,bendMode,boxOff,SIDEF,uid};
 })();
