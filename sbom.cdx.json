@@ -1,0 +1,117 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.5",
+ "serialNumber": "urn:uuid:b056418b-b8ba-4d32-8bcd-5c1350a0b223",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-19T00:00:00Z",
+  "component": {
+   "type": "application",
+   "name": "Pullsheet",
+   "version": "2026-12-19-test"
+  }
+ },
+ "components": [
+  {
+   "type": "library",
+   "name": "pdfjs-dist",
+   "version": "4.10.38",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:npm/pdfjs-dist@4.10.38"
+  },
+  {
+   "type": "library",
+   "name": "three",
+   "version": "0.187.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:npm/three@0.187.0"
+  },
+  {
+   "type": "library",
+   "name": "pdf-lib",
+   "version": "1.17.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:npm/pdf-lib@1.17.1"
+  },
+  {
+   "type": "library",
+   "name": "pako",
+   "version": "1.0.11",
+   "licenses": [
+    {
+     "expression": "MIT AND Zlib"
+    }
+   ],
+   "purl": "pkg:npm/pako@1.0.11"
+  },
+  {
+   "type": "library",
+   "name": "@pdf-lib/upng",
+   "version": "1.0.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:npm/%40pdf-lib/upng@1.0.1"
+  },
+  {
+   "type": "library",
+   "name": "@pdf-lib/standard-fonts",
+   "version": "1.0.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:npm/%40pdf-lib/standard-fonts@1.0.0"
+  },
+  {
+   "type": "library",
+   "name": "tslib",
+   "version": "1.11.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:npm/tslib@1.11.1"
+  },
+  {
+   "type": "file",
+   "name": "Inter",
+   "version": "4",
+   "licenses": [
+    {
+     "license": {
+      "id": "OFL-1.1"
+     }
+    }
+   ]
+  }
+ ]
+}

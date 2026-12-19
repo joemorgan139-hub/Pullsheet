@@ -1,0 +1,42 @@
+/* ===== layout 14c ===== */
+#top{flex-wrap:wrap}
+#tbreak{flex-basis:100%;height:0;order:10}
+body.v-asm #tbreak,body.v-pm #tbreak{display:none}
+#top .pgseg{order:12}#top #shB{order:11}#top .zseg{display:none!important}
+#top .sp2{order:13;flex:1}#top .toolseg{order:14}#top #undo{order:15}#top #done{order:16}#top #svS{order:17}
+#svS{font-size:12px;color:#aab4bf;white-space:nowrap;min-width:72px;text-align:right}#svS.bad{color:#ff8a80;font-weight:700}
+@media(min-width:601px) and (max-width:1300px){.topEnd{display:contents!important}}
+@media(max-width:600px){#tbreak,#top .sp2,#svS{display:none!important}#top #undo,#top #done{order:-1}}
+/* side menu Tools */
+#sTools{margin:10px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#sTools>summary{cursor:pointer;list-style:none;padding:10px 12px;font-weight:700;display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box}
+#sTools>summary::-webkit-details-marker{display:none}
+#sTools>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s}
+#sTools[open]>summary::after{transform:rotate(-135deg)}
+#sTools .stBody{padding:0 10px 10px}#sTools .stBody>h3{margin-top:12px}
+/* sheet list */
+#shL{width:168px;flex:none;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
+#shL .shh{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}#shL .shh button{min-height:32px;min-width:32px;padding:0}
+#shL .shb{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+#shL .sht{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:2px solid transparent;border-radius:10px;background:none;min-height:0}
+#shL .sht canvas{width:132px;height:auto;min-height:60px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+#shL .sht span{font-size:13px;font-weight:600;color:var(--ink)}#shL .sht.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+@media(max-width:899px){#shL{position:fixed;left:0;top:0;bottom:0;z-index:36;box-shadow:4px 0 18px rgba(0,0,0,.25)}}
+/* Field dock */
+#fdock{position:fixed;left:0;right:0;bottom:0;z-index:31;display:flex;align-items:center;gap:12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--steel);border-top:3px solid var(--acc);box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+#fdock .fdm{flex:1;display:flex;justify-content:center;gap:12px}#fdock .fdl,#fdock .fdr{display:flex;gap:12px}
+#fdock button{min-width:76px;min-height:64px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-weight:600}
+#fdock button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+#fchips{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:31;display:flex;gap:8px;max-width:calc(100vw - 24px);overflow-x:auto;padding:6px;background:rgba(11,27,43,.92);border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#fchips button{flex:none;min-height:52px;padding:0 16px;border-radius:12px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border:2px solid transparent}
+#fchips button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,#fff)}#fchips button i{width:14px;height:14px;border-radius:50%;display:inline-block}
+body.hasdock main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+body.hasdock #zp{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+body.hasdock #showP{display:none!important}
+@media(max-width:700px){#fdock{gap:6px;padding-left:6px;padding-right:6px}#fdock .fdm,#fdock .fdl{gap:4px}#fdock button{min-width:0;flex:1;min-height:56px;font-size:11px;padding:2px}#fdock .fdm{flex:6}#fdock .fdl{flex:2}#fdock .fdr{flex:1}#fdock svg{width:22px;height:22px}}
+/* crash recovery banner */
+#rcBar{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:min(720px,94vw);padding:12px 14px;border-radius:14px;background:var(--panel);color:var(--ink);border:2px solid var(--acc);box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:15px}
+#rcBar span{flex:1;min-width:200px}#rcBar button{min-height:44px}
+body.hasdock #markbar{display:none!important}
+body.hasdock #top #undo,body.hasdock #top #done{display:none!important}
+@media(max-width:600px){body.hasdock aside#side{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}body.hasdock #fchips{bottom:calc(84px + env(safe-area-inset-bottom,0px))}#fdock{z-index:37}}

@@ -1,0 +1,1 @@
+/* top bar scroll hint (phone) */(function(){const t=document.getElementById('top');if(!t)return;const u=()=>t.classList.toggle('more',t.scrollWidth>t.clientWidth+4&&t.scrollLeft+t.clientWidth<t.scrollWidth-4);t.addEventListener('scroll',u,{passive:true});addEventListener('resize',u);try{new ResizeObserver(u).observe(t)}catch(e){}setTimeout(u,500)})();

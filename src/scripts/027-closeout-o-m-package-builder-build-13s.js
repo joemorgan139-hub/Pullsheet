@@ -1,0 +1,48 @@
+/* ===== Closeout / O&M package builder (build 13s): one printable document from the job's own records ===== */
+(function(){
+const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
+const CP={ab:true,sub:true,subAll:false,clo:true,war:true,files:[],busy:false};
+const pj=()=>PM.proj||{};
+function dlg(note){let d=$$('cpDlg');if(!d){d=document.createElement('dialog');d.id='cpDlg';d.style.width='min(680px,96vw)';document.body.appendChild(d)}
+ const hasDoc=!!(S.doc||S.img),nSub=(PM.sub||[]).length,nClo=(PM.close||[]).length;
+ const ck=(k,l,sub,dis)=>'<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" data-cpk="'+k+'"'+(CP[k]&&!dis?' checked':'')+(dis?' disabled':'')+'><span><b>'+l+'</b><br><span class="sub">'+sub+'</span></span></label>';
+ let h='<h2 style="margin:0 0 6px">Closeout package</h2><p class="sub" style="margin:0 0 6px">Builds one document for the owner: a cover page, a contents page and a tab for each part you pick. Tap Make the package, then choose Save as PDF in the print window.</p>';
+ h+=ck('ab','As-built drawings',hasDoc?'Every sheet of the open drawing ('+e(S.formName||'drawing')+') with your redlines and the AS-BUILT stamp. Set the stamp in Markups, As-built set.':'Open the drawing set first to include it.',!hasDoc);
+ h+=ck('sub','Submittal log',nSub+' submittals.'+' <label style="font-weight:400"><input type="checkbox" data-cpk="subAll"'+(CP.subAll?' checked':'')+'> include ones not approved yet</label>',!nSub);
+ h+=ck('war','Warranties and O&M manuals','Closeout items marked Warranty or O&M manuals, and O&M manual submittals.',false);
+ h+=ck('clo','Closeout checklist',nClo+' closeout items with their status.',!nClo);
+ h+='<div style="margin:10px 0 0"><b>Attach documents</b><br><span class="sub">Warranty letters, O&M manuals, test reports, permit sign-offs (PDF or pictures). Each one gets its own tab.</span><div style="margin-top:6px"><label style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600">Add files<input id="cpF" type="file" multiple accept="application/pdf,.pdf,image/*" style="display:none"></label></div>'+
+  (CP.files.length?'<div style="margin-top:6px">'+CP.files.map((f,i)=>'<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)"><span style="flex:1">'+e(f.name)+' <span class="sub">'+Math.max(1,Math.round(f.size/1024))+' KB</span></span><button data-cpx="'+i+'" aria-label="Remove">✕</button></div>').join('')+'</div>':'')+'</div>';
+ h+='<p id="cpM" class="sub" style="min-height:1.2em;margin:8px 0 0">'+e(note||'')+'</p><div class="bar" style="border:0;background:none;padding:8px 0 0"><span class="sp"></span><button data-cp="close">Close</button><button data-cp="make" class="on"'+(CP.busy?' disabled':'')+'>Make the package</button></div>';
+ d.innerHTML=h;if(!d.open)d.showModal()}
+const say=s=>{const m=$$('cpM');if(m)m.textContent=s};
+async function filePages(f){if(/^image\//.test(f.type)){return[await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read '+f.name));r.readAsDataURL(f)})]}
+ await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:new Uint8Array(await f.arrayBuffer())}).promise,out=[],n=Math.min(doc.numPages,80);
+ for(let p=1;p<=n;p++){say('Adding '+f.name+', page '+p+' of '+n+'…');const pg=await doc.getPage(p),v1=pg.getViewport({scale:1}),k=Math.min(2.2,1700/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:k});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;out.push(c.toDataURL('image/jpeg',.82));c.width=c.height=0}
+ if(doc.numPages>n)out.push(null);return out}
+const tbl=(cols,rows)=>'<table><tr>'+cols.map(c=>'<th>'+e(c)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>').join('')+'</table>';
+const num=(pre,r)=>pre+'-'+String(r.no||0).padStart(3,'0');
+async function make(){CP.busy=true;dlg('Getting things ready…');const tabs=[];
+ try{const P=pj(),done=['Approved','Approved as noted'];
+  if(CP.ab&&(S.doc||S.img)&&window.psAsBuilt){const html=await psAsBuilt.build(say),imgs=[...html.matchAll(/<img src="(data:[^"]+)">/g)].map(m=>m[1]);tabs.push({t:'As-built drawings',sub:(S.formName||'Drawings')+', '+imgs.length+' sheet'+(imgs.length===1?'':'s'),imgs,land:true})}
+  if(CP.sub&&(PM.sub||[]).length){const l=PM.sub.filter(r=>CP.subAll||done.includes(r.status));tabs.push({t:'Submittal log',sub:l.length+' submittal'+(l.length===1?'':'s')+(CP.subAll?'':' (approved)'),html:l.length?tbl(['No.','Spec','Title','Type','Status','Submitted','Returned'],l.map(r=>[num('SUB',r),r.spec,r.title,r.kind,r.status,r.sent,r.back])):'<p>No approved submittals yet.</p>'})}
+  if(CP.war){const w=(PM.close||[]).filter(r=>/Warranty|O&M/.test(r.kind||'')),o=(PM.sub||[]).filter(r=>r.kind==='O&M manual');
+   tabs.push({t:'Warranties and O&M manuals',sub:(w.length+o.length)+' item'+(w.length+o.length===1?'':'s'),html:(w.length?'<h3>Closeout items</h3>'+tbl(['Item','Type','Status','Responsible','Notes'],w.map(r=>[r.title,r.kind,r.status,r.who,r.notes])):'')+(o.length?'<h3>O&M manual submittals</h3>'+tbl(['No.','Spec','Title','Status'],o.map(r=>[num('SUB',r),r.spec,r.title,r.status])):'')+(!w.length&&!o.length?'<p>No warranty or O&M items are listed yet. Add them under Project, Closeout.</p>':'')})}
+  if(CP.clo&&(PM.close||[]).length)tabs.push({t:'Closeout checklist',sub:PM.close.filter(r=>r.status==='Accepted').length+' of '+PM.close.length+' accepted',html:tbl(['No.','Item','Type','Status','Responsible','Due'],PM.close.map(r=>[num('CLO',r),r.title,r.kind,r.status,r.who,r.due]))});
+  for(const f of CP.files){const imgs=await filePages(f);tabs.push({t:f.name.replace(/\.[a-z0-9]+$/i,''),sub:'Attached document, '+imgs.filter(Boolean).length+' page'+(imgs.length===1?'':'s')+(imgs.includes(null)?' (first 80 shown)':''),imgs:imgs.filter(Boolean)})}
+  if(!tabs.length)throw new Error('Pick at least one part to include.');
+  say('Putting it together…');
+  const today=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+  const cover='<section class="pg cover">'+(CO.logo?'<img class="logo" src="'+CO.logo+'">':'')+'<div class="ttl">Closeout and O&amp;M Manual</div><div class="pj">'+e(P.name||prjCur().name)+'</div>'+(P.no?'<div>Project no. '+e(P.no)+'</div>':'')+(P.addr?'<div>'+e(P.addr)+'</div>':'')+
+   '<div class="meta">'+(P.owner?'<div><b>Owner:</b> '+e(P.owner)+'</div>':'')+(P.gc?'<div><b>General contractor:</b> '+e(P.gc)+'</div>':'')+(CO.name?'<div><b>Electrical contractor:</b> '+e(CO.name)+(CO.lic?' (license '+e(CO.lic)+')':'')+'</div>':'')+(CO.addr?'<div>'+e(CO.addr)+'</div>':'')+((CO.phone||CO.email)?'<div>'+e([CO.phone,CO.email].filter(Boolean).join(' · '))+'</div>':'')+'<div style="margin-top:10px">'+e(today)+'</div></div></section>';
+  const toc='<section class="pg"><h1>Contents</h1><table class="toc">'+tabs.map((t,i)=>'<tr><td class="n">Tab '+(i+1)+'</td><td><b>'+e(t.t)+'</b><br><span class="s">'+e(t.sub)+'</span></td></tr>').join('')+'</table></section>';
+  const body=tabs.map((t,i)=>'<section class="pg tab"><div class="tn">Tab '+(i+1)+'</div><h1>'+e(t.t)+'</h1><p class="s">'+e(t.sub)+'</p></section>'+(t.html?'<section class="pg">'+t.html+'</section>':'')+(t.imgs||[]).map(u=>'<img class="sheet" src="'+u+'">').join('')).join('');
+  const css='@page{margin:12mm}body{font:12px system-ui,Arial,sans-serif;color:#111;margin:0}.pg{page-break-after:always;break-after:page}.cover{text-align:center;padding-top:22vh}.cover .logo{max-height:90px;max-width:300px;margin-bottom:24px}.ttl{font-size:30px;font-weight:800;margin-bottom:18px}.pj{font-size:22px;font-weight:700;margin-bottom:6px}.meta{margin-top:40px;line-height:1.6}h1{font-size:22px;margin:0 0 12px}h3{margin:16px 0 6px}.tab{text-align:center;padding-top:30vh}.tab h1{font-size:28px}.tn{font-size:16px;color:#c05a00;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.s{color:#555}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 6px;text-align:left;vertical-align:top}th{background:#eee}.toc td{border:0;border-bottom:1px solid #ddd;padding:10px 6px;font-size:14px}.toc .n{width:70px;font-weight:800;color:#c05a00}img.sheet{display:block;max-width:100%;max-height:96vh;margin:0 auto;page-break-after:always;break-after:page}';
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+e('Closeout package - '+(P.name||prjCur().name))+'</title><style>'+css+'</style></head><body>'+cover+toc+body+'</body></html>';
+  CP.busy=false;dlg('Ready. In the print window choose Save as PDF. '+tabs.length+' tabs.');const ok=await printDoc(html);if(!ok)say('Could not open the print window on this device.')}
+ catch(x){CP.busy=false;dlg(x.message||String(x))}}
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-cpopen]')){dlg();return}const x=ev.target.closest('[data-cpx]');if(x){CP.files.splice(+x.dataset.cpx,1);dlg();return}const b=ev.target.closest('[data-cp]');if(!b)return;if(b.dataset.cp==='close')$$('cpDlg').close();else if(b.dataset.cp==='make'&&!CP.busy)make()});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.cpk){CP[t.dataset.cpk]=t.checked;return}if(t.id==='cpF'&&t.files){CP.files=CP.files.concat([...t.files]);dlg()}});
+window.psCloseout={open:dlg,make,CP};
+})();
