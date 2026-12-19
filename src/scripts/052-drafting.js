@@ -168,7 +168,7 @@ function oneLine(riser){const P=panels(),W=180,H=64,gx=40,gy=70,kids={},roots=[]
   s+='<rect x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'" fill="#fff" stroke="#111" stroke-width="2"/><text x="'+(X+W/2)+'" y="'+(Y+22)+'" text-anchor="middle" font-size="16" font-weight="700">'+e(p.name||'Panel')+'</text><text x="'+(X+W/2)+'" y="'+(Y+40)+'" text-anchor="middle" font-size="12">'+e((p.v||'208')+'V'+(p.bus?' '+p.bus+'A bus':'')+(p.sp?' · '+p.sp+' sp':''))+'</text><text x="'+(X+W/2)+'" y="'+(Y+56)+'" text-anchor="middle" font-size="12" fill="#444">'+e(ld)+'</text>'});
  return s+'</svg>'}
 /* ---------- downloads ---------- */
-function dl(data,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:type||'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function dl(data,name,type){if(typeof DL!=='undefined'&&DL&&typeof dlSave==='function'){dlSave(name,data instanceof Blob?data:new Blob([data],{type:type||'application/octet-stream'}));return}const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:type||'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const fname=s=>(String(s||'Drawing').replace(/[^\w\- ]+/g,'').trim()||'Drawing');
 function xlsxOut(sheets,name){if(!window.psTake||!psTake.xlsx){msg('Excel export is not loaded.',true);return}dl(psTake.xlsx(sheets),name)}
 /* richer DXF: layer line types on top of the plain CAD export */
