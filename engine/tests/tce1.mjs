@@ -1,0 +1,57 @@
+import {chromium} from 'playwright-core';
+const PAGE=process.argv[2];
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const c=await b.newContext({viewport:{width:1280,height:860}});let p=await c.newPage();
+await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office')});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+PAGE);await p.waitForTimeout(1200);
+let pass=0,fail=0;const ok=(n,v,x)=>{if(v){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,700))}};
+const ev=(f,a)=>p.evaluate(f,a);const near=(a,b,t=.01)=>Math.abs(a-b)<=t;
+ok('engine loaded',await ev(()=>!!window.psCE&&psCE.version));
+await ev(()=>{const r=ps3D.newRoom('T',240,216,144);ps3D.open(r.id);ps3D.addObj('panel');const A=r.objs[r.objs.length-1];A.x=60;A.z=3;A.rot=0;A.name='LP-1';ps3D.view('front');ps3D.select(A.id)});
+await p.waitForTimeout(200);
+ok('creation card has spacing choices',await p.locator('#r3p [data-r3f="k.lmode"]').count()===1&&await p.locator('#r3p [data-r3f="k.lstrut"]').count()===1);
+await p.fill('#r3p [data-r3f="k.n"]','3');await p.press('#r3p [data-r3f="k.n"]','Tab');
+await p.click('[data-r3a="gmake"]');await p.waitForTimeout(150);
+await p.fill('#penLen','4');await p.click('[data-r3a="pty"][data-d="up"]');await p.waitForTimeout(100);
+await ev(()=>ps3D.penDone());await p.waitForTimeout(150);
+const geo=()=>ev(()=>{const r=ps3D.rooms()[0],bk=ps3D.banks(r)[0],G=ps3D.bankGeo(bk,r),M=r.runs.filter(x=>x.bk===bk.id).sort((a,b)=>a.ix-b.ix);return{lay:bk.lay,g:M.map(m=>({pts:G[m.id].pts,degs:G[m.id].degs,len:G[m.id].len,kick:G[m.id].kick}))}});
+let G=await geo();
+let xs=G.g.map(x=>x.pts[0][0]);
+ok('new group defaults to locknut spacing',G.lay&&G.lay.mode==='locknut',G.lay);
+ok('3/4" EMT on locknut centers 1.390625 + 1/4',near(xs[1]-xs[0],1.640625,1e-4)&&near(xs[2]-xs[1],1.640625,1e-4),xs);
+ok('centered on the panel',near((xs[0]+xs[2])/2,60,1e-4),xs);
+const v0=G.g[0].pts[0][2];ok('back row tight to the back: v = locknut/2 + 1/4',near(v0,1.390625/2+.25,1e-3),v0);
+ok('no strut: straight up, no bends',G.g.every(x=>x.degs.length===0),G.g.map(x=>x.degs));
+// deep strut
+await ev(()=>ps3D.select(ps3D.rooms()[0].runs[0].id));await p.waitForTimeout(150);
+ok('group card shows spacing fields',await p.locator('#r3p [data-r3f="g.lstrut"]').count()===1);
+await p.selectOption('#r3p [data-r3f="g.lstrut"]','deep');await p.waitForTimeout(200);
+G=await geo();
+const top=G.g[0].pts[G.g[0].pts.length-1][2];
+ok('deep strut: conduit on the wall at 1-5/8 + OD/2',near(top,1.625+.461,1e-3),top);
+ok('offset is two 30 degree bends',G.g[0].degs.length===2&&G.g[0].degs.every(d=>near(d,30,.5)),G.g[0].degs);
+ok('knockout stays where it was',near(G.g[0].pts[0][2],v0,1e-3),G.g[0].pts[0]);
+const txt=await p.locator('#r3p').innerText();ok('card explains the offset',/off the wall/.test(txt)&&/offset at 30/.test(txt),txt.slice(0,600));
+await p.selectOption('#r3p [data-r3f="g.lstrut"]','shallow');await p.waitForTimeout(200);G=await geo();
+const top2=G.g[0].pts[G.g[0].pts.length-1][2];ok('shallow strut: 13/16 + OD/2',near(top2,.8125+.461,1e-3),top2);
+// spacing too tight -> locknut clearance finding with measured and required
+await p.selectOption('#r3p [data-r3f="g.lmode"]','custom');await p.waitForTimeout(200);
+await p.selectOption('#r3p [data-r3f="g.size"]','2"');await p.waitForTimeout(150);
+await p.fill('#r3p [data-r3f="g.cc"]','2.8');await p.press('#r3p [data-r3f="g.cc"]','Tab');await p.waitForTimeout(200);
+G=await geo();xs=G.g.map(x=>x.pts[0][0]);ok('custom 2.8" centers',near(xs[1]-xs[0],2.8,1e-3),xs);
+let F=await ev(()=>{const r=ps3D.rooms()[0];return ps3D.check(r).filter(x=>x.art==='Clearance').map(x=>x.st+' '+x.t)});
+ok('locknut clearance flagged as check with measured + required',F.length>=1&&/required 2.89/.test(F[0])&&F[0].startsWith('chk'),F);
+// too wide for the face
+await p.selectOption('#r3p [data-r3f="g.lmode"]','locknut');await p.waitForTimeout(200);
+await ev(()=>{const r=ps3D.rooms()[0],bk=ps3D.banks(r)[0];for(let i=3;i<12;i++)r.runs.push({id:'x'+i,a:bk.a,b:null,bk:bk.id,ix:i,size:'3/4"',t:'EMT',wires:[]});r.runs.forEach(x=>{if(x.bk===bk.id)x.size='3/4"'});ps3D.select(r.runs[0].id)});await p.waitForTimeout(200);
+const t2=await p.locator('#r3p').innerText();ok('12 on one row says it does not fit',/wider than the face/.test(t2),t2.slice(0,500));
+await p.selectOption('#r3p [data-r3f="g.rows"]','2');await p.waitForTimeout(200);
+const t3=await p.locator('#r3p').innerText();ok('2 rows fit',!/wider than the face/.test(t3)&&!/front to back/.test(t3),t3.slice(0,500));
+// persistence
+G=await geo();const before=JSON.stringify(G.g.map(x=>x.pts.map(q=>q.map(v=>Math.round(v*1000)))));
+await p.waitForTimeout(800);await p.reload();await p.waitForTimeout(1500);
+const after=await ev(()=>{const r=ps3D.rooms()[0];ps3D.open(r.id);const bk=ps3D.banks(r)[0],G=ps3D.bankGeo(bk,r),M=r.runs.filter(x=>x.bk===bk.id).sort((a,b)=>a.ix-b.ix);return JSON.stringify(M.map(m=>G[m.id].pts.map(q=>q.map(v=>Math.round(v*1000)))))});
+ok('layout and offsets come back the same after reload',before===after);
+ok('no page errors',!errs.length,errs);
+console.log('pass',pass,'fail',fail);await b.close();
