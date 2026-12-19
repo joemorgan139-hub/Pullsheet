@@ -8,7 +8,7 @@
   "component": {
    "type": "application",
    "name": "Pullsheet",
-   "version": "2026-12-19test-beta07"
+   "version": "2026-12-19test-beta08"
   }
  },
  "components": [
@@ -110,6 +110,37 @@
      "license": {
       "id": "OFL-1.1"
      }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "pkg:npm/web-ifc@0.0.81",
+   "name": "web-ifc",
+   "version": "0.0.81",
+   "purl": "pkg:npm/web-ifc@0.0.81",
+   "licenses": [
+    {
+     "license": {
+      "id": "MPL-2.0"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-384",
+     "content": "92f7b21d2ee4d4c372ab024a56224960c4493b919cbf63e3f3e21ae58774b1ca8bc0719c240ee53abdaebcda2f5926d0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+    }
+   ],
+   "description": "Loaded at run time from the npm CDN only when an IFC file is opened (web-ifc-api-iife.js and web-ifc.wasm, unmodified).",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/ThatOpen/engine_web-ifc"
     }
    ]
   }
