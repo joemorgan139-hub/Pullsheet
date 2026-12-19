@@ -3,7 +3,7 @@ import {chromium} from 'playwright-core';
 const PAGE=process.argv[2];
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 const c=await b.newContext({viewport:{width:1280,height:860}});let p=await c.newPage();
-await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office')});
+await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office');localStorage.setItem('ps3d:easy:full','1');localStorage.setItem('ps3d:easy:autosup','0')});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+PAGE);await p.waitForTimeout(1200);
 let pass=0,fail=0;const ok=(n,v,x)=>{if(v){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,700))}};

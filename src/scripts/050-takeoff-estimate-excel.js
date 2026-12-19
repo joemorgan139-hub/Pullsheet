@@ -17,17 +17,17 @@ function take(r){const ps=P(),out={},add=(grp,c,q,from)=>{if(!(q>0))return;const
  r.runs.forEach((run,i)=>{const g=ps.route(run,r);if(!g)return;const t=run.t||'EMT',sz=run.size||'3/4"',ft=g.len/12,nm='Run '+(i+1),flex=(ps.CT[t]||{}).flex;
   add('Conduit',C(CONDUIT[t]||t+' conduit',sz,'FT'),ft,nm);if(flex){const b=t==='LFMC'?'Liquid-tight connector':'Flex connector',n9=(run.ca==='90'?1:0)+(run.cb==='90'?1:0);add('Fittings',C(b+' (straight)',sz),2-n9,nm);add('Fittings',C(b+' (90°)',sz),n9,nm)}else(CONN[t]||CONN.EMT).forEach(([d,n])=>add('Fittings',C(d,sz),2*n,nm));
   const sticks=Math.ceil(ft/10-1e-9);if(!flex&&sticks>1&&COUP[t])add('Fittings',C(COUP[t],sz),sticks-1,nm);
-  if(ps.bendMode(run)==='elbow')g.degs.forEach(d=>{const a=[90,45,30,22.5,15].find(x=>Math.abs(d-x)<=2);if(!a)return;const n=(ELB[t]||{})[a]||(t==='EMT'?'EMT':t==='PVC'?'PVC':'Rigid')+' '+a+' elbow';add('Fittings',C(n,sz),1,nm);if(COUP[t])add('Fittings',C(COUP[t],sz),1,nm)});
-  else if(!flex)bends+=g.degs.filter(d=>d>=2).length;
-  const R=(ps.OD[sz]||1)/2;(run.sup||[]).forEach(s=>{const q=ps.pathAt(g,+s.s||0);if(!q)return;const ty=s.t||'strap',fl=Math.abs(q.d[1])<.7;
+  const fx=i2=>window.psFitAt&&psFitAt(run,i2);if(ps.bendMode(run)==='elbow')g.degs.forEach((d,i2)=>{if(fx(i2))return;const a=[90,45,30,22.5,15].find(x=>Math.abs(d-x)<=2);if(!a)return;const n=(ELB[t]||{})[a]||(t==='EMT'?'EMT':t==='PVC'?'PVC':'Rigid')+' '+a+' elbow';add('Fittings',C(n,sz),1,nm);if(COUP[t])add('Fittings',C(COUP[t],sz),1,nm)});
+  else if(!flex)bends+=g.degs.filter((d,i2)=>d>=2&&!fx(i2)).length;
+  const R=(ps.OD[sz]||1)/2;(run.sup||[]).forEach(s=>{const q=ps.pathAt(g,+s.s||0);if(!q)return;const ty=s.t||'strap',fl=Math.abs(q.d[1])<.7;if(window.psSupT&&psSupT(ty,q,run,r,G,add,C,sz,nm,R))return;
    if(ty==='rack'){add('Supports',C('Strut conduit clamp',sz),1,nm);return}if(ty==='strap'||!fl){add('Supports',C(t==='PVC'?'Two-hole strap':'One-hole strap',sz),1,nm);return}
    const y0=ty==='hang'?q.p[1]+R+1:q.p[1]-R-.82,n=ty==='hang'?1:2;let top=r.h;if(ty==='hang')top=ps.ceilAt(q.p[0],q.p[2],y0,r);else{const px=-q.d[2],pz=q.d[0],pn=Math.hypot(px,pz)||1;top=Math.min(ps.ceilAt(q.p[0]+px/pn*5,q.p[2]+pz/pn*5,y0,r),ps.ceilAt(q.p[0]-px/pn*5,q.p[2]-pz/pn*5,y0,r))}
    G.rod+=n*Math.max(0,top-y0);if(top<r.h-.1)G.bc+=n;else G.an+=n;if(ty==='hang'){add('Supports',C('Clevis hanger',sz),1,nm);G.nut+=2}else{add('Supports',C('Strut conduit clamp',sz),1,nm);G.sft+=1;G.nut+=4;G.wa+=4}});
   (run.wires||[]).forEach(w=>{if(+w.n>0)add('Wire',C('THHN/THWN-2 wire',wsz(w.s),'FT'),(+w.n)*ft,nm)})});
- r.objs.forEach(o=>{const Ty=ps.TYPES[o.type]||{};if(Ty.rack){const n=Math.max(1,+o.tiers||1),y0=o.y-(n-1)*(+o.tsp||12),top=ps.ceilAt(o.x,o.z,y0,r);G.sft+=o.w*n/12;G.rod+=2*Math.max(0,top-y0);if(top<r.h-.1)G.bc+=2;else G.an+=2;G.nut+=4*n;G.wa+=4*n;return}
-  if(Ty.foreign||Ty.struct||Ty.pad)return;if(DEV[o.type])add(Ty.dev?'Devices':'Boxes',C(DEV[o.type]),1,o.name);else add('Gear',Object.assign(C(Ty.n),{cat:'Panels and gear'}),1,o.name)});
+ r.objs.forEach(o=>{const Ty=ps.TYPES[o.type]||{};if(Ty.rack&&window.psRackX&&psRackX(o,r,G))return;if(Ty.rack){const n=Math.max(1,+o.tiers||1),y0=o.y-(n-1)*(+o.tsp||12),top=ps.ceilAt(o.x,o.z,y0,r);G.sft+=o.w*n/12;G.rod+=2*Math.max(0,top-y0);if(top<r.h-.1)G.bc+=2;else G.an+=2;G.nut+=4*n;G.wa+=4*n;return}
+  if(Ty.foreign||Ty.struct||Ty.pad||Ty.pen)return;if(DEV[o.type])add(Ty.dev?'Devices':'Boxes',C(DEV[o.type]),1,o.name);else add('Gear',Object.assign(C(Ty.n),{cat:'Panels and gear'}),1,o.name)});
  if(G.sft)add('Supports',C('Strut channel','1-5/8"','FT'),G.sft);if(G.rod)add('Supports',C('Threaded rod','3/8"','FT'),G.rod/12);if(G.an)add('Supports',C('Drop-in anchor','3/8"'),G.an);if(G.bc)add('Supports',C('Beam clamp','3/8"'),G.bc);if(Math.max(G.nut,G.wa))add('Supports',C('Nut and washer','3/8"'),Math.max(G.nut,G.wa));
- if(bends)add('Labor',Object.assign(C('Field bend (labor only)'),{cat:'Labor'}),bends,'bent in the field');
+ if(window.psTakeX)psTakeX(r,add,C,G);if(bends)add('Labor',Object.assign(C('Field bend (labor only)'),{cat:'Labor'}),bends,'bent in the field');
  return Object.values(out).map(e=>({grp:e.grp,c:e.c,q:Math.round(e.q*1000)/1000,from:[...e.from]}))}
 function rooms3(){return(PM.r3||[]).filter(r=>(PM.r3est||{})[r.id])}
 function on(){return rooms3().length>0}

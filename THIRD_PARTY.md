@@ -24,3 +24,5 @@ Not used, and why: DWG readers (LibreDWG is GPL, ODA SDK is paid).
 MPL-2.0 notes for web-ifc: Pullsheet does not change or copy web-ifc files, so no Pullsheet source has to be shared under MPL. If web-ifc is ever bundled (for example offline in the Windows or iPad app), ship its files unmodified with its LICENSE.md and say where its source is. Joseph approved web-ifc on 2026-12-19.
 
 Beta07 (2026-12-19) adds no third-party code, fonts or symbol art. The 148 added symbols, SVG/DXF symbol import and one-line drawings are written for Pullsheet.
+
+beta09 (2026-12-19): no new third-party code or assets.
