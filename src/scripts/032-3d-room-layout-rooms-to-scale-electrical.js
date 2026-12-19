@@ -17,18 +17,21 @@ const TYPES={
  beam:{n:'Beam',w:120,d:8,h:14,y:94,v:0,a:0,live:0,col:'#b08d63',struct:1},
  col:{n:'Column or support',w:12,d:12,h:108,y:0,v:0,a:0,live:0,col:'#a9a39a',struct:1},
  pad:{n:'Housekeeping pad',w:32,d:14,h:4,y:0,v:0,a:0,live:0,col:'#cfc9bc',pad:1},
- other:{n:'Pipe, duct or shelf (not electrical)',w:48,d:12,h:8,y:96,v:0,a:0,live:0,col:'#c8a46a',foreign:1}};
+ other:{n:'Pipe, duct or shelf (not electrical)',w:48,d:12,h:8,y:96,v:0,a:0,live:0,col:'#c8a46a',foreign:1},
+ recep:{n:'Receptacle',w:4,d:2.5,h:4,y:16,v:0,a:0,live:0,col:'#efe9dc',dev:1},
+ sw:{n:'Switch',w:4,d:2.5,h:4,y:46,v:0,a:0,live:0,col:'#efe9dc',dev:1},
+ light:{n:'Light fixture',w:24,d:48,h:5,y:0,v:0,a:0,live:0,col:'#f4f1e6',dev:1,ceil:1}};
 const SIZES=['1/2"','3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"'];
 const OD={'1/2"':.706,'3/4"':.922,'1"':1.163,'1-1/4"':1.51,'1-1/2"':1.74,'2"':2.197,'2-1/2"':2.875,'3"':3.5,'3-1/2"':4,'4"':4.5};
-const CT={EMT:{n:'EMT',col:'#b9c0c6',art:'358.26',ba:'358.24',sa:'358.30'},RMC:{n:'Rigid (RMC)',col:'#7f878e',art:'344.26',ba:'344.24',sa:'344.30'},PVC:{n:'PVC Sch 40',col:'#d9dcd6',art:'352.26',ba:'352.24',sa:'352.30'}};
+const CT={EMT:{n:'EMT',col:'#b9c0c6',art:'358.26',ba:'358.24',sa:'358.30'},RMC:{n:'Rigid (RMC)',col:'#7f878e',art:'344.26',ba:'344.24',sa:'344.30'},PVC:{n:'PVC Sch 40',col:'#d9dcd6',art:'352.26',ba:'352.24',sa:'352.30'},IMC:{n:'IMC',col:'#8f979e',art:'342.26',ba:'342.24',sa:'342.30'},FMC:{n:'Flex (FMC)',col:'#a7adb2',art:'348.26',ba:'348.24',sa:'348.30',flex:1},LFMC:{n:'Liquid-tight flex (LFMC)',col:'#4f5a66',art:'350.26',ba:'350.24',sa:'350.30',flex:1}};
 /* NEC 2023 Chapter 9 Table 2, radius to the centerline (inches): one-shot and full-shoe benders (also standard factory 90s), and other bends */
 const STD_R={'1/2"':4,'3/4"':4.5,'1"':5.75,'1-1/4"':7.25,'1-1/2"':8.25,'2"':9.5,'2-1/2"':10.5,'3"':13,'3-1/2"':15,'4"':16};
 const OTH_R={'1/2"':4,'3/4"':5,'1"':6,'1-1/4"':8,'1-1/2"':10,'2"':12,'2-1/2"':15,'3"':18,'3-1/2"':21,'4"':24};
 function stdR(run){return STD_R[run.size||'3/4"']||6}
 function radOf(run){return +run.rad>0?+run.rad:stdR(run)}
-function bendMode(run){return run.bm||((run.t||'EMT')==='EMT'?'field':'elbow')}
+function bendMode(run){return run.bm||((run.t||'EMT')==='EMT'||(CT[run.t]||{}).flex?'field':'elbow')}
 /* most allowed between supports: EMT 358.30 and RMC 344.30 = 10 ft; PVC Table 352.30 by size */
-function supMax(run){const t=run.t||'EMT',i=SIZES.indexOf(run.size||'3/4"');if(t!=='PVC')return 120;return i<=2?36:i<=5?60:i<=7?72:84}
+function supMax(run){const t=run.t||'EMT',i=SIZES.indexOf(run.size||'3/4"');if((CT[t]||{}).flex)return 54;if(t!=='PVC')return 120;return i<=2?36:i<=5?60:i<=7?72:84}
 let R=null,V=null,SEL=null,UNDO=[],REDO=[],TOOL=null,PICK=null,SHOWWS=true,SIDE='sel',DRAW=[],PATHY=0;
 function room(){return rooms().find(r=>r.id===R)}
 function obj(id){const r=room();return r&&r.objs.find(o=>o.id===id)}
@@ -144,7 +147,7 @@ function layFace(bk,A){return SIDEF(bk.face)?{W:A.d,D:A.h}:{W:A.w,D:A.d}}
 function layOf(bk,A,M){const L=bk.lay||{},n=v=>v==null||v===''?null:+v;
  return psCE.faceLayout(layFace(bk,A),M.map(m=>({size:m.size||'3/4"',type:m.t||'EMT'})),{mode:L.mode||'locknut',gap:n(L.gap)!=null?n(L.gap):.25,strapGap:n(L.sg)!=null?n(L.sg):.5,cc:bk.cc,rows:+bk.rows||1,align:L.align||'center',back:n(L.back),edge:n(L.edge)!=null?n(L.edge):1,strut:L.strut==='free'||!L.strut?'none':L.strut==='wall'?'none':L.strut,boxOff:boxOff(A)})}
 /* how far the back of the box sits off the wall behind it (0 when tight to it, big when out in the room) */
-function boxOff(A){const r=room(),f=front(A),k=Math.min(.5,A.d/2);return Math.max(0,rayWall(A.x-f.x*(A.d/2-k),A.z-f.z*(A.d/2-k),-f.x,-f.z,r)-k)}
+function boxOff(A){const r=rooms().find(x=>x.objs.includes(A))||room(),f=front(A),k=Math.min(.5,A.d/2);return Math.max(0,rayWall(A.x-f.x*(A.d/2-k),A.z-f.z*(A.d/2-k),-f.x,-f.z,r)-k)}
 /* member offsets from the center line, from the layout slots */
 function layOffsets(bk,A,M){const X=axes(A),side=SIDEF(bk.face),Lr=layOf(bk,A,M),F=layFace(bk,A),sh=+bk.sh||0,dn0=bk.dn!=null?+bk.dn:6;
  return{lay:Lr,offs:Lr.slots.map(s=>side?vA(vM(X.F,s.u-F.W/2-sh),vM(X.U,dn0-s.v)):vA(vM(X.Rt,s.u-F.W/2-sh),vM(X.F,s.v-F.D/2)))}}
@@ -180,7 +183,7 @@ function bankGeo(bk,r){const A=r.objs.find(o=>o.id===bk.a);if(!A)return null;con
  const Rc=new Array(n).fill(R0);for(let k=1;k<n-1;k++)Rc[k]=R0+Math.max(...O.map(o=>o.dr[k]));
  const Rm=M.map((m,i)=>Rc.map((x,k)=>x-O[i].dr[k])),K=LO?layKick(bk,A,M,LO.lay,O,Rm):null;
  M.forEach((m,i)=>{const kk=K&&K.list&&K.list[i],use=kk&&!kk.skip&&kk.dl;out[m.id]=Object.assign(bendPath(use?kk.pts:O[i].pts,use?kk.R:Rm[i]),{E:CL.E,bank:bk.id,kick:kk||null})});return out}
-function route(run,r){if(run.bk){const bk=bankOf(run,r);if(bk){const G=bankGeo(bk,r);return G&&G[run.id]||null}}const R=routePts(run,r);if(!R)return null;return Object.assign(bendPath(R.p,radOf(run)),{E:R.E})}
+function route(run,r){if(run.bk){const bk=bankOf(run,r);if(bk){const G=bankGeo(bk,r);return G&&G[run.id]||null}}const R=routePts(run,r);if(!R)return null;const X=run.ops&&run.ops.length&&window.psRules?psRules.ops(R.p,run):null;return Object.assign(bendPath(X?X.p:R.p,radOf(run)),{E:R.E,ops:X?X.info:null})}
 /* ---------- 3D pen: drag up, down or across; each turn becomes a bend ---------- */
 let PEN=null;
 function penTarget(){const r=room();if(!PEN)return null;return PEN.kind==='bank'?banks(r).find(b=>b.id===PEN.id):r.runs.find(x=>x.id===PEN.id)}
@@ -270,7 +273,7 @@ function renumber(lu,r){const L=r.objs.filter(p=>p.lu===lu).sort((a,b)=>(a.sec||
 function joinTo(o,t,r){const lu=o.lu||uid();if(!o.lu){o.lu=lu;o.sec=1}const L=r.objs.filter(p=>p.lu===lu);t.lu=lu;t.sec=Math.max(...L.map(p=>p.sec||1))+1;t.rot=o.rot||0;relay(o,r);
  const pads=new Set(lineup(o,r).map(m=>m.pad).filter(Boolean));if(pads.size){const pid=[...pads][0],pad=obj(pid);if(pad){if(!t.pad){t.pad=pid;if(t.y<1){const dy=pad.y+pad.h-t.y;t.y+=dy;if(t.handle!=null&&t.handle!=='')t.handle=+t.handle+dy}}padFit(pad,r)}}}
 function wsLU(L,D){const B=L.map(p=>wsBox(p,D));return{x0:Math.min(...B.map(b=>b.x0)),x1:Math.max(...B.map(b=>b.x1)),z0:Math.min(...B.map(b=>b.z0)),z1:Math.max(...B.map(b=>b.z1)),y0:0,y1:Math.max(...B.map(b=>b.y1)),W:L.reduce((a,p)=>a+p.w,0),H:Math.max(...B.map(b=>b.H)),depth:D}}
-function handleChk(o,add){if(o.handle!=null&&o.handle!==''&&+o.handle>79)add('bad',o,'240.24(A), 404.8(A)','Highest handle is '+ftin(+o.handle)+' above the floor. Keep it at 6\'-7" or lower.');else if(o.handle!=null&&o.handle!=='')add('ok',o,'240.24(A), 404.8(A)','Highest handle '+ftin(+o.handle)+' is at or under 6\'-7".')}
+function handleChk(o,add){if(o.handle!=null&&o.handle!==''&&+o.handle>79)add('bad',o,'240.24(A), 404.8(A)','Highest handle is '+ftin(+o.handle)+' above the floor. Keep it at 6\'-7" or lower.',{meas:+o.handle,req:79});else if(o.handle!=null&&o.handle!=='')add('ok',o,'240.24(A), 404.8(A)','Highest handle '+ftin(+o.handle)+' is at or under 6\'-7".')}
 /* move what goes with o (other sections, its pad) after o moved by dx,dz or turned */
 function follow(o,r,dx,dz,turned){if(o.type==='pad'){padMembers(o,r).forEach(m=>{m.x+=dx;m.z+=dz});const seen=new Set();padMembers(o,r).forEach(m=>{const L=lineup(m,r);if(L)L.forEach(x=>{if(!x.pad&&!seen.has(x.id)){x.x+=dx;x.z+=dz;seen.add(x.id)}})});return}
  const L=lineup(o,r);if(L){if(turned)relay(o,r);else L.forEach(m=>{if(m!==o){m.x+=dx;m.z+=dz}})}
@@ -309,10 +312,20 @@ function pathAt(g,s){let acc=0;const last=g.pl[g.pl.length-1];for(const sg of g.
 function ceilAt(x,z,y,r){let c=r.h;r.objs.forEach(o=>{if(o.type!=='beam')return;const b=bb(o);if(x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&b.y0>=y-.1&&b.y0<c)c=b.y0});return c}
 /* supports: within 12" of each end, then evenly no more than the allowed spacing */
 function autoSup(run,g,t){const L=g.len,mx=supMax(run),a=Math.min(12,L/2),b=Math.max(a,L-12),n=Math.ceil((b-a)/mx-1e-9),out=[];for(let k=0;k<=n;k++)out.push(n?a+(b-a)*k/n:a);run.sup=out.map(s=>({id:uid(),s:Math.round(s),t}))}
-function supCheck(run,g,o,add){const C=CT[run.t||'EMT'],L=g.len,mx=supMax(run),S=(run.sup||[]).map(s=>+s.s||0).sort((a,b)=>a-b);
- if(!S.length){add(L>72?'bad':'chk',o,C.sa,'No supports yet. Open the run and tap Place supports (within 3 ft of each end, then every '+ftin(mx)+' or closer).');return}
- const bad=[];if(S[0]>36.5)bad.push('the first one is '+ftin(S[0])+' from the start');if(L-S[S.length-1]>36.5)bad.push('the last one is '+ftin(L-S[S.length-1])+' from the end');for(let i=1;i<S.length;i++)if(S[i]-S[i-1]>mx+.5){bad.push('two are '+ftin(S[i]-S[i-1])+' apart');break}
- if(bad.length)add('bad',o,C.sa,'Supports: '+bad.join(', ')+'. Needed: within 3 ft of each end and no more than '+ftin(mx)+' apart.');else add('ok',o,C.sa,S.length+' support'+(S.length===1?'':'s')+', within 3 ft of each end and no more than '+ftin(mx)+' apart.')}
+function supCheck(run,g,o,add){const t=run.t||'EMT',C=CT[t]||CT.EMT,L=g.len,mx=supMax(run),flex=!!C.flex,E=flex?12:36,S=(run.sup||[]).map(s=>+s.s||0).sort((a,b)=>a-b),at=x=>{const q=pathAt(g,x);return q?q.p.map(v=>Math.round(v*100)/100):null},thr=t==='RMC'||t==='IMC'||t==='EMT';
+ /* flex exceptions: up to 3/4/5 ft at a terminal where flexibility is needed (Ex. 2), up to 6 ft to a light fixture in an accessible ceiling (Ex. 3) */
+ const fFree=()=>{const i=SIZES.indexOf(run.size||'3/4"');return i<=3?36:i<=5?48:60};
+ if(!S.length){if(flex&&L<=fFree()+.5){add('chk',o,C.sa+'(A) Ex. 2','No supports, '+ftin(L)+' long. Flex up to '+ftin(fFree())+' may be unsupported at a terminal where flexibility is needed. Check that applies here.',{loc:at(L/2),meas:IN(L),req:IN(fFree()),fix:'Add straps within 12" of each end and every 4\'-6", or confirm the exception.'});return}
+  if(flex&&L<=72.5){add('chk',o,C.sa+'(A) Ex. 3','No supports, '+ftin(L)+' long. A whip up to 6 ft from the last support to a light fixture in an accessible ceiling is allowed. Check that applies here.',{loc:at(L/2),meas:IN(L),req:72,fix:'Add straps within 12" of each end and every 4\'-6", or confirm it is a fixture whip.'});return}
+  add(L>72?'bad':'chk',o,C.sa,'No supports yet. Open the run and tap Place supports (within '+ftin(E)+' of each end, then every '+ftin(mx)+' or closer).',{loc:at(L/2),meas:'none',req:'within '+ftin(E)+' of each end, every '+ftin(mx),fix:'Tap Place straps, Place strut trapezes or Place rod hangers on the run.'});return}
+ const bad=[],soft=[];let loc=null,meas=null,req=null;const hit=(arr,txt,p,m,q)=>{arr.push(txt);if(!loc||arr===bad){loc=p;meas=m;req=q}};
+ if(S[0]>E+.5)hit(thr&&S[0]<=60.5?soft:bad,'the first one is '+ftin(S[0])+' from the start'+(thr&&S[0]<=60.5?' (5 ft is allowed where framing does not permit 3 ft)':''),at(S[0]/2),IN(S[0]),E);
+ if(L-S[S.length-1]>E+.5){const d=L-S[S.length-1];hit(thr&&d<=60.5?soft:bad,'the last one is '+ftin(d)+' from the end'+(thr&&d<=60.5?' (5 ft is allowed where framing does not permit 3 ft)':''),at(L-d/2),IN(d),E)}
+ const tbl=(t==='RMC'||t==='IMC')?[120,120,144,168,168,192,192,240,240,240][Math.max(0,SIZES.indexOf(run.size||'3/4"'))]:mx;
+ for(let i=1;i<S.length;i++){const d=S[i]-S[i-1];if(d>mx+.5){hit(d<=tbl+.5?soft:bad,'two are '+ftin(d)+' apart'+(d<=tbl+.5?' (allowed on straight runs with threaded couplings, Table '+(t==='IMC'?'342':'344')+'.30(B)(2))':''),at((S[i]+S[i-1])/2),IN(d),d<=tbl+.5?IN(tbl):mx);if(!(d<=tbl+.5))break}}
+ if(bad.length)add('bad',o,C.sa,'Supports: '+bad.join(', ')+'. Needed: within '+ftin(E)+' of each end and no more than '+ftin(mx)+' apart.',{loc,meas,req,fix:'Add a support at the spot shown, or move one closer.'});
+ else if(soft.length)add('chk',o,C.sa,'Supports: '+soft.join(', ')+'. Check the exception applies.',{loc,meas,req,fix:'Move the support within '+ftin(E)+', or confirm the exception with your inspector.'});
+ else add('ok',o,C.sa,S.length+' support'+(S.length===1?'':'s')+', within '+ftin(E)+' of each end and no more than '+ftin(mx)+' apart.',{meas:IN(Math.max(S[0],L-S[S.length-1])),req:E})}
 /* path drawing: a tap near a wall puts the run tight to that wall */
 function hugWall(x,z,off,r){let best=null;edges(r).forEach(E=>{const s=(x-E.ax)*E.ux+(z-E.az)*E.uz;if(s<-1||s>E.len+1)return;const d=(x-E.ax)*E.nx+(z-E.az)*E.nz;if(d<-12||d>8)return;if(!best||Math.abs(d)<Math.abs(best.d))best={E,d}});if(!best)return[x,z];const k=off-best.d;return[Math.round((x+best.E.nx*k)*4)/4,Math.round((z+best.E.nz*k)*4)/4]}
 function finishPath(){const r=room(),run=r.runs.find(x=>x.id===SEL);if(!run||!DRAW.length){TOOL=null;DRAW=[];tip('');scene();side();return}snap();run.pts=DRAW.map(p=>[p[0],PATHY,p[1]]);if(run.sup&&run.sup.length&&run.supt){const g=route(run,r);if(g)autoSup(run,g,run.supt)}TOOL=null;DRAW=[];tip('');save();scene();view('3d');side()}
@@ -322,7 +335,7 @@ function supMesh(g,run,s,r,grp,rad){const T=V.T,q=pathAt(g,+s.s||0);if(!q)return
  let px=-d[2],pz=d[0];const pn=Math.hypot(px,pz);if(t==='trap'&&pn>.3){px/=pn;pz/=pn;const sy=y-rad-.82,m=boxMesh(1.625,1.625,12,'#8a9299',1,'#4b555e');m.position.set(x,sy,z);m.rotation.y=Math.atan2(px,pz);add(m);rod(x+px*5,z+pz*5,sy);rod(x-px*5,z-pz*5,sy);return}
  const m=boxMesh(rad*2+1.2,rad*2+1.2,1.4,gray,1,false);m.position.set(x,y,z);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dv);add(m)}
 /* ---------- NEC 2023 helper ---------- */
-function check(r){const out=[];const add=(st,o,art,t)=>out.push({st,id:o&&o.id,name:o?(o.name||TYPES[o.type].n):'',art,t});
+function check(r){const out=[];const add=(st,o,art,t,x)=>out.push(Object.assign({st,id:o&&o.id,name:o?(o.name||TYPES[o.type].n):'',art,t},x||{}));
  r.objs.forEach(o=>{const T=TYPES[o.type];if(!T)return;const b=bb(o);
   if(!T.struct&&(!boxIn(b,r)||b.y1>r.h+.5))add('bad',o,'—','Sits outside the room or goes through a wall or the ceiling. Move it inside.');
   if(!T.struct)blockers(o,r).forEach(p=>add('bad',o,'—','Runs into "'+(p.name||TYPES[p.type].n)+'". Move it clear of the '+(p.type==='beam'?'beam':'column')+'.'));
@@ -335,7 +348,7 @@ function check(r){const out=[];const add=(st,o,art,t)=>out.push({st,id:o&&o.id,n
    const inws=r.objs.filter(p=>p.id!==o.id&&!(LU&&LU.includes(p))&&hit(ws,bb(p)));
    inws.forEach(p=>{if(p.type==='pad'){add('chk',o,'110.26(A)','The edge of "'+(p.name||'pad')+'" reaches into the working space. A small pad edge is common; check it with your inspector, or measure the working space from the pad top.');return}if(cd.c===3&&cd.p&&p.id===cd.p.id&&cd.clear>=D-.5)return;add('bad',o,'110.26(A)','"'+(p.name||TYPES[p.type].n)+'"'+(p.type==='beam'?' (beam, bottom at '+ftin(p.y)+')':p.type==='col'?' (column)':'')+' is inside the working space ('+ftin(ws.W)+' wide, '+ftin(ws.H)+' high, '+ftin(D)+' deep).'+(p.type==='beam'?' It must be clear up to '+ftin(ws.H)+'.':''))});
    if(!inws.filter(p=>p.type!=='pad').length)add('ok',o,'110.26(A)(2)','Width '+ftin(ws.W)+' and height '+ftin(ws.H)+' are clear.');
-   if(o.handle!=null&&o.handle!==''&&+o.handle>79)add('bad',o,'240.24(A), 404.8(A)','Highest handle is '+ftin(+o.handle)+' above the floor. Keep it at 6\'-7" or lower.');
+   if(o.handle!=null&&o.handle!==''&&+o.handle>79)add('bad',o,'240.24(A), 404.8(A)','Highest handle is '+ftin(+o.handle)+' above the floor. Keep it at 6\'-7" or lower.',{meas:+o.handle,req:79});
    else if(o.handle!=null&&o.handle!=='')add('ok',o,'240.24(A), 404.8(A)','Highest handle '+ftin(+o.handle)+' is at or under 6\'-7".');
    const A=+o.a||0,AL=LU?Math.max(...LU.map(p=>+p.a||0)):A,WL=LU?ws.W:o.w;
    if(o.pid&&typeof pnDemand==='function'){const pn=(PM.panels||[]).find(p=>p.id===o.pid);if(pn){let D=null;try{D=pnDemand(pn)}catch(err){}if(D&&D.tot>0){const fa=D.famps;add(A&&fa>A?'bad':A?'ok':'info',o,'220.40, 408.30','Calculated load from panel schedule "'+(pn.name||'Panel')+'": '+Math.round(fa)+'A (demand, plus 25% of continuous loads)'+(A?(fa>A?', more than the '+A+'A rating.':', within the '+A+'A rating.'):'. Type the amps to compare.'))}}}
@@ -347,15 +360,15 @@ function check(r){const out=[];const add=(st,o,art,t)=>out.push({st,id:o&&o.id,n
   }});
  faceCheck(r,add);
  r.runs.forEach((run,i)=>{const g=route(run,r);if(!g)return;const nm='Run '+(i+1)+' ('+(run.size||'3/4"')+' '+(run.t||'EMT')+')',o={id:run.id,name:nm,type:'jbox'};const deg=Math.round(g.degs.reduce((a,b)=>a+b,0)+(+run.xb||0));
-  add(deg>360?'bad':'ok',o,CT[run.t||'EMT'].art,deg>360?deg+'° of bends: more than 360° between pull points. Add a pull box.':deg+'° of bends (360° or less between pull points).');
-  {const C=CT[run.t||'EMT'],mn=((run.t||'EMT')==='PVC'?OTH_R:STD_R)[run.size||'3/4"']||4,fm=bendMode(run)==='field';if(g.bends){const lo=Math.min(...g.rads);if(fm&&radOf(run)<mn-.05)add('bad',o,C.ba,'Bend radius '+IN(radOf(run))+'" is under the '+mn+'" minimum for '+(run.size||'3/4"')+' (Chapter 9, Table 2).');else if(g.tight)add('chk',o,C.ba,'Bends are too close together for a '+IN(radOf(run))+'" radius (tightest drawn is '+IN(lo)+'"). Leave more straight between them.');else add('ok',o,C.ba,'Bend radius '+IN(radOf(run))+'", '+(fm?'bent in the field':'factory elbows')+'.')}}
+  add(deg>360?'bad':'ok',o,CT[run.t||'EMT'].art,deg>360?deg+'° of bends: more than 360° between pull points. Add a pull box.':deg+'° of bends (360° or less between pull points).',{meas:deg+'°',req:'360° or less',unit:''});
+  {const C=CT[run.t||'EMT'],mn=((run.t||'EMT')==='PVC'||C.flex?OTH_R:STD_R)[run.size||'3/4"']||4,fm=bendMode(run)==='field';if(g.bends){const lo=Math.min(...g.rads);if(fm&&radOf(run)<mn-.05)add('bad',o,C.ba,'Bend radius '+IN(radOf(run))+'" is under the '+mn+'" minimum for '+(run.size||'3/4"')+' (Chapter 9, Table 2).',{meas:IN(radOf(run)),req:mn});else if(g.tight)add('chk',o,C.ba,'Bends are too close together for a '+IN(radOf(run))+'" radius (tightest drawn is '+IN(lo)+'"). Leave more straight between them.');else add('ok',o,C.ba,'Bend radius '+IN(radOf(run))+'", '+(fm?'bent in the field':'factory elbows')+'.')}}
   supCheck(run,g,o,add);
   r.objs.filter(p=>TYPES[p.type]&&TYPES[p.type].struct).forEach(p=>{const B=bb(p);let thru=false;for(let i=1;i<g.pts.length&&!thru;i++){const a=g.pts[i-1],c=g.pts[i],n=Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2])/2);for(let k=0;k<=n;k++){const t=n?k/n:0,x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t,z=a[2]+(c[2]-a[2])*t;if(x>B.x0+.1&&x<B.x1-.1&&y>B.y0+.1&&y<B.y1-.1&&z>B.z0+.1&&z<B.z1-.1){thru=true;break}}}
    if(thru)add('chk',o,'—','Goes through "'+(p.name||TYPES[p.type].n)+'". Change the run height or draw a path around it, or get an OK to core or sleeve it.')});
-  const W=(run.wires||[]).filter(w=>+w.n>0&&FC_THHN[w.s]);if(W.length&&(run.t||'EMT')==='EMT'){const n=W.reduce((t,w)=>t+(+w.n),0),A=W.reduce((t,w)=>t+(+w.n)*FC_THHN[w.s],0),pct=n===1?53:n===2?31:40,c=FC_EMT.find(x=>x[0]===(run.size||'3/4"'));if(c){const f=A/c[1]*100;add(f<=pct+1e-6?'ok':'bad',o,'Ch. 9 Table 1','Fill '+f.toFixed(1)+'% of '+pct+'% allowed ('+n+' THHN).')}}
+  const W=(run.wires||[]).filter(w=>+w.n>0&&FC_THHN[w.s]);if(W.length&&(run.t||'EMT')==='EMT'){const n=W.reduce((t,w)=>t+(+w.n),0),A=W.reduce((t,w)=>t+(+w.n)*FC_THHN[w.s],0),pct=n===1?53:n===2?31:40,c=FC_EMT.find(x=>x[0]===(run.size||'3/4"'));if(c){const f=A/c[1]*100;add(f<=pct+1e-6?'ok':'bad',o,'Ch. 9 Table 1','Fill '+f.toFixed(1)+'% of '+pct+'% allowed ('+n+' THHN).',{meas:f.toFixed(1)+'%',req:pct+'% or less'})}}
   const vd=runVD(run,r,g);if(vd)add(vd.pct>3?'chk':'ok',o,'210.19(A), 215.2(A) notes','Voltage drop '+vd.pct.toFixed(1)+'% ('+vd.vd.toFixed(1)+'V) at '+Math.round(vd.I)+'A over '+ftin(g.len)+' of #'+vd.s+' copper'+(vd.from?' (load: '+vd.from+')':'')+(vd.pct>3?'. Over the 3% the code recommends. Consider a bigger wire.':'.'));
   else if((run.wires||[]).length)add('info',o,'210.19(A), 215.2(A) notes','Type the load amps (or link the panel at either end to its schedule) to check voltage drop.')});
- return out}
+ return window.psRules?psRules.enrich(out,r):out}
 function runVD(run,r,g){if(typeof fcVD!=='function'||typeof FC_CM==='undefined')return null;const W=(run.wires||[]).filter(w=>+w.n>0&&FC_CM[w.s]);if(!W.length)return null;
  const s=W.map(w=>w.s).sort((a,b)=>FC_CM[b]-FC_CM[a])[0];let I=+run.amps||0,V=+run.vv||0,ph=run.ph||'',from='';
  const pn=[run.b,run.a].map(id=>r.objs.find(o=>o.id===id)).map(o=>o&&o.pid&&(PM.panels||[]).find(p=>p.id===o.pid)).find(Boolean);
@@ -396,7 +409,7 @@ function build(){const old=$$('r3v');if(old)old.remove();const r=room();if(!r)re
  d.innerHTML='<div class="r3top"><button data-r3a="close">Close</button><b class="r3nm">'+e(r.name)+'</b><span class="sp"></span>'+
   '<div class="r3seg"><button data-r3a="v3d" class="on">3D</button><button data-r3a="vtop">Top</button><button data-r3a="vfront">Front</button><button data-r3a="vside">Side</button><button data-r3a="viso">Iso</button></div>'+
   '<button data-r3a="undo">Undo</button><button data-r3a="redo">Redo</button><button data-r3a="ws" class="'+(SHOWWS?'on':'')+'">Working space</button></div><div id="r3cad" class="r3cad"></div>'+
-  '<div class="r3body"><div class="r3cv"><canvas id="r3c"></canvas><div id="r3lb"></div><div class="r3add"><span class="sub">Add</span>'+Object.keys(TYPES).map(k=>'<button data-r3add="'+k+'">'+e(k==='other'?'Pipe/duct':TYPES[k].n.replace('Pull or junction box','Box').replace('Column or support','Column').replace('Housekeeping pad','Pad'))+'</button>').join('')+'<button data-r3a="run">Conduit run</button><button data-r3a="door">Door</button></div><div id="r3tip" class="r3tip"></div></div>'+
+  '<div class="r3body"><div class="r3cv"><canvas id="r3c"></canvas><div id="r3lb"></div><div class="r3add"><span class="sub">Add</span>'+Object.keys(TYPES).map(k=>'<button data-r3add="'+k+'">'+e(k==='other'?'Pipe/duct':TYPES[k].n.replace('Pull or junction box','Box').replace('Column or support','Column').replace('Housekeeping pad','Pad').replace('Light fixture','Light'))+'</button>').join('')+'<button data-r3a="run">Conduit run</button><button data-r3a="door">Door</button></div><div id="r3tip" class="r3tip"></div></div>'+
   '<div class="r3side"><div class="r3tabs"><button data-r3s="room">Room</button><button data-r3s="sel">Selected</button><button data-r3s="nec">NEC check</button><button data-r3s="mat">Material</button></div><div id="r3p"></div></div></div>';
  document.body.appendChild(d);document.body.classList.add('r3on');init3d();side()}
 function init3d(){const T=window.THREE3,cv=$$('r3c'),ren=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));if(T.SRGBColorSpace)ren.outputColorSpace=T.SRGBColorSpace;
@@ -510,6 +523,7 @@ function side(){const p=$$('r3p');if(!p)return;const r=room();document.querySele
    '<h3>Load (for voltage drop)</h3><div class="r3row">'+fld('Load amps',tin('u.amps',run.amps||'','From the panel schedule'))+fld('Volts',sel('u.vv',run.vv||'',[['','From the panel'],['120','120V'],['208','208V'],['240','240V'],['277','277V'],['480','480V']]))+fld('Phase',sel('u.ph',run.ph||'',[['','From the panel'],['1','Single phase'],['3','Three phase']]))+'</div>'+(()=>{const v=g&&runVD(run,r,g);return v?'<p class="sub">Voltage drop '+v.pct.toFixed(1)+'% at '+Math.round(v.I)+'A on #'+v.s+(v.from?' ('+e(v.from)+')':'')+'.</p>':''})()+
    '<h3>Wires (THHN, for fill)</h3>'+(run.wires||[]).map((w,i)=>'<div class="r3row">'+fld('How many',tin('w.'+i+'.n',w.n))+fld('Size',sel('w.'+i+'.s',w.s,Object.keys(FC_THHN).map(s=>[s,'#'+s])))+'<button data-r3a="wdel" data-i="'+i+'">Remove</button></div>').join('')+'<button data-r3a="wadd">+ Add wires</button> <button data-r3a="udel">Delete run</button>'}
   else h='<p class="sub" style="margin-top:8px">Tap something in the room to change it, or add equipment with the buttons under the view.</p>'}
+ else if(SIDE==='nec'&&window.psRules)h=psRules.necHtml(r);
  else if(SIDE==='nec'){const c=check(r),ic={bad:'✗',ok:'✓',chk:'?',info:'•'},cl={bad:'#c1121f',ok:'#2b8a3e',chk:'#b26b00',info:'#55606a'};const by={};c.forEach(x=>{(by[x.name]=by[x.name]||[]).push(x)});
   h='<h3>NEC 2023 check</h3><p class="sub">A helper, not an inspection. Article numbers are for reference: check the code book and your inspector. Tap an item to select it.</p>'+(c.length?Object.keys(by).map(n=>'<div class="r3card" data-r3go="'+e(by[n][0].id)+'"><b>'+e(n)+'</b>'+by[n].map(x=>'<div class="r3ck" style="color:'+cl[x.st]+'"><i>'+ic[x.st]+'</i><span><small>'+e(x.art)+'</small> '+e(x.t)+'</span></div>').join('')+'</div>').join(''):'<p>Add equipment to check it.</p>')+
   '<p class="sub">Checks: working space depth, width and height (110.26(A)), things in the working space, entrance for large equipment (110.26(C)(2)), doors near 800A equipment (110.26(C)(3)), dedicated space above panels and switchboards (110.26(E)(1)), handle height (240.24(A), 404.8(A)), beams and columns in the way, bends between pull points (358.26, 344.26, 352.26), EMT fill (Chapter 9), voltage drop on runs with wires (informational notes to 210.19(A) and 215.2(A), recommendations only) and the calculated load from the panel schedule against the panel rating (220.40, 408.30).</p><button data-r3a="print">Print or PDF</button>'}
@@ -529,7 +543,7 @@ function setF(k,v,t){const r=room();const parts=k.split('.');let changed=true;
  if(changed){save();scene()}}
 function addObj(type){const r=room(),T=TYPES[type];snap();const n=r.objs.filter(o=>o.type===type).length+1;const o={id:uid(),type,name:(type==='panel'?'Panel ':type==='swbd'?'MSB ':type==='xfmr'?'T':type==='disc'?'Disc ':type==='mcc'?'MCC ':type==='jbox'?'Box ':type==='pad'?'Pad ':type==='beam'?'Beam ':type==='col'?'Column ':'Duct ')+n,w:T.w,d:T.d,h:T.h,y:T.y,x:r.w/2,z:T.foreign?r.l/2:T.d/2,rot:0,v:T.v,a:T.a||'',cond:'auto'};
  if(T.live&&o.type!=='xfmr'&&o.type!=='swbd'&&o.type!=='mcc')o.handle=o.y+o.h-6;
- if(type==='beam'){o.w=Math.round(r.w);o.y=Math.max(0,r.h-o.h);o.x=r.w/2;o.z=r.l/2}if(type==='col'){o.h=r.h;o.x=o.w/2+24;o.z=r.l/2}
+ if(type==='beam'){o.w=Math.round(r.w);o.y=Math.max(0,r.h-o.h);o.x=r.w/2;o.z=r.l/2}if(T.ceil){o.y=Math.max(0,r.h-o.h);o.x=r.w/2;o.z=r.l/2}if(type==='col'){o.h=r.h;o.x=o.w/2+24;o.z=r.l/2}
  /* find a free spot inside the walls */const busy=()=>r.objs.some(p=>hit(bb(o),bb(p)))||(type!=='beam'&&!boxIn(bb(o),r));let tries=0;while(tries<80&&busy()){o.x+=Math.max(type==='beam'?0:o.w,12)+6;if(o.x>r.w-o.w/2){o.x=type==='beam'?r.w/2:o.w/2+6;o.z+=24;if(o.z>r.l)o.z=12}tries++}
  r.objs.push(o);SEL=o.id;SIDE='sel';save();scene();side();tip('Drag it to move it. Tap Turn 90° to turn it.');setTimeout(()=>tip(''),3500)}
 function doc(){const r=room();draw3();const img=$$('r3c').toDataURL('image/jpeg',.9),c=check(r),rows=mats(r);
@@ -585,5 +599,5 @@ document.addEventListener('click',async ev=>{if(!$$('r3v'))return;const t=ev.tar
  else if(a==='print'){const ok=await printDoc(doc());if(!ok){const ok2=await dlSave(safeName(r.name)+'.html',doc());msg(ok2?'Saved. Open it to print.':'Printing is not available here.')}}});
 document.addEventListener('change',ev=>{if(!$$('r3v'))return;const t=ev.target;if(t.dataset&&t.dataset.r3f){snap();setF(t.dataset.r3f,t.value,t);if(/^(o\.(pid|cond|v|h|w|d|ov)|g\.|k\.size|u\.|r\.wall|d\.|w\.|q\.|s\.|p\.)/.test(t.dataset.r3f)||SIDE==='room')side()}});
 addEventListener('keydown',ev=>{if(!$$('r3v'))return;if(ev.target.closest&&ev.target.closest('input,select,textarea'))return;if(ev.key==='Escape'){if(TOOL==='pen'){penCancel()}else if(TOOL){TOOL=null;PICK=null;DRAW=[];tip('');scene();side()}else close()}if((ev.key==='Delete'||ev.key==='Backspace')&&SEL){const r=room(),o=obj(SEL);snap();if(o){objGone(o,r);r.objs=r.objs.filter(x=>x!==o);r.runs=r.runs.filter(x=>x.a!==o.id&&x.b!==o.id)}else r.runs=r.runs.filter(x=>x.id!==SEL);SEL=null;save();scene();side()}});
-window.ps3D={routePts,bankGeo,offsetPath,facePt,faceEntries,lineup,padOn,padOff,joinTo,penStart,penAdd,penEnd,penDone,penType,penCancel,concrete,banks,get PEN(){return PEN},get KD(){return KD},select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene,undo,redo,snap,save,room,obj,draw3,tip,get TOOL(){return TOOL},set TOOL(v){TOOL=v},get SEL(){return SEL},set SEL(v){SEL=v},get SIDE(){return SIDE},set SIDE(v){SIDE=v},get UNDO(){return UNDO},get REDO(){return REDO},ftin,parseIn,ftNum,IN,esc:e,OD,CT,SIZES,fld,tin,sel,front,axes,bankOf,members,stdR,bendMode,boxOff,SIDEF,uid};
+window.ps3D={routePts,bankGeo,offsetPath,facePt,faceEntries,lineup,padOn,padOff,joinTo,penStart,penAdd,penEnd,penDone,penType,penCancel,concrete,banks,get PEN(){return PEN},get KD(){return KD},select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene,pathAt,STD_R,OTH_R,undo,redo,snap,save,room,obj,draw3,tip,get TOOL(){return TOOL},set TOOL(v){TOOL=v},get SEL(){return SEL},set SEL(v){SEL=v},get SIDE(){return SIDE},set SIDE(v){SIDE=v},get UNDO(){return UNDO},get REDO(){return REDO},ftin,parseIn,ftNum,IN,esc:e,OD,CT,SIZES,fld,tin,sel,front,axes,bankOf,members,stdR,bendMode,boxOff,SIDEF,uid};
 })();

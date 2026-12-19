@@ -10,7 +10,7 @@ const css=document.createElement('style');css.textContent=
  '#r3v .r3cad .xy{margin-left:auto;font:600 14px/1.2 system-ui;color:#1d252c;background:#eef1f4;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:250px;text-align:center}'+
  '#r3v .r3cad button.on{background:#1d6fd6;color:#fff;border-color:#1557a8}'+
  '#r3ms{position:absolute;inset:0;pointer-events:none;overflow:hidden}#r3ms span{position:absolute;transform:translate(-50%,-50%);background:#1d252c;color:#fff;border-radius:6px;padding:2px 7px;font:700 13px/1.3 system-ui;white-space:nowrap}'+
- '#r3ms span.pin{background:#c1121f;transform:translate(-50%,-110%);border:2px solid #fff;cursor:pointer;pointer-events:auto}#r3ms span.pin.chk{background:#b26b00}';
+ '#r3ms span.pin{background:#c1121f;transform:translate(-50%,-110%);border:2px solid #fff;cursor:pointer;pointer-events:auto}#r3ms span.pin.chk{background:#b26b00}#r3ms span.bl{background:#fff;color:#1d252c;border:1px solid #1d6fd6;font-size:12px;transform:translate(-50%,-140%)}';
 document.head.appendChild(css);
 const LENS={norm:32,ortho:2};
 function bar(){const b=$$('r3cad');if(!b)return;const t=P().TOOL;
@@ -52,6 +52,7 @@ function scr(p){const V=P().V,T=V.T,cv=$$('r3c'),v=new T.Vector3(p[0],p[1],p[2])
 function overlay(){const el=$$('r3ms');if(!el)return;let h='';const F=P().ftin;
  if(S.lay.msr)S.msr.forEach(m=>{const c=scr([(m.a[0]+m.b[0])/2,(m.a[1]+m.b[1])/2,(m.a[2]+m.b[2])/2]);if(c)h+='<span style="left:'+c[0]+'px;top:'+c[1]+'px">'+mtext(m)+'</span>'});
  if(S.lay.pins&&window.psRules&&psRules.pinList)psRules.pinList().forEach(p=>{const c=scr(p.p);if(c)h+='<span class="pin '+(p.st==='chk'?'chk':'')+'" data-cadpin="'+p.i+'" style="left:'+c[0]+'px;top:'+c[1]+'px">'+p.n+'</span>'});
+ if(S.lay.msr&&window.psRules&&psRules.labels)psRules.labels().forEach(x=>{const c=scr(x.p);if(c)h+='<span class="bl" style="left:'+c[0]+'px;top:'+c[1]+'px">'+x.t+'</span>'});
  el.innerHTML=h}
 function len(a,b){return Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])}
 function inch(v){const F=P().ftin,x=Math.round(v*4)/4,w=Math.floor(x/12),i=x-w*12;return (w?w+"'-":'')+String(+i.toFixed(2))+'"'}
@@ -97,7 +98,8 @@ function secAround(){const ps=P(),r=ps.room(),o=ps.obj(ps.SEL),run=r.runs.find(x
  else if(run){const g=ps.route(run,r);if(g){const xs=[],ys=[],zs=[];g.pl.forEach(s=>[s[0],s[1]].forEach(p=>{xs.push(p[0]);ys.push(p[1]);zs.push(p[2])}));b={x0:Math.min(...xs)-24,x1:Math.max(...xs)+24,z0:Math.min(...zs)-24,z1:Math.max(...zs)+24,y1:Math.min(r.h,Math.max(...ys)+24)}}}
  if(!b){ps.tip('Select something first.');setTimeout(()=>ps.tip(''),2500);return}S.sec=Object.assign({on:true},b)}
 function setSide(k){const ps=P();ps.SIDE=k;ps.side()}
-document.addEventListener('click',ev=>{if(!$$('r3v'))return;const pin=ev.target.closest('[data-cadpin]');if(pin&&window.psRules){psRules.goPin(+pin.dataset.cadpin);return}
+document.addEventListener('pointerdown',ev=>{if(!$$('r3v'))return;const pin=ev.target.closest&&ev.target.closest('[data-cadpin]');if(pin&&window.psRules){ev.preventDefault();ev.stopPropagation();psRules.goPin(+pin.dataset.cadpin)}},true);
+document.addEventListener('click',ev=>{if(!$$('r3v'))return;
  const b=ev.target.closest('[data-cad]');if(!b)return;const a=b.dataset.cad,ps=P(),r=ps.room();
  if(a==='measure'){if(ps.TOOL==='measure'){ps.TOOL=null;S.mpt=null;ps.tip('')}else{ps.TOOL='measure';S.mpt=null;ps.tip('Tap the first point. It snaps to conduit center lines and box corners.')}ps.scene();ps.side()}
  else if(a==='mclear'){S.msr=[];S.mpt=null;ps.scene()}
