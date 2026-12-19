@@ -1,5 +1,5 @@
 /* ---------- conduit engine hookup: panel face layout + strut stand-off (dev) ---------- */
-const STRUTS=[['free','No wall'],['wall','Flat on wall'],['shallow','13/16" strut'],['deep','1-5/8" strut']];
+const STRUTS=[['free','No wall'],['wall','Flat on wall'],['shallow','7/8" thin strut'],['deep','1-5/8" thick strut']];
 const SPACES=[['locknut','Locknuts'],['strap','Strut straps'],['custom','My own']];
 const ALIGNS=[['center','Center'],['left','Left'],['right','Right']];
 function layFace(bk,A){return SIDEF(bk.face)?{W:A.d,D:A.h}:{W:A.w,D:A.d}}

@@ -47,7 +47,7 @@ L=C.faceLayout({W:6,D:5.75},[{size:'1"'},{size:'1"'},{size:'1"'},{size:'1"'}],{m
 L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'},{size:'3/4"'},{size:'3/4"'},{size:'3/4"'}],{mode:'locknut',rows:2,gap:.25});ok('two rows',L.slots[2].row===1&&L.slots[2].v>L.slots[0].v,L.slots);
 // strut stand-off: deep strut, box on the same strut: run center 1.625+OD/2 off wall; knockout at 1.625+v; offset = v-OD/2
 L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'}],{mode:'locknut',strut:'deep'});const s0=L.slots[0];ok('deep strut run off wall',near(s0.wall.run,1.625+.922/2));ok('offset into knockout',near(s0.wall.offset,s0.v-.922/2),s0);
-L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'}],{mode:'locknut',strut:'shallow'});ok('shallow strut run off wall',near(L.slots[0].wall.run,.8125+.461));
+L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'}],{mode:'locknut',strut:'shallow'});ok('shallow strut run off wall',near(L.slots[0].wall.run,.875+.461));
 // box on deep strut, conduit on shallow strut: offset grows by the depth difference
-L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'}],{mode:'locknut',strut:'shallow',boxOff:1.625});ok('mixed strut offset',near(L.slots[0].wall.offset,1.625+L.slots[0].v-(.8125+.461)));
+L=C.faceLayout({W:20,D:5.75},[{size:'3/4"'}],{mode:'locknut',strut:'shallow',boxOff:1.625});ok('mixed strut offset',near(L.slots[0].wall.offset,1.625+L.slots[0].v-(.875+.461)));
 console.log(pass+' pass, '+fail+' fail');process.exit(fail?1:0);

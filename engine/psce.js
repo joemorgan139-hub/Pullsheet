@@ -15,7 +15,7 @@ const OD_PIPE={'1/2"':.84,'3/4"':1.05,'1"':1.315,'1-1/4"':1.66,'1-1/2"':1.9,'2"'
 /* steel conduit locknut outside diameters, one manufacturer's published table (media.onlinecomponents.com/productfiles/mf-hu/b39.pdf). A starting value, editable. */
 const LOCKNUT={'1/2"':1.125,'3/4"':1.390625,'1"':1.71875,'1-1/4"':2.0625,'1-1/2"':2.375,'2"':2.890625,'2-1/2"':3.46875,'3"':4.1875,'3-1/2"':4.6875,'4"':5.28125};
 /* generic strut channel profiles, depth off the mounting surface */
-const STRUT={deep:{n:'1-5/8" deep strut',depth:1.625,width:1.625},shallow:{n:'13/16" shallow strut',depth:.8125,width:1.625},none:{n:'Strapped to the wall',depth:0,width:0}};
+const STRUT={deep:{n:'1-5/8" deep strut',depth:1.625,width:1.625},shallow:{n:'7/8" thin strut',depth:.875,width:1.625},none:{n:'Strapped to the wall',depth:0,width:0}};
 /* NEC 2023 Chapter 9 Table 2 radius to centerline: one-shot/full-shoe column and other-bends column */
 const R_STD={'1/2"':4,'3/4"':4.5,'1"':5.75,'1-1/4"':7.25,'1-1/2"':8.25,'2"':9.5,'2-1/2"':10.5,'3"':13,'3-1/2"':15,'4"':16};
 const R_OTH={'1/2"':4,'3/4"':5,'1"':6,'1-1/4"':8,'1-1/2"':10,'2"':12,'2-1/2"':15,'3"':18,'3-1/2"':21,'4"':24};

@@ -34,7 +34,7 @@ ok('offset is two 30 degree bends',G.g[0].degs.length===2&&G.g[0].degs.every(d=>
 ok('knockout stays where it was',near(G.g[0].pts[0][2],v0,1e-3),G.g[0].pts[0]);
 const txt=await p.locator('#r3p').innerText();ok('card explains the offset',/off the wall/.test(txt)&&/offset at 30/.test(txt),txt.slice(0,600));
 await p.selectOption('#r3p [data-r3f="g.lstrut"]','shallow');await p.waitForTimeout(200);G=await geo();
-const top2=G.g[0].pts[G.g[0].pts.length-1][2];ok('shallow strut: 13/16 + OD/2',near(top2,.8125+.461,1e-3),top2);
+const top2=G.g[0].pts[G.g[0].pts.length-1][2];ok('thin strut: 7/8 + OD/2',near(top2,.875+.461,1e-3),top2);
 // spacing too tight -> locknut clearance finding with measured and required
 await p.selectOption('#r3p [data-r3f="g.lmode"]','custom');await p.waitForTimeout(200);
 await p.selectOption('#r3p [data-r3f="g.size"]','2"');await p.waitForTimeout(150);
