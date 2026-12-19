@@ -25,7 +25,11 @@ rep(" else if(parts[0]==='g'){const run=r.runs.find(x=>x.id===SEL),bk=bankOf(run
 # locknut clearance check (installation clearance, not an NEC rule)
 rep("if(d<need-.01)add('chk',o,'—','Runs '+(a.i+1)+' and '+(b.i+1)+' are '+IN(d)+'\" apart on center at the '+f+'. Check the knockouts, locknuts and connectors fit ('+IN(need)+'\" or more is safer).')}})})}",
     "if(d<need-.01)add('chk',o,'—','Runs '+(a.i+1)+' and '+(b.i+1)+' are '+IN(d)+'\" apart on center at the '+f+'. Check the knockouts, locknuts and connectors fit ('+IN(need)+'\" or more is safer).');else if(window.psCE){const ln=(psCE.locknut(a.run.size||'3/4\"')+psCE.locknut(b.run.size||'3/4\"'))/2;if(d<ln-.01)add('chk',o,'Clearance','Runs '+(a.i+1)+' and '+(b.i+1)+' are '+IN(d)+'\" on center at the '+f+'; their locknuts need '+IN(ln)+'\". Measured '+IN(d)+'\", required '+IN(ln)+'\". Spread them (Spacing: Locknuts clear) or use a smaller gap fitting.')}}})})}")
-rep("dbg('build 2026-12-14n-ipadupdate');","dbg('build 2026-12-19ce1-dev');")
+rep("dbg('build 2026-12-14n-ipadupdate');","dbg('build 2026-12-19test-conduit1');")
+# test copy: Office mode by default everywhere, a TEST COPY tag, and an honest update message
+rep("return m==='field'||m==='office'?m:(isPad()?'field':'office')","return m==='field'||m==='office'?m:(isPad()&&!window.PS_TEST?'field':'office')")
+rep("same:'You are on the newest build'","test:'This is the test copy. It does not update itself: Claude sends a new test copy when there are changes.',same:'You are on the newest build'")
+rep("<script>\nconst $=s=>document.querySelector(s);","<script>window.PS_TEST=1;</script>\n<div id=\"psTestTag\" style=\"position:fixed;left:8px;bottom:8px;z-index:99999;background:#c1121f;color:#fff;font:700 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:8px;opacity:.85;pointer-events:none\">TEST COPY</div>\n<script>\nconst $=s=>document.querySelector(s);")
 eng=open('/home/user/ce/psce.js').read()
 i=s.rfind("</body>\n</html>");s=s[:i]+"<script>\n"+eng+"\n</script>\n</body>\n</html>"
 open('/tmp/merge/d80.html','w').write(s);print('ok')
