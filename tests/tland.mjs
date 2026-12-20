@@ -58,6 +58,13 @@ await p.click('[data-ezh="ceil"]');await W();u=await ev(()=>{const r=ps3D.room()
 await p.click('[data-ezh="under"]');await W();u=await ev(()=>{const r=ps3D.room();return ps3D.route(r.runs[0],r).E});ok('Under the floor',u===-12,u);
 await p.fill('[data-ezhf="1"]','7\'');await p.dispatchEvent('[data-ezhf="1"]','change');await W();u=await ev(()=>{const r=ps3D.room();return ps3D.route(r.runs[0],r).E});ok('typed height 7 ft',u===84,u);
 await p.click('[data-ezh="low"]');await W();await p.click('[data-ez="a:f:right"]');await W();u=await ev(()=>{const r=ps3D.room(),x=r.runs[0];return{ea:x.ea,E:ps3D.route(x,r).E}});ok('changing the face keeps it just above the boxes',u.ea===1&&u.E<100,u);
+u=await ev(()=>{const rm=ps3D.newRoom('Xfmr room',300,180,120);ps3D.close();ps3D.open(rm.id);rm.objs=[];rm.doors=[];const add=(t,o)=>{ps3D.addObj(t);Object.assign(rm.objs[rm.objs.length-1],o);return rm.objs[rm.objs.length-1]};
+ const T=add('xfmr',{x:50,name:'T-1'}),Pn=add('panel',{x:200,y:30,name:'LP-1'});const run={id:ps3D.uid(),a:T.id,b:Pn.id,size:'1"',t:'EMT',wires:[]};rm.runs.push(run);psNewRun(run,rm);
+ psEasy3D.ezAct(run,rm,'b','f','bottom');const g=ps3D.route(run,rm),ys=g.pts.map(q=>q[1]),R=ps3D.radOf(run);
+ const P2=add('panel',{x:120,z:150,y:0,name:'MDP'});const run2={id:ps3D.uid(),a:T.id,b:P2.id,size:'1"',t:'EMT',wires:[]};rm.runs.push(run2);psNewRun(run2,rm);psEasy3D.ezAct(run2,rm,'b','f','bottom');const g2=ps3D.route(run2,rm);
+ return{af:run.af,bf:run.bf,E:g.E,maxY:Math.max(...ys),py:Pn.y,ty:T.y+T.h,R,last:g.pts[g.pts.length-1][1],prev:g.pts[g.pts.length-2][1],af2:run2.af,E2:g2.E}});
+ok('transformer to the bottom of a panel: leaves the transformer side and stays below the panel',u.bf==='bottom'&&(u.af==='right'||u.af==='left')&&u.maxY<=u.py+1e-6&&Math.abs(u.E-(u.py-u.R-2))<.3&&u.prev<u.last,u);
+ok('panel on the floor, bottom entry: runs under the floor',u.E2===-12,u);
 if(SHOT){await ev(()=>{const r=ps3D.room();r.runs.forEach(x=>{x.af='top';delete x.ao;delete x.ad});r.runs.forEach(x=>psEasy3D.land(x,'a',r,'auto',true));const A=r.objs[0];ps3D.SEL=null;ps3D.view('3d');const V=ps3D.V;V.tgt.set(A.x,A.y+A.h,A.z);V.dist=70;V.yaw=-.5;V.pit=.35;ps3D.scene();ps3D.side()});await W(500);await p.screenshot({path:SHOT});
  await ev(()=>ps3D.select(ps3D.room().runs[0].id));await W(300);await p.screenshot({path:SHOT.replace('.png','_card.png')})}
 ok('no page errors',errs.length===0,errs);

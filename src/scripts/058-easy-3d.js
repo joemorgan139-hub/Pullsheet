@@ -112,7 +112,7 @@ function ezAct(run,r,en,k,v){const ps=P(),I=endInfo(run,en);if(!I)return;const l
  else if(k==='d')run[en+'d']=R4(v==='back'?Math.min(I.o.d/2,ln/2+.75):v==='front'?Math.max(I.o.d/2,I.o.d-ln/2-.75):I.o.d/2);
  else if(k==='h')run[en+'dn']=R4(v==='top'?Math.min(I.o.h/2,ln/2+2):v==='bot'?Math.max(I.o.h/2,I.o.h-ln/2-2):I.o.h/2);
  else if(k==='next')land(run,en,r,I.off);
- if(run.ea)setLow(run,r);if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()}
+ if(run.ea)setLow(run,r,k==='f'?en:null);if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()}
 (window.psCADrun=window.psCADrun||[]).unshift((run,r)=>run.bk?'':landCard(run,r));
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ez]');if(!b||!$$('r3v'))return;ev.preventDefault();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;const q=b.dataset.ez.split(':');ezAct(run,r,q[0],q[1],q[2])},true);
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.ezf||!$$('r3v'))return;ev.stopImmediatePropagation();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;const q=t.dataset.ezf.split(':'),en=q[0],k=q[1],I=endInfo(run,en);if(!I)return;
@@ -121,17 +121,21 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.
 /* ---------- run height: just above the boxes (default for new runs), straight across, near the ceiling, under the floor ---------- */
 function lowE(run,r){const ps=P(),A=ps.obj(run.a),B=run.b&&ps.obj(run.b);if(!A)return null;const af=run.af||'top',bf=run.bf||'top';
  if(af==='bottom'&&(!B||bf==='bottom'))return -12;
+ const Rb=(()=>{try{return ps.radOf(run)}catch(x){return 6}})();if(B&&(af==='bottom'||bf==='bottom')){const L=bf==='bottom'?B:A,Eb=L.y-Rb-2;return Eb<Rb+2?-12:Math.round(Eb*4)/4}
  const R=(()=>{try{return ps.radOf(run)}catch(x){return 6}})(),ex=(o,f,off,dn,bk)=>{const q=ps.facePt(o,f,off,dn,bk);return f==='top'?q.p[1]+R+2:q.p[1]};
  const ta=ex(A,af,run.ao,run.adn,run.ad);if(!B)return Math.min(r.h-2,ta);const tb=ex(B,bf,run.bo,run.bdn,run.bd);
  if(ps.OUTF(af)&&ps.OUTF(bf)&&Math.abs(ta-tb)<1)return Math.round(ta*4)/4;
  return Math.round(Math.min(r.h-2,Math.max(ta,tb,(af==='bottom'||bf==='bottom')?Math.max(A.y+A.h,B.y+B.h)+6:0))*4)/4}
-function setLow(run,r){let E=lowE(run,r);if(E==null)return;if(E>0){const ps=P(),ln=LN(run),oth=r.runs.filter(x=>x!==run&&!x.bk&&[x.a,x.b].some(id=>id&&(id===run.a||id===run.b))).map(x=>{const g=ps.route(x,r);return g?[g.E,LN(x)]:null}).filter(Boolean);for(let k=0;k<40&&oth.some(([e,l])=>Math.abs(e-E)<(l+ln)/2+.25-1e-6);k++)E=Math.round((E+.25)*4)/4;E=Math.min(E,r.h-2)}if(E===-12&&(run.af||'top')==='bottom'&&(run.bf||'top')==='bottom')delete run.e;else run.e=E;run.ea=1}
+function fixFaces(run,r,changed){const ps=P();const A=ps.obj(run.a),B=run.b&&ps.obj(run.b);if(!A||!B)return;['a','b'].forEach(en=>{const ot=en==='a'?'b':'a';if(en===changed||(run[ot+'f']||'top')!=='bottom'||(run[en+'f']||'top')!=='top')return;const o=en==='a'?A:B,q=en==='a'?B:A,E=lowE(run,r);if(E==null)return;
+  if(E<0){run[en+'f']='bottom';land(run,en,r,'auto');return}if(o.y+o.h<=E+.5)return;const X=ps.axes(o),dx=(q.x-o.x)*X.Rt[0]+(q.z-o.z)*X.Rt[2];run[en+'f']=dx>=0?'right':'left';delete run[en+'d'];const ln=LN(run);
+  run[en+'dn']=Math.round(Math.max(ln/2+1,Math.min(o.h-ln/2-1,o.y+o.h-E))*4)/4;land(run,en,r,'auto')})}
+function setLow(run,r,changed){fixFaces(run,r,changed);let E=lowE(run,r);if(E==null)return;const dn=(run.af==='bottom'||run.bf==='bottom')?-1:1;if(E>0){const ps=P(),ln=LN(run),oth=r.runs.filter(x=>x!==run&&!x.bk&&[x.a,x.b].some(id=>id&&(id===run.a||id===run.b))).map(x=>{const g=ps.route(x,r);return g?[g.E,LN(x)]:null}).filter(Boolean);for(let k=0;k<40&&oth.some(([e,l])=>Math.abs(e-E)<(l+ln)/2+.25-1e-6);k++)E=Math.round((E+.25*dn)*4)/4;E=Math.min(E,r.h-2)}if(E===-12&&(run.af||'top')==='bottom'&&(run.bf||'top')==='bottom')delete run.e;else run.e=E;run.ea=1}
 function hgtCard(run,r){const ps=P(),g=ps.route(run,r),E=g?g.E:run.e,B=(k,l,on)=>'<button data-ezh="'+k+'"'+(on?' class="on"':'')+'>'+l+'</button>',mode=run.ea?'low':E<=0?'under':E>=r.h-14?'ceil':'typed';
  return '<div class="r3card" style="cursor:default"><b>Height of the run</b><p class="sub">Where the conduit runs between the two ends. It does not have to go to the ceiling.</p><div class="r3row" style="flex-wrap:wrap">'+B('low','Just above the boxes',mode==='low')+B('ceil','Near the ceiling',mode==='ceil')+B('under','Under the floor',mode==='under')+'<label class="sub r3f">Height above the floor<input data-ezhf="1" value="'+ps.esc(E!=null?ps.ftin(E):'')+'"></label></div></div>'}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ezh]');if(!b||!$$('r3v'))return;ev.preventDefault();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;const k=b.dataset.ezh;ps.snap();
  if(k==='low')setLow(run,r);else{delete run.ea;if(k==='ceil')run.e=r.h-12;else if(k==='under')run.e=-12}if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()},true);
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!$$('r3v'))return;const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;
- if(t.dataset.r3f==='u.e'){delete run.ea;return}
+ if(t.dataset.r3f==='u.e'){delete run.ea;return}if((t.dataset.r3f==='u.af'||t.dataset.r3f==='u.bf')&&run.ea){const en=t.dataset.r3f==='u.af'?'a':'b';setTimeout(()=>{setLow(run,r,en);if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()},0);return}
  if(t.dataset.ezhf){ev.stopImmediatePropagation();const x=ps.parseIn(ps.ftNum(t.value),null);if(x==null){ps.side();return}ps.snap();delete run.ea;run.e=Math.round(x*4)/4;if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()}},true);
 /* ---------- build a run piece by piece: straights of a set length, bends of a set angle, turned up/down/left/right ---------- */
 const PV={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
