@@ -16,17 +16,22 @@ const scr=id=>ev(id=>{const V=ps3D.V,T=V.T,o=ps3D.obj(id),cv=document.getElement
 // ---------- easy 3D ----------
 const ids=await ev(()=>{const rm=ps3D.newRoom('Easy room',240,144,120);ps3D.open(rm.id);rm.objs=[];rm.doors=[];const add=(t,o)=>{ps3D.addObj(t);Object.assign(rm.objs[rm.objs.length-1],o);return rm.objs[rm.objs.length-1]};
  const A=add('panel',{x:40,z:12,name:'LP-1'}),B=add('jbox',{x:200,z:12,y:84,name:'JB-1'});ps3D.SEL=null;ps3D.scene();ps3D.side();return{A:A.id,B:B.id}});await W(400);
-let u=await ev(()=>{const v=document.getElementById('r3v'),vis=s=>{const x=v.querySelector(s);return !!x&&getComputedStyle(x).display!=='none'};return{simple:v.classList.contains('r3simple'),beam:vis('[data-r3add="beam"]'),panel:vis('[data-r3add="panel"]'),run:vis('[data-r3a="run"].pri'),layers:vis('[data-cad="layers"]'),measure:vis('[data-cad="measure"]'),g:document.getElementById('r3guide').textContent}});
-ok('Simple mode is the default: rarely used buttons hidden, main ones shown',u.simple&&!u.beam&&u.panel&&u.run&&!u.layers&&u.measure,u);
-ok('guide strip says what to do next',/Conduit run, then the panel/.test(u.g),u.g);
-await p.click('#r3guide [data-easy="runbtn"]');await W();
+let u=await ev(()=>{const v=document.getElementById('r3v'),vis=s=>{const x=v.querySelector(s);return !!x&&x.getClientRects().length>0};return{simple:v.classList.contains('r3simple'),beam:vis('[data-r3add="beam"]'),panel:vis('[data-r3add="panel"]'),run:vis('[data-r3a="run"].pri'),layers:vis('[data-cad="layers"]'),measure:vis('[data-cad="measure"]'),menu:vis('[data-easy="menu"]'),eq:vis('[data-easy="eq"]'),side:getComputedStyle(v.querySelector('.r3side')).display,g:document.getElementById('r3guide').textContent}});
+ok('Simple mode is the default (beta09f): only Conduit run, Equipment and one Menu; no side panel until something is picked',u.simple&&!u.beam&&!u.panel&&u.run&&!u.layers&&!u.measure&&u.menu&&u.eq&&u.side==='none',u);
+ok('guide strip says what to do next',/Conduit run below, then the panel/.test(u.g),u.g);
+await p.click('#r3v [data-easy="eq"]');await W(150);u=await ev(()=>{const v=document.getElementById('r3v'),vis=s=>{const x=v.querySelector(s);return !!x&&getComputedStyle(x).display!=='none'};return{panel:vis('[data-r3add="panel"]'),beam:vis('[data-r3add="beam"]')}});ok('Equipment opens the equipment buttons',u.panel&&!u.beam,u);
+await p.click('#r3v [data-easy="eq"]');await W(150);
+await p.click('#r3v [data-easy="menu"]');await W(150);u=await ev(()=>[...document.querySelectorAll('#r3menu [data-easym]')].map(b=>b.dataset.easym));ok('one Menu holds views, code check, material, working space, measure and all tools',['vfront','nec','mat','ws:all','measure','full'].every(k=>u.includes(k)),u);
+await p.click('#r3menu [data-easym="nec"]');await W(150);u=await ev(()=>({sd:ps3D.SIDE,m:!!document.getElementById('r3menu'),x:!!document.querySelector('#r3p [data-easy="sidex"]')}));ok('Code check from the menu opens it with a close button; menu closes',u.sd==='nec'&&!u.m&&u.x,u);
+await p.click('#r3p [data-easy="sidex"]');await W(150);
+await p.click('#r3v .r3add [data-r3a="run"]');await W();
 ok('step 1 of 2 shown after tapping Conduit run',/Step 1 of 2/.test(await p.locator('#r3guide').innerText()));
 let q=await scr(ids.A);await p.mouse.click(q[0],q[1]);await W(250);
 ok('step 2 of 2 names the panel it starts from',/Step 2 of 2[\s\S]*LP-1/.test(await p.locator('#r3guide').innerText()),await p.locator('#r3guide').innerText());
 q=await scr(ids.B);await p.mouse.click(q[0],q[1]);await W(300);
 u=await ev(()=>{const r=ps3D.room(),run=r.runs[0];return{n:r.runs.length,sup:(run&&run.sup||[]).length,supt:run&&run.supt,side:document.getElementById('r3p').innerHTML,g:document.getElementById('r3guide').textContent}});
 ok('two taps make the run, with supports already placed at code spacing',u.n===1&&u.sup>=2&&u.supt==='strap',u);
-ok('selected run: next-steps card first, advanced cards folded under More options',/Next steps for this run/.test(u.side)&&/<details class="r3more"/.test(u.side)&&u.side.indexOf('Knockouts')>u.side.indexOf('<details'),u.side.slice(0,300));
+ok('selected run: size, type and which way on top; the rest folded under "More for this run"',/Which way it goes/.test(u.side)&&/data-r3f="u.size"/.test(u.side)&&/More for this run/.test(u.side)&&u.side.indexOf('Knockouts')>u.side.indexOf('<details')&&u.side.indexOf('Where it leaves and lands')>u.side.indexOf('<details'),u.side.slice(0,300));
 ok('right after the taps the strip asks to check the path (beta09e)',/Check the path/.test(u.g),u.g);await p.click('#r3guide [data-ezp="keep"]');await W(200);u.g=await ev(()=>document.getElementById('r3guide').textContent);
 ok('guide shows the run summary with code check status',/Run 1/.test(u.g)&&/supports/.test(u.g),u.g);
 await p.selectOption('[data-r3f="u.size"]','1"');await W(200);
@@ -37,7 +42,7 @@ ok('equipment shows "Run conduit from here"',await p.locator('#r3guide [data-eas
 await p.click('#r3guide [data-easy="runfrom"]');await W();
 u=await ev(()=>({T:ps3D.TOOL,P:ps3D.PICK,g:document.getElementById('r3guide').textContent}));ok('Run conduit from here skips step 1',u.T==='run'&&u.P&&/Step 2 of 2/.test(u.g),u);
 await p.click('#r3guide [data-easy="cancel"]');await W();ok('Cancel stops the tool',await ev(()=>!ps3D.TOOL));
-await p.click('#r3v [data-easy="mode"]');await W();
+await p.click('#r3v [data-easy="menu"]');await W(150);await p.click('#r3menu [data-easym="full"]');await W();
 u=await ev(()=>{const v=document.getElementById('r3v');return{simple:v.classList.contains('r3simple'),full:localStorage.getItem('ps3d:easy:full')}});ok('All tools switch shows everything and is remembered',!u.simple&&u.full==='1',u);
 await p.click('#r3v [data-easy="mode"]');await W();
 // ---------- gaps ----------

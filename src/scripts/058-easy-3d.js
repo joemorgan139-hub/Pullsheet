@@ -6,14 +6,22 @@
 const P=()=>window.ps3D,$$=id=>document.getElementById(id),LS='ps3d:easy';
 const E={get full(){return localStorage.getItem(LS+':full')==='1'},set full(v){localStorage.setItem(LS+':full',v?'1':'0')},
  get low(){return localStorage.getItem(LS+':low')!=='0'},
- get autoSup(){return localStorage.getItem(LS+':autosup')!=='0'},set autoSup(v){localStorage.setItem(LS+':autosup',v?'1':'0')},more:false,adv:false};
+ get autoSup(){return localStorage.getItem(LS+':autosup')!=='0'},set autoSup(v){localStorage.setItem(LS+':autosup',v?'1':'0')},more:false,adv:false,eq:false,menu:false,secs:new Set(),
+ get ws(){return localStorage.getItem(LS+':ws')||'sel'},set ws(v){localStorage.setItem(LS+':ws',v)}};
 const css=document.createElement('style');css.textContent=
  '#r3guide{position:absolute;left:10px;right:10px;top:10px;z-index:6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:2px solid #1d6fd6;border-radius:12px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.12);font:600 16px/1.3 system-ui;color:#1d252c}'+
  '#r3guide .st{background:#1d6fd6;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}#r3guide .tx{flex:1;min-width:220px}#r3guide .ok{color:#2b8a3e}#r3guide .bad{color:#c1121f}#r3guide .wn{color:#b26b00}'+
  '#r3guide{pointer-events:none}#r3guide button{min-height:44px;font-size:15px;pointer-events:auto}#r3guide button.pri{background:#1d6fd6;color:#fff;border-color:#1557a8}'+
  '#r3v.r3g .r3tip{top:84px!important}'+
  '#r3v [data-ez].on{background:#1d6fd6;color:#fff;border-color:#1557a8}'+'#r3v .r3add button.pri{background:#1d6fd6;color:#fff;border-color:#1557a8;font-weight:700}'+
- '#r3v.r3simple .r3add button.adv{display:none}#r3v.r3simple.r3moreon .r3add button.adv{display:inline-flex}'+
+ '#r3v.r3simple .r3add button.adv{display:none}#r3v.r3simple.r3eqon.r3moreon .r3add button.adv{display:inline-flex}'+
+'#r3v.r3simple button{min-height:52px;font-size:17px;border-radius:12px;align-items:center;justify-content:center}#r3v.r3simple .r3f input,#r3v.r3simple .r3f select{min-height:52px;font-size:17px}#r3v.r3simple #r3p h3{font-size:17px}#r3v.r3simple #r3p{padding:10px 14px 20px}'+
+'#r3v.r3simple .r3cad,#r3v.r3simple .r3tabs,#r3v.r3simple .r3top [data-r3a="vfront"],#r3v.r3simple .r3top [data-r3a="vside"],#r3v.r3simple .r3top [data-r3a="viso"],#r3v.r3simple .r3top [data-r3a="ws"],#r3v.r3simple .r3top [data-easy="mode"]{display:none}'+
+'#r3v.r3simple .r3seg [data-r3a="vtop"]{border-radius:0 12px 12px 0}#r3v.r3simple.r3nosel .r3side{display:none}#r3v .r3top [data-easy="menu"]{display:none}#r3v.r3simple .r3top [data-easy="menu"]{display:inline-flex;margin-left:auto;font-weight:700}'+
+'#r3v.r3simple .r3add>.sub,#r3v.r3simple .r3add button[data-r3add],#r3v.r3simple .r3add [data-easy="more"],#r3v.r3simple .r3add [data-r3a="door"]{display:none}#r3v.r3simple.r3eqon .r3add button[data-r3add]:not(.adv),#r3v.r3simple.r3eqon .r3add [data-easy="more"],#r3v.r3simple.r3eqon .r3add [data-r3a="door"]{display:inline-flex}#r3v .r3add [data-easy="eq"]{display:none}#r3v.r3simple .r3add [data-easy="eq"]{display:inline-flex}#r3v.r3simple .r3add{left:12px;right:auto;max-width:calc(100% - 24px)}'+
+'#r3menu{position:absolute;right:10px;z-index:30;background:#fff;border:2px solid #1d6fd6;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:10px 12px;width:340px;max-width:92vw;max-height:80vh;overflow:auto}#r3menu p{margin:8px 2px 4px;font:700 13px system-ui;color:#5c6670;text-transform:uppercase;letter-spacing:.04em}#r3menu .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}#r3menu button{min-height:52px;font-size:16px;border-radius:12px}#r3menu button.on{background:#1d6fd6;color:#fff;border-color:#1557a8}#r3menu button.w{grid-column:1/-1}'+
+'#r3v details.r3sec{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#fff}#r3v details.r3sec>summary{min-height:52px;display:flex;align-items:center;padding:0 12px;font:700 17px system-ui;cursor:pointer;list-style:none}#r3v details.r3sec>summary::after{content:"›";margin-left:auto;font-size:24px;color:#8a949c;transition:transform .15s}#r3v details.r3sec[open]>summary::after{transform:rotate(90deg)}#r3v details.r3sec>.b{padding:0 12px 10px}#r3v details.r3sec h3{display:none}'+
+'#r3guide .tx{min-width:120px}#r3v .r3easy .r3row{margin-top:8px}#r3v.r3simple #r3p .r3x{width:100%;margin-bottom:6px}'+
  '#r3v.r3simple .r3cad [data-cad="ortho"],#r3v.r3simple .r3cad [data-cad="hide"],#r3v.r3simple .r3cad [data-cad="iso"],#r3v.r3simple .r3cad [data-cad="layers"],#r3v.r3simple .r3cad [data-cad="section"]{display:none}'+
  '#r3v .r3easy{border:2px solid #1d6fd6;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:#f4f8fe}#r3v .r3easy b{font-size:16px}#r3v .r3easy .ln{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}'+
  '#r3v .ezp i,#r3guide .ezp i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}#r3v .r3col{display:flex;flex-direction:column;gap:6px;margin:6px 0}#r3v .r3col .ezp{justify-content:flex-start;text-align:left}#r3v .ezp.on{background:#e7f0fc;border-color:#1d6fd6;font-weight:700}#r3guide .ezp{max-width:240px}'+
@@ -31,10 +39,26 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!$$('r3v')||!t.data
 function decorate(){const v=$$('r3v');if(!v)return;v.classList.toggle('r3simple',!E.full);v.classList.toggle('r3moreon',E.more);v.classList.add('r3g');
  const add=v.querySelector('.r3add');if(add&&!add.dataset.easy){add.dataset.easy=1;const rb=add.querySelector('[data-r3a="run"]');if(rb){rb.classList.add('pri');rb.textContent='＋ Conduit run';add.insertBefore(rb,add.children[1])}
   ADV.forEach(k=>{const b=add.querySelector('[data-r3add="'+k+'"]');if(b)b.classList.add('adv')});const m=document.createElement('button');m.dataset.easy='more';m.className='easymore';add.appendChild(m)}
+ if(add&&!add.querySelector('[data-easy="eq"]')){const q=document.createElement('button');q.dataset.easy='eq';const rb=add.querySelector('[data-r3a="run"]');add.insertBefore(q,rb?rb.nextSibling:add.firstChild)}
+ const eqb=add&&add.querySelector('[data-easy="eq"]');if(eqb)eqb.textContent=E.eq?'✕ Close':'＋ Equipment';v.classList.toggle('r3eqon',E.eq);
  const m=add&&add.querySelector('[data-easy="more"]');if(m){m.textContent=E.more?'Fewer':'More…';m.style.display=E.full?'none':''}
  const top=v.querySelector('.r3top');if(top&&!top.querySelector('[data-easy="mode"]')){const b=document.createElement('button');b.dataset.easy='mode';top.insertBefore(b,top.querySelector('[data-r3a="undo"]'))}
+ if(top&&!top.querySelector('[data-easy="menu"]')){const b=document.createElement('button');b.dataset.easy='menu';b.textContent='☰ Menu';top.appendChild(b)}
+ {const ps=P();v.classList.toggle('r3nosel',!E.full&&ps.SIDE==='sel'&&!ps.SEL)}menuDraw(v);
  const mb=top&&top.querySelector('[data-easy="mode"]');if(mb){mb.textContent=E.full?'Simple view':'Show all tools';mb.title='Switch between Simple (main tools only) and all tools'}
  let g=$$('r3guide');const host=v.querySelector('.r3cv');if(!g&&host){g=document.createElement('div');g.id='r3guide';host.appendChild(g)}if(g)guide(g)}
+/* ---------- one menu for everything that is not the current step ---------- */
+function menuDraw(v){let m=$$('r3menu');if(!E.menu||E.full){if(m)m.remove();return}const top=v.querySelector('.r3top');if(!m){m=document.createElement('div');m.id='r3menu';v.appendChild(m)}m.style.top=((top?top.offsetHeight:60)+6)+'px';
+ const ps=P(),B=(k,l,on,w)=>'<button data-easym="'+k+'"'+(on||w?' class="'+(on?'on ':'')+(w?'w':'')+'"':'')+'>'+l+'</button>',vk=ps.V&&ps.V.vk,ws=E.ws;
+ m.innerHTML='<p>Look at it from</p><div class="g">'+B('vfront','Front',vk==='front')+B('vside','Side',vk==='side')+B('viso','Iso',vk==='iso')+B('fit','Fit to screen')+'</div>'+
+  '<p>Check</p><div class="g">'+B('nec','Code check',ps.SIDE==='nec')+B('mat','Material list',ps.SIDE==='mat')+'</div>'+
+  '<p>Working space (clear space in front of panels)</p><div class="g">'+B('ws:sel','Picked item only',ws==='sel')+B('ws:all','All equipment',ws==='all')+B('ws:off','Hide',ws==='off')+'</div>'+
+  '<p>More</p><div class="g">'+B('measure','Measure',ps.TOOL==='measure')+B('room','Room size and walls',ps.SIDE==='room')+B('tools','Room tools',ps.SIDE==='tools')+B('full','Show all tools (advanced)',0,1)+'</div>'}
+window.psWSShow=function(o,r){if(E.full)return true;const ws=E.ws;if(ws==='all')return true;if(ws==='off')return false;const ps=P(),s=ps.SEL;if(!s)return false;if(o.id===s)return true;try{const L=ps.lineup(o,r);if(L&&L.some(p=>p.id===s))return true}catch(x){}return false};
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-easym]');const v=$$('r3v');if(!v)return;
+ if(!b){if(E.menu&&!ev.target.closest('#r3menu')&&!ev.target.closest('[data-easy="menu"]')){E.menu=false;decorate()}return}ev.preventDefault();ev.stopPropagation();const ps=P(),k=b.dataset.easym,cl=sel=>{const x=v.querySelector(sel);if(x)x.click()};E.menu=false;
+ if(/^v/.test(k))cl('[data-r3a="'+k+'"]');else if(k==='fit')cl('[data-cad="fit"]');else if(k==='measure')cl('[data-cad="measure"]');else if(k==='tools')cl('[data-cad="tools"]');
+ else if(k==='nec'||k==='mat'||k==='room')cl('[data-r3s="'+k+'"]');else if(k==='full'){E.full=true;ps.side()}else if(/^ws:/.test(k)){E.ws=k.slice(3);ps.scene()}decorate()},true);
 /* ---- the guide strip: one sentence for the next tap, plus big buttons ---- */
 function issues(run,r){try{return P().check(r).filter(x=>x.id===run.id&&(x.st==='bad'||x.st==='chk'))}catch(x){return[]}}
 function guide(g){const ps=P(),r=ps.room();if(!r){g.innerHTML='';return}const T=ps.TOOL,sel=ps.SEL,o=sel&&ps.obj(sel),run=sel&&r.runs.find(x=>x.id===sel);let st='',tx='',bt='';
@@ -46,36 +70,48 @@ function guide(g){const ps=P(),r=ps.room();if(!r){g.innerHTML='';return}const T=
  else if(T==='slot'){st='Knockout';tx='Tap the exact spot on the box.';bt=B('cancel','Cancel')}
  else if(T){st='Tool on';tx='Follow the note on screen.';bt=B('cancel','Stop')}
  else if(run&&run.pc){const G=pcLegs(run,r);st='Piece by piece';tx='Now heading <b>'+(G?headTxt(G.h):'')+'</b>. Add the next straight or bend on the right.';bt=B('desel','Done')}
- else if(run&&SHOW&&SHOW.run===run.id){const L=plans(run,r),cur=curPlan(run,r);st='Check the path';tx='Placed the way with the fewest bends'+(cur?': <b>'+ps.esc(cur.n)+'</b>':'')+'. Dashed lines show the other ways. Tap one to switch.';
-  bt=L.filter(c=>!cur||c.k!==cur.k).slice(0,3).map(c=>'<button data-ezp="'+c.k+'" class="ezp"><i style="background:'+c.col+'"></i>'+ps.esc(c.n)+'</button>').join('')+'<button data-ezp="keep" class="pri">Looks right</button>'}
+ else if(run&&SHOW&&SHOW.run===run.id){const L=plans(run,r),cur=curPlan(run,r);st='Check the path';tx=(cur?'<b>'+ps.esc(cur.n)+'</b>. ':'')+'Dashed lines are other ways:';
+  bt=L.filter(c=>!cur||c.k!==cur.k).slice(0,2).map(c=>'<button data-ezp="'+c.k+'" class="ezp"><i style="background:'+c.col+'"></i>'+ps.esc(c.n)+'</button>').join('')+'<button data-ezp="keep" class="pri">Looks right</button>'}
  else if(run){const gg=ps.route(run,r),I=issues(run,r),ns=(run.sup||[]).length,bad=I.filter(x=>x.st==='bad').length;
   st='Run '+(r.runs.indexOf(run)+1);tx=ps.esc((run.size||'3/4"')+' '+(run.t||'EMT'))+(gg?', '+ps.ftin(gg.len)+', '+gg.degs.length+' bend'+(gg.degs.length===1?'':'s'):'')+' · '+(ns?'<span class="ok">✓ '+ns+' supports</span>':'<span class="wn">no supports yet</span>')+' · '+(bad?'<span class="bad">'+bad+' code problem'+(bad===1?'':'s')+'</span>':I.length?'<span class="wn">'+I.length+' to check</span>':'<span class="ok">✓ code check</span>');
   bt=(ns?'':B('sup','Add supports',1))+(I.length?B('nec','See code check'):'')+B('desel','Done')}
- else if(o){const live=(ps.TYPES[o.type]||{}).live||o.type==='jbox';st=ps.esc((ps.TYPES[o.type]||{}).n||'Item');tx='Drag it to move it. Change sizes on the right.';bt=(live?B('runfrom','＋ Run conduit from here',1)+'<button data-pc="new">Piece by piece</button>':'')+B('desel','Done')}
- else if(!r.objs.length){st='Start';tx='Add the panel and the boxes first (buttons along the bottom), then tap <b>＋ Conduit run</b>.'}
- else if(!r.runs.length){st='Next';tx='Tap <b>＋ Conduit run</b>, then the panel, then the box it goes to.';bt=B('runbtn','＋ Conduit run',1)}
- else{st='Ready';tx='Tap a run or a piece of equipment to change it, or draw another run.';bt=B('runbtn','＋ Conduit run',1)}
+ else if(o){const live=(ps.TYPES[o.type]||{}).live||o.type==='jbox';st=ps.esc((ps.TYPES[o.type]||{}).n||'Item');tx='Drag it to move it.';bt=(live?B('runfrom','＋ Run conduit from here',1)+'<button data-pc="new">Piece by piece</button>':'')+B('desel','Done')}
+ else if(!r.objs.length){st='Start';tx='Tap <b>＋ Equipment</b> below to add the panel and boxes.'}
+ else if(!r.runs.length){st='Next';tx='Tap <b>＋ Conduit run</b> below, then the panel, then the box it goes to.'}
+ else{st='Ready';tx='Tap a run or equipment to change it.'}
  g.innerHTML='<span class="st">'+st+'</span><span class="tx">'+tx+'</span>'+bt}
 /* ---- selected run: short "next steps" card on top, advanced cards folded under "More options" ---- */
 const KEEP=['Build it piece by piece','Where it leaves and lands','Conduit run','Path','Supports','Circuits in this run','Wires (THHN, for fill)','Next steps','Field status'];
-function fold(h,run,r){const ps=P(),i0=h.indexOf('<h3>');if(i0<0)return h;const head=h.slice(0,i0),parts=h.slice(i0).split(/(?=<h3>)/),keep=[],more=[];
- parts.forEach(p=>{const t=(p.match(/^<h3>([^<]*)<\/h3>/)||[])[1]||'';(KEEP.includes(t)?keep:more).push(p)});
- const ns=(run.sup||[]).length,w=(run.wires||[]).reduce((t,x)=>t+(+x.n||0),0)+(run.ckts||[]).length,I=issues(run,r);
- const card='<div class="r3easy"><b>Next steps for this run</b>'+
-  '<div class="ln">'+(ns?'✓ '+ns+' supports at code spacing':'① Supports: none yet')+(ns?'':' <button data-easy="sup">Add supports</button>')+'</div>'+
-  '<div class="ln">'+(w?'✓ Wires or circuits set':'② Wires: add them below (fill and voltage drop use them)')+'</div>'+
-  '<div class="ln">'+(I.length?'③ '+I.length+' code item'+(I.length===1?'':'s')+' to look at <button data-easy="nec">See code check</button>':'✓ Code check is clean')+'</div></div>';
- const rk=x=>run.pc&&/^<h3>Build it piece/.test(x)?2:/^<h3>Where it leaves/.test(x)?1:0;keep.sort((x,y)=>rk(y)-rk(x));return head+card+keep.join('')+(more.length?'<details class="r3more"'+(E.adv?' open':'')+' data-easy-det="1"><summary>More options (route finder, knockouts, offsets, bending, racks, load)</summary>'+more.join('')+'</details>':'')}
+const ORDER=['Where it leaves and lands','Supports','Wires (THHN, for fill)','Circuits in this run','Bends and route','Field status','Path','Build it piece by piece'];
+function sec(t,body){return '<details class="r3sec" data-sec="'+P().esc(t)+'"'+(E.secs.has(t)?' open':'')+'><summary>'+P().esc(t)+'</summary><div class="b">'+body+'</div></details>'}
+function split(h){const i0=h.indexOf('<h3>');if(i0<0)return{head:h,parts:[]};return{head:h.slice(0,i0),parts:h.slice(i0).split(/(?=<h3>)/).map(p=>({t:(p.match(/^<h3>([^<]*)<\/h3>/)||[])[1]||'',h:p}))}}
+function fold(h,run,r){const ps=P(),S=split(h);if(!S.parts.length)return h;const tp=document.createElement('template');let lead='',top='';
+ const cr=S.parts.find(p=>p.t==='Conduit run');if(cr){tp.innerHTML=cr.h;const c=tp.content,q=n=>{const x=c.querySelector('[data-r3f="'+n+'"]');return x&&x.closest('label')},a=q('u.size'),b=q('u.t'),sub=c.querySelector('p.sub');
+  lead='<div class="r3easy"><b>'+(sub?sub.innerHTML:'Conduit run')+'</b><div class="r3row">'+(a?a.outerHTML:'')+(b?b.outerHTML:'')+'</div></div>';[a,b,sub].forEach(x=>x&&x.remove());const h3=c.querySelector('h3');if(h3)h3.remove();cr.t='Bends and route';cr.h=tp.innerHTML}
+ const pc=run.pc&&S.parts.find(p=>p.t==='Build it piece by piece');if(pc)top=pc.h;
+ const rest=S.parts.filter(p=>p!==pc&&p.t!=='Next steps'),rk=t=>{const i=ORDER.indexOf(t);return i<0?99:i};rest.sort((x,y)=>rk(x.t)-rk(y.t));
+ return S.head+top+lead+planCard(run,r)+more(rest,'More for this run')}
+function more(parts,label){if(!parts.length)return'';return '<details class="r3more"'+(E.adv?' open':'')+' data-easy-det="1"><summary>'+label+'</summary>'+parts.map(p=>sec(p.t,p.h.replace(/^<h3>[^<]*<\/h3>/,''))).join('')+'</details>'}
+const KEEPO=['o.name','o.w','o.d','o.h','o.y'];
+function foldObj(h,o){const S=split(h);if(!S.parts.length)return h;const tp=document.createElement('template');tp.innerHTML=S.parts[0].h;const c=tp.content;let ex='';
+ c.querySelectorAll('label.r3f').forEach(l=>{const f=l.querySelector('[data-r3f]');if(f&&!KEEPO.includes(f.dataset.r3f)){ex+=l.outerHTML;l.remove()}});c.querySelectorAll('p.sub').forEach(p=>{ex+=p.outerHTML;p.remove()});
+ c.querySelectorAll('.r3row').forEach(r=>{if(!r.children.length)r.remove()});const cards=[];[...c.children].filter(x=>x.classList.contains('r3card')).forEach(d=>{const b=d.querySelector('b'),t=b?b.textContent:'More';if(b)b.remove();cards.push({t,h:'<h3>x</h3>'+d.innerHTML});d.remove()});const rest=(ex?[{t:'Exact position and electrical',h:'<h3>x</h3><div class="r3row" style="flex-wrap:wrap">'+ex+'</div>'}]:[]).concat(cards).concat(S.parts.slice(1));
+ return S.head+tp.innerHTML+more(rest,'More for this '+(((P().TYPES[o.type]||{}).n)||'item').toLowerCase())}
+function sideX(sd,x){const ps=P();if(E.full||sd==='sel')return x;return '<button data-easy="sidex" class="r3x">✕ Close this list</button>'+x}
 function hook(){const C=window.psCAD;if(!C||C._easy)return false;C._easy=1;
  const b0=C.built;C.built=function(cv){const x=b0.apply(this,arguments);try{decorate()}catch(e){console.warn(e)}return x};
  const a0=C.after;C.after=function(g,r){const x=a0.apply(this,arguments);try{drawShow(g,r)}catch(e){console.warn(e)}try{decorate()}catch(e){console.warn(e)}return x};
- const s0=C.side;C.side=function(sd,r,h){let x=s0.apply(this,arguments);try{const ps=P(),run=sd==='sel'&&r.runs.find(q=>q.id===ps.SEL);if(run&&!E.full)x=fold(x,run,r);setTimeout(decorate,0)}catch(e){console.warn(e)}return x};return true}
+ const s0=C.side;C.side=function(sd,r,h){let x=s0.apply(this,arguments);try{const ps=P(),run=sd==='sel'&&r.runs.find(q=>q.id===ps.SEL),o=sd==='sel'&&!run&&ps.SEL&&ps.obj(ps.SEL);if(run&&!E.full)x=fold(x,run,r);else if(o&&!E.full)x=foldObj(x,o);x=sideX(sd,x);setTimeout(decorate,0)}catch(e){console.warn(e)}return x};return true}
 if(!hook())addEventListener('load',hook);
-document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.easyDet)E.adv=d.open},true);
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-r3add]');if(b&&E.eq){E.eq=false;E.more=false;setTimeout(decorate,0)}});
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.easyDet)E.adv=d.open;if(d&&d.dataset&&d.dataset.sec){if(d.open)E.secs.add(d.dataset.sec);else E.secs.delete(d.dataset.sec)}},true);
 function stopTool(){const ps=P();if(ps.TOOL==='pen'){ps.penCancel();return}if(ps.TOOL)document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));else{ps.SEL=null;ps.scene();ps.side()}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-easy]');if(!b||!$$('r3v'))return;const k=b.dataset.easy,ps=P(),r=ps.room();if(k==='det'||!r)return;ev.preventDefault();
  if(k==='mode'){E.full=!E.full;ps.side();decorate();return}
  if(k==='more'){E.more=!E.more;decorate();return}
+ if(k==='menu'){E.menu=!E.menu;decorate();return}
+ if(k==='eq'){E.eq=!E.eq;E.more=false;decorate();return}
+ if(k==='sidex'){ps.SIDE='sel';ps.side();decorate();return}
  if(k==='cancel'){stopTool();decorate();return}
  if(k==='desel'){ps.SEL=null;ps.scene();ps.side();decorate();return}
  if(k==='runbtn'){const x=document.querySelector('#r3v [data-r3a="run"]');if(x)x.click();setTimeout(decorate,0);return}
@@ -101,7 +137,7 @@ function land(run,en,r,anchor,fresh){const ps=P(),I=endInfo(run,en);if(!I)return
  if(best==null){run[en+'o']=R4(Math.max(-lim,Math.min(lim,want)));return false}run[en+'o']=R4(best);return true}
 const FN={top:'Top',bottom:'Bottom',left:'Left side',right:'Right side',back:'Back'};
 function hRow(en,I,B){const ps=P();return '<p class="sub" style="margin:6px 0 2px">Height on the '+(I.f==='back'?'back':'side')+'</p><div class="r3row" style="flex-wrap:wrap">'+B('h:top','Near the top')+B('h:mid','Middle')+B('h:bot','Near the bottom')+'<label class="sub r3f">Down from the top<input data-ezf="'+en+':h" value="'+ps.esc(ps.ftin(I.dn))+'"></label></div>'}
-function landCard(run,r){const ps=P();let h='<h3>Where it leaves and lands</h3><p class="sub">Pick the face, then where on it. Conduits line up at locknut spacing next to the ones already there. Left and right are as you face the front.</p>'+planCard(run,r);
+function landCard(run,r){const ps=P();let h='<h3>Where it leaves and lands</h3><p class="sub">Pick the face, then where on it. Conduits line up at locknut spacing next to the ones already there. Left and right are as you face the front.</p>'+(E.full?planCard(run,r):'');
  ['a','b'].forEach(en=>{const I=endInfo(run,en);if(!I)return;const B=(k,l,on)=>'<button data-ez="'+en+':'+k+'"'+(on?' class="on"':'')+'>'+l+'</button>';
   h+='<div class="r3card" style="cursor:default"><b>'+(en==='a'?'Leaves ':'Lands on ')+ps.esc(I.o.name||(ps.TYPES[I.o.type]||{}).n||'')+'</b><div class="r3row" style="flex-wrap:wrap">'+Object.keys(FN).map(f=>B('f:'+f,FN[f],I.f===f)).join('')+'</div>';
   if(!I.side){h+='<p class="sub" style="margin:6px 0 2px">Across</p><div class="r3row" style="flex-wrap:wrap">'+B('x:left','Left end')+B('x:center','Center')+B('x:right','Right end')+'<label class="sub r3f">From the left edge<input data-ezf="'+en+':x" value="'+ps.esc(ps.ftin(I.W/2+I.off))+'"></label></div>';
@@ -174,10 +210,10 @@ function curPlan(run,r){const L=plans(run,r);return L.find(c=>PF.every(x=>JSON.s
 function usePlan(run,r,c){const ps=P();PF.forEach(x=>{if(c.f[x]===undefined)delete run[x];else run[x]=JSON.parse(JSON.stringify(c.f[x]))});delete run.ops;run.plan=c.k;if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt)}
 let SHOW=null;
 function planNew(run,r){if(!run.b)return false;PC=null;const L=plans(run,r);if(!L.length)return false;usePlan(run,r,L[0]);SHOW={run:run.id};PC=null;return true}
-function planCard(run,r){const ps=P(),L=plans(run,r);if(L.length<2)return'';const cur=curPlan(run,r);
- return '<div class="r3card" style="cursor:default"><b>Which way it goes</b><p class="sub">Ways to run it between these two boxes, fewest bends first. Tap one to switch.</p><div class="r3col">'+
+function planCard(run,r){const ps=P(),L0=plans(run,r);if(L0.length<2)return'';const cur=curPlan(run,r),L=E.full?L0:L0.filter((c,i)=>i<4||(cur&&c.k===cur.k));
+ return '<div class="r3card" style="cursor:default"><b>Which way it goes</b>'+(E.full?'<p class="sub">Ways to run it between these two boxes, fewest bends first. Tap one to switch.</p>':'')+'<div class="r3col">'+
   L.map(c=>'<button data-ezp="'+c.k+'" class="ezp'+(cur&&cur.k===c.k?' on':'')+'"><i style="background:'+c.col+'"></i>'+ps.esc(c.n)+' <span class="sub">· '+c.bends+' bend'+(c.bends===1?'':'s')+' · '+ps.esc(ps.ftin(c.len))+(c.hard?' · <span class="bad">hits something</span>':'')+'</span></button>').join('')+
-  '</div><button data-ezp="show">Show the other ways on the drawing</button></div>'}
+  '</div><button data-ezp="show">Show them on the drawing</button></div>'}
 function drawShow(g,r){const ps=P();if(!SHOW)return;if(ps.SEL!==SHOW.run||ps.TOOL){SHOW=null;return}const run=r.runs.find(x=>x.id===SHOW.run);if(!run){SHOW=null;return}const T=ps.V&&ps.V.T;if(!T)return;const cur=curPlan(run,r);
  plans(run,r).forEach(c=>{if(cur&&c.k===cur.k||!c.pts)return;const pos=[];c.pts.forEach(q=>pos.push(q[0],q[1],q[2]));const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   const l=new T.Line(ge,new T.LineDashedMaterial({color:c.col,dashSize:4,gapSize:3,depthTest:false}));l.computeLineDistances();l.renderOrder=998;l.raycast=()=>{};l.userData={k:'msr'};g.add(l)})}
@@ -230,5 +266,5 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.
  else if(k==='land'){run.b=t.value||null;if(run.b&&!run.bf)run.bf='top';if(run.b)try{land(run,'b',r,'auto',true)}catch(x){}}
  else if(k==='landf'){run.bf=t.value;if(run.b)try{land(run,'b',r,'auto')}catch(x){}}
  pcApply(run,r);ps.save();ps.scene();ps.side()},true);
-window.psEasy3D={plans,tryPlan,usePlan,curPlan,planNew,level,fixFaces,get SHOW(){return SHOW},pcLegs,pcApply,turnVec,PCS,lowE,setLow,E,decorate,guide,fold,KEEP,ADV,land,landCard,endInfo,others,ezAct};
+window.psEasy3D={menuDraw,foldObj,plans,tryPlan,usePlan,curPlan,planNew,level,fixFaces,get SHOW(){return SHOW},pcLegs,pcApply,turnVec,PCS,lowE,setLow,E,decorate,guide,fold,KEEP,ADV,land,landCard,endInfo,others,ezAct};
 })();

@@ -29,7 +29,9 @@ ok('landing end on the box is set too',u.r.every(r=>r.bo!=null),u.r);
 // UI: the card is shown in Simple mode, not folded
 await ev(()=>ps3D.select(ps3D.room().runs[0].id));await W(200);
 u=await ev(()=>{const h=document.getElementById('r3p').innerHTML;return{i:h.indexOf('Where it leaves and lands'),d:h.indexOf('<details')}});
-ok('"Where it leaves and lands" is on top in Simple mode',u.i>=0&&(u.d<0||u.i<u.d),u);
+ok('"Where it leaves and lands" is in the More list (beta09f: one tap away, not cluttering the screen)',u.i>u.d&&u.d>=0,u);
+await ev(()=>document.querySelectorAll('#r3p details').forEach(d=>d.open=true));await W(250);await ev(()=>ps3D.side());await W(150);
+ok('the sections you opened stay open after a redraw',await ev(()=>{const d=document.querySelector('#r3p details[data-sec="Where it leaves and lands"]');return !!d&&d.open}));
 const run0=()=>ev(()=>{const r=ps3D.room(),x=r.runs[0];return{af:x.af,ao:x.ao,ad:x.ad,adn:x.adn,p0:ps3D.routePts(x,r).p[0],p1:ps3D.routePts(x,r).p[1]}});
 const Ap=await ev(()=>{const A=ps3D.room().objs[0];return{x:A.x,z:A.z,y:A.y,h:A.h,w:A.w,d:A.d}});await p.click('[data-ez="a:f:bottom"]');await W();u=await run0();ok('bottom: leaves from the bottom of the panel',u.af==='bottom'&&Math.abs(u.p0[1]-Ap.y)<1e-6,u);
 await p.click('[data-ez="a:f:left"]');await W();u=await run0();

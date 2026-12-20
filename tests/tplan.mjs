@@ -45,7 +45,7 @@ await ev(()=>{const rm=ps3D.room();ps3D.SEL=rm.objs[0].id;ps3D.TOOL='run';ps3D.P
 u=await ev(()=>{const rm=ps3D.room(),run={id:ps3D.uid(),a:rm.objs[0].id,b:rm.objs[1].id,size:'3/4"',t:'EMT',wires:[]};rm.runs.push(run);psNewRun(run,rm);ps3D.TOOL=null;ps3D.PICK=null;ps3D.select(run.id);return run.id});await W(300);
 u=await ev(()=>{let n=0;ps3D.V.grp.traverse(x=>{if(x.material&&x.material.type==='LineDashedMaterial')n++});return{g:document.getElementById('r3guide').textContent,n,b:[...document.querySelectorAll('#r3guide [data-ezp]')].map(x=>x.dataset.ezp)}});
 ok('after placing: "Check the path" with one-tap other ways and dashed previews',/Check the path/.test(u.g)&&u.n>=2&&u.b.includes('keep')&&u.b.length>=3,u);
-await p.click('#r3guide [data-ezp="over"]');await W();u=await ev(()=>{const r=ps3D.room();return r.runs[0].af});ok('one tap in the strip flips it over the top',u==='top',u);
+const k1=u.b.find(k=>k!=='keep');await p.click('#r3guide [data-ezp="'+k1+'"]');await W();u=await ev(()=>{const r=ps3D.room();return r.runs[0].plan});ok('one tap in the strip switches to that way',u===k1,[u,k1]);
 await p.click('#r3guide [data-ezp="keep"]');await W();u=await ev(()=>{let n=0;ps3D.V.grp.traverse(x=>{if(x.material&&x.material.type==='LineDashedMaterial')n++});return{g:document.getElementById('r3guide').textContent,n}});
 ok('"Looks right" clears the previews',!/Check the path/.test(u.g)&&u.n===0,u);
 // with the planner off (old tests), nothing changes
