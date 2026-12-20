@@ -48,8 +48,8 @@ u=await ev(()=>{const rm=ps3D.newRoom('Height room',300,180,120);ps3D.close();ps
  const A=add('panel',{x:40,name:'LP-1'}),B=add('jbox',{x:260,y:60,name:'JB-1'}),C2=add('jbox',{x:200,y:84,name:'JB-2'});
  const run={id:ps3D.uid(),a:A.id,b:B.id,size:'3/4"',t:'EMT',wires:[]};rm.runs.push(run);psNewRun(run,rm);const g=ps3D.route(run,rm),R=ps3D.radOf(run);
  const s2={id:ps3D.uid(),a:B.id,b:C2.id,size:'3/4"',t:'EMT',wires:[],af:'left',bf:'right',bdn:6,adn:6};rm.runs.push(s2);C2.y=60;psEasy3D.setLow(s2,rm);const g2=ps3D.route(s2,rm);
- return{E:g.E,top:A.y+A.h,R,h:rm.h,ea:run.ea,E2:g2.E,y2:B.y+B.h-6,deg2:g2.degs.length}});
-ok('new run stays just above the boxes, not at the ceiling',Math.abs(u.E-(u.top+u.R+2))<.26&&u.E<u.h-20&&u.ea===1,u);
+ return{plan:run.plan,deg:g.degs.length,E:g.E,top:A.y+A.h,R,h:rm.h,ea:run.ea,E2:g2.E,y2:B.y+B.h-6,deg2:g2.degs.length}});
+ok('new run between boxes at overlapping heights runs straight across, not up to the ceiling (beta09e planner)',u.plan==='across'&&u.deg===0&&u.E<u.top&&u.ea===1,u);
 ok('side to side at the same height goes straight across',Math.abs(u.E2-u.y2)<.26&&u.deg2===0,u);
 u=await ev(()=>{const rm=ps3D.room(),A=rm.objs[0],B=rm.objs[1];const xs=[0,1].map(()=>{const run={id:ps3D.uid(),a:A.id,b:B.id,size:'3/4"',t:'EMT',wires:[]};rm.runs.push(run);psNewRun(run,rm);return run});const E=[rm.runs[0]].concat(xs).map(x=>ps3D.route(x,rm).E);const hard=psRoute.clashes(rm).filter(c=>c.kind==='hard'&&xs.concat(rm.runs[0]).some(x=>x.id===c.a)&&xs.concat(rm.runs[0]).some(x=>x.id===c.b)).length;rm.runs=rm.runs.filter(x=>!xs.includes(x));return{E,hard}});
 ok('runs between the same boxes stack a locknut apart instead of overlapping',new Set(u.E).size===3&&u.hard===0,u);

@@ -27,6 +27,7 @@ q=await scr(ids.B);await p.mouse.click(q[0],q[1]);await W(300);
 u=await ev(()=>{const r=ps3D.room(),run=r.runs[0];return{n:r.runs.length,sup:(run&&run.sup||[]).length,supt:run&&run.supt,side:document.getElementById('r3p').innerHTML,g:document.getElementById('r3guide').textContent}});
 ok('two taps make the run, with supports already placed at code spacing',u.n===1&&u.sup>=2&&u.supt==='strap',u);
 ok('selected run: next-steps card first, advanced cards folded under More options',/Next steps for this run/.test(u.side)&&/<details class="r3more"/.test(u.side)&&u.side.indexOf('Knockouts')>u.side.indexOf('<details'),u.side.slice(0,300));
+ok('right after the taps the strip asks to check the path (beta09e)',/Check the path/.test(u.g),u.g);await p.click('#r3guide [data-ezp="keep"]');await W(200);u.g=await ev(()=>document.getElementById('r3guide').textContent);
 ok('guide shows the run summary with code check status',/Run 1/.test(u.g)&&/supports/.test(u.g),u.g);
 await p.selectOption('[data-r3f="u.size"]','1"');await W(200);
 u=await ev(()=>{const r=ps3D.room(),run=r.runs[0];return{L:JSON.parse(localStorage.getItem('ps3d:easy:last')),sup:run.sup.length}});
