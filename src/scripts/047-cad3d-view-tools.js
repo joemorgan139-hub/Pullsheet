@@ -67,12 +67,13 @@ function tap(ev,h,floorAt){const ps=P(),t=ps.TOOL;
   if(!S.mpt){S.mpt=p;ps.tip('Now tap the second point.')}else{const m={a:S.mpt,b:p};S.msr.push(m);S.mpt=null;ps.tip(mtext(m)+'. Tap two more points, or Escape to stop.')}ps.scene();return true}
  if(t==='slot'){const r=ps.room(),run=r.runs.find(z=>z.id===S.slot.run),id=h&&h.object.userData.id;const o=run&&id&&ps.obj(id);
   if(!run||!o||(id!==run.a&&id!==run.b)){ps.tip('Tap the top, bottom or a side of '+(run?'the box this run '+(S.slot.end==='b'?'lands on':'leaves'):'the box')+'.');return true}
-  const f=faceAt(o,h.point);if(!f){ps.tip('Tap the top, bottom, left side or right side.');return true}
-  ps.snap();const end=id===run.a?'a':'b';run[end+'f']=f.face;run[end+'o']=f.off;if(f.dn!=null)run[end+'dn']=f.dn;ps.TOOL=null;S.slot=null;ps.tip('Knockout set: '+f.text);setTimeout(()=>ps.tip(''),3000);ps.save();ps.scene();ps.side();return true}
+  const f=faceAt(o,h.point);if(!f){ps.tip('Tap the top, bottom, back, left side or right side.');return true}
+  ps.snap();const end=id===run.a?'a':'b';run[end+'f']=f.face;run[end+'o']=f.off;if(f.dn!=null)run[end+'dn']=f.dn;if(f.bk!=null)run[end+'d']=f.bk;else delete run[end+'d'];ps.TOOL=null;S.slot=null;ps.tip('Knockout set: '+f.text);setTimeout(()=>ps.tip(''),3000);ps.save();ps.scene();ps.side();return true}
  return false}
 function faceAt(o,pt){const X=P().axes(o),rel=[pt.x-o.x,pt.y-(o.y+o.h/2),pt.z-o.z],q=v=>Math.round(v*4)/4,ru=rel[0]*X.Rt[0]+rel[2]*X.Rt[2],fu=rel[0]*X.F[0]+rel[2]*X.F[2];
- if(rel[1]>o.h/2-.6)return{face:'top',off:q(ru),text:'top, '+inch(Math.abs(q(ru)))+(Math.abs(ru)<.13?' (center)':ru>0?' right of center':' left of center')};
- if(rel[1]<-o.h/2+.6)return{face:'bottom',off:q(ru),text:'bottom, '+inch(Math.abs(q(ru)))+(ru>0?' right of center':' left of center')};
+ const bk=q(fu+o.d/2),bt=', '+inch(bk)+' from the back';if(Math.abs(fu+o.d/2)<.6&&rel[1]<o.h/2-.6&&rel[1]>-o.h/2+.6){const dn=q(o.y+o.h-pt.y);return{face:'back',off:q(ru),dn,text:'back, '+inch(dn)+' down from the top'}}
+ if(rel[1]>o.h/2-.6)return{face:'top',off:q(ru),bk,text:'top'+bt+', '+inch(Math.abs(q(ru)))+(Math.abs(ru)<.13?' (center)':ru>0?' right of center':' left of center')};
+ if(rel[1]<-o.h/2+.6)return{face:'bottom',off:q(ru),bk,text:'bottom'+bt+', '+inch(Math.abs(q(ru)))+(ru>0?' right of center':' left of center')};
  if(Math.abs(Math.abs(ru)-o.w/2)<.6){const dn=q(o.y+o.h-pt.y);return{face:ru>0?'right':'left',off:q(fu),dn,text:(ru>0?'right':'left')+' side, '+inch(dn)+' down from the top'}}return null}
 function view(k){}
 /* side panel pages: layers, cut view, tools; plus extra cards under a selected run */

@@ -106,22 +106,23 @@ const vA=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],vS=(a,b)=>[a[0]-b[0],a[1]-b[1],a
 /* F = out the front (into the room), Rt = to the right of someone standing in front of it */
 function axes(o){const f=front(o);return{F:[f.x,0,f.z],Rt:[f.z,0,-f.x],U:[0,1,0]}}
 const SIDEF=f=>f==='left'||f==='right';
-const FACES=[['top','Top'],['bottom','Bottom'],['left','Left side'],['right','Right side']];
+const FACES=[['top','Top'],['bottom','Bottom'],['left','Left side'],['right','Right side'],['back','Back (through the wall)']];const OUTF=f=>SIDEF(f)||f==='back';
 /* where a conduit leaves (or lands on) a face; off = along the width (top/bottom) or the depth (sides); dn = down from the top on a side */
-function facePt(o,face,off,dn){const X=axes(o),c=[o.x,o.y,o.z];off=+off||0;face=face||'top';
- if(face==='bottom')return{p:vA([o.x,o.y,o.z],vM(X.Rt,off)),d:[0,-1,0]};
+function facePt(o,face,off,dn,bk){const X=axes(o),c=[o.x,o.y,o.z];off=+off||0;face=face||'top';const fb=bk!=null&&bk!==''?vM(X.F,-o.d/2+(+bk)):[0,0,0];
+ if(face==='back')return{p:vA(vA([o.x,o.y+o.h-(dn!=null?+dn:6),o.z],vM(X.F,-o.d/2)),vM(X.Rt,off)),d:vM(X.F,-1)};
+ if(face==='bottom')return{p:vA(vA([o.x,o.y,o.z],vM(X.Rt,off)),fb),d:[0,-1,0]};
  if(SIDEF(face)){const s=face==='right'?1:-1;return{p:vA(vA([o.x,o.y+o.h-(dn!=null?+dn:6),o.z],vM(X.Rt,s*o.w/2)),vM(X.F,off)),d:vM(X.Rt,s)}}
- return{p:vA([o.x,o.y+o.h,o.z],vM(X.Rt,off)),d:[0,1,0]}}
+ return{p:vA(vA([o.x,o.y+o.h,o.z],vM(X.Rt,off)),fb),d:[0,1,0]}}
 /* the corner points of a run before bends are rounded (also used for the middle line of a group) */
 function routePts(run,r){const A=r.objs.find(o=>o.id===run.a),B=run.b?r.objs.find(o=>o.id===run.b):null;if(!A)return null;const hasP=Array.isArray(run.pts)&&run.pts.length;if(!B&&!hasP&&!run.stub)return null;
- const sa=facePt(A,run.af,run.ao,run.adn),sb=B?facePt(B,run.bf,run.bo,run.bdn):null;
- const S=sa.p,S2=SIDEF(run.af)?vA(S,vM(sa.d,6)):S,Bp=sb?sb.p:null,B2=sb?(SIDEF(run.bf)?vA(Bp,vM(sb.d,6)):Bp):null;
+ const sa=facePt(A,run.af,run.ao,run.adn,run.ad),sb=B?facePt(B,run.bf,run.bo,run.bdn,run.bd):null;
+ const S=sa.p,S2=OUTF(run.af)?vA(S,vM(sa.d,6)):S,Bp=sb?sb.p:null,B2=sb?(OUTF(run.bf)?vA(Bp,vM(sb.d,6)):Bp):null;
  const ta=S2[1],tb=B2?B2[1]:ta,under=run.af==='bottom'&&(!B||run.bf==='bottom');
  const E=run.e!=null?+run.e:under?-12:Math.max(r.h-12,Math.max(ta,tb)+6);let p=[S.slice()];if(S2!==S)p.push(S2.slice());
  if(run.rt==='direct'){if(hasP)run.pts.forEach(q=>p.push([+q[0],+q[1],+q[2]]));else if(!B&&run.stub)p.push(vA(S2,vM(sa.d,run.stub)));if(B){if(B2!==Bp)p.push(B2.slice());p.push(Bp.slice())}}
  else if(hasP){const W=run.pts,f=W[0],l=W[W.length-1];p.push([S2[0],+f[1],S2[2]]);W.forEach(q=>p.push([+q[0],+q[1],+q[2]]));if(B){p.push([B2[0],+l[1],B2[2]]);if(B2!==Bp)p.push(B2.slice());p.push(Bp.slice())}}
  else if(!B){p.push(vA(S2,vM(sa.d,run.stub||12)))}
- else{if(!(run.af||'top').match(/^(top)$/)||E>ta+.5||SIDEF(run.af)){if(Math.abs(E-ta)>.5)p.push([S2[0],E,S2[2]])}else p[0][1]=E;
+ else{if(!(run.af||'top').match(/^(top)$/)||E>ta+.5||OUTF(run.af)){if(Math.abs(E-ta)>.5)p.push([S2[0],E,S2[2]])}else p[0][1]=E;
   if(Math.abs(B2[0]-S2[0])>.5)p.push([B2[0],E,S2[2]]);if(Math.abs(B2[2]-S2[2])>.5)p.push([B2[0],E,B2[2]]);
   if((run.bf||'top')==='top'&&!SIDEF(run.bf)&&E<=tb+.5){}else if(Math.abs(E-B2[1])>.5)p.push(B2.slice());
   if((run.bf||'top')==='top'&&E>tb+.5)p.push(B2.slice());if(B2!==Bp)p.push(Bp.slice())}
@@ -188,7 +189,7 @@ function route(run,r){if(run.bk){const bk=bankOf(run,r);if(bk){const G=bankGeo(b
 /* ---------- 3D pen: drag up, down or across; each turn becomes a bend ---------- */
 let PEN=null;
 function penTarget(){const r=room();if(!PEN)return null;return PEN.kind==='bank'?banks(r).find(b=>b.id===PEN.id):r.runs.find(x=>x.id===PEN.id)}
-function penStartPt(){const r=room(),t=penTarget();if(!t)return null;const A=obj(t.a);if(!A)return null;const af=PEN.kind==='bank'?t.face:t.af,f=facePt(A,af,PEN.kind==='bank'?t.sh:t.ao,PEN.kind==='bank'?t.dn:t.adn);return SIDEF(af)?vA(f.p,vM(f.d,6)):f.p}
+function penStartPt(){const r=room(),t=penTarget();if(!t)return null;const A=obj(t.a);if(!A)return null;const af=PEN.kind==='bank'?t.face:t.af,f=facePt(A,af,PEN.kind==='bank'?t.sh:t.ao,PEN.kind==='bank'?t.dn:t.adn,PEN.kind==='bank'?null:t.ad);return OUTF(af)?vA(f.p,vM(f.d,6)):f.p}
 function penLast(){return PEN.pts.length?PEN.pts[PEN.pts.length-1]:penStartPt()}
 function penWrite(){const t=penTarget();if(!t)return;t.pts=PEN.pts.map(p=>p.slice());t.rt='direct'}
 function penStart(kind,id,noSnap){const r=room();if(!noSnap)snap();PEN={kind,id,pts:[],free:false,cur:null};const t=penTarget();if(!t){PEN=null;return}PEN.oldB=t.b;t.b=null;t.pts=[];t.rt='direct';delete t.stub;TOOL='pen';SIDE='sel';
@@ -600,5 +601,5 @@ document.addEventListener('click',async ev=>{if(!$$('r3v'))return;const t=ev.tar
  else if(a==='print'){const ok=await printDoc(doc());if(!ok){const ok2=await dlSave(safeName(r.name)+'.html',doc());msg(ok2?'Saved. Open it to print.':'Printing is not available here.')}}});
 document.addEventListener('change',ev=>{if(!$$('r3v'))return;const t=ev.target;if(t.dataset&&t.dataset.r3f){snap();setF(t.dataset.r3f,t.value,t);if(/^(o\.(pid|cond|v|h|w|d|ov)|g\.|k\.size|u\.|r\.wall|d\.|w\.|q\.|s\.|p\.)/.test(t.dataset.r3f)||SIDE==='room')side()}});
 addEventListener('keydown',ev=>{if(!$$('r3v'))return;if(ev.target.closest&&ev.target.closest('input,select,textarea'))return;if(ev.key==='Escape'){if(TOOL==='pen'){penCancel()}else if(TOOL){TOOL=null;PICK=null;DRAW=[];tip('');scene();side()}else close()}if((ev.key==='Delete'||ev.key==='Backspace')&&SEL){const r=room(),o=obj(SEL);snap();if(o){objGone(o,r);r.objs=r.objs.filter(x=>x!==o);r.runs=r.runs.filter(x=>x.a!==o.id&&x.b!==o.id)}else r.runs=r.runs.filter(x=>x.id!==SEL);SEL=null;save();scene();side()}});
-window.ps3D={routePts,bankGeo,offsetPath,facePt,faceEntries,lineup,padOn,padOff,joinTo,penStart,penAdd,penEnd,penDone,penType,penCancel,concrete,banks,get PEN(){return PEN},get KD(){return KD},select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene,pathAt,bb,foot,ceilAt,bankCL,STD_R,OTH_R,undo,redo,snap,save,room,obj,draw3,tip,get TOOL(){return TOOL},set TOOL(v){TOOL=v},get PICK(){return PICK},set PICK(v){PICK=v},autoSupRun:(run,t)=>{const g=route(run,room());if(g)autoSup(run,g,t)},get SEL(){return SEL},set SEL(v){SEL=v},get SIDE(){return SIDE},set SIDE(v){SIDE=v},get UNDO(){return UNDO},get REDO(){return REDO},ftin,parseIn,ftNum,IN,esc:e,OD,CT,SIZES,fld,tin,sel,front,axes,bankOf,members,stdR,bendMode,boxOff,SIDEF,uid};
+window.ps3D={routePts,bankGeo,offsetPath,facePt,faceEntries,lineup,padOn,padOff,joinTo,penStart,penAdd,penEnd,penDone,penType,penCancel,concrete,banks,get PEN(){return PEN},get KD(){return KD},select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene,pathAt,bb,foot,ceilAt,bankCL,STD_R,OTH_R,undo,redo,snap,save,room,obj,draw3,tip,get TOOL(){return TOOL},set TOOL(v){TOOL=v},get PICK(){return PICK},FACES,OUTF,set PICK(v){PICK=v},autoSupRun:(run,t)=>{const g=route(run,room());if(g)autoSup(run,g,t)},get SEL(){return SEL},set SEL(v){SEL=v},get SIDE(){return SIDE},set SIDE(v){SIDE=v},get UNDO(){return UNDO},get REDO(){return REDO},ftin,parseIn,ftNum,IN,esc:e,OD,CT,SIZES,fld,tin,sel,front,axes,bankOf,members,stdR,bendMode,boxOff,SIDEF,uid};
 })();

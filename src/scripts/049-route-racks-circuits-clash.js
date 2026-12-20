@@ -5,7 +5,7 @@ const P=()=>window.ps3D,STEP=3;
 const PREFS=[{k:'bends',n:'Fewest bends',turn:40,col:'#1d6fd6'},{k:'short',n:'Shortest',turn:2,col:'#7b3fa0'},{k:'walls',n:'Along the walls',turn:8,wall:1,col:'#2b8a3e'}];
 let OPTS=null;
 function rad(run){return(P().OD[run.size||'3/4"']||1)/2}
-function ends(run,r){const ps=P(),A=ps.obj(run.a),B=ps.obj(run.b);if(!A||!B)return null;const sa=ps.facePt(A,run.af,run.ao,run.adn),sb=ps.facePt(B,run.bf,run.bo,run.bdn),six=(f,q)=>ps.SIDEF(f)?[q.p[0]+q.d[0]*6,q.p[1]+q.d[1]*6,q.p[2]+q.d[2]*6]:q.p;return{A,B,S2:six(run.af,sa),B2:six(run.bf,sb)}}
+function ends(run,r){const ps=P(),A=ps.obj(run.a),B=ps.obj(run.b);if(!A||!B)return null;const sa=ps.facePt(A,run.af,run.ao,run.adn,run.ad),sb=ps.facePt(B,run.bf,run.bo,run.bdn,run.bd),six=(f,q)=>ps.OUTF(f)?[q.p[0]+q.d[0]*6,q.p[1]+q.d[1]*6,q.p[2]+q.d[2]*6]:q.p;return{A,B,S2:six(run.af,sa),B2:six(run.bf,sb)}}
 function inPoly(x,z,P0){let c=false;for(let i=0,j=P0.length-1;i<P0.length;j=i++){const a=P0[i],b=P0[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 function edgeDist(x,z,EG){let d=Infinity;EG.forEach(E=>{const s=Math.max(0,Math.min(E.len,(x-E.ax)*E.ux+(z-E.az)*E.uz)),px=E.ax+E.ux*s,pz=E.az+E.uz*s;d=Math.min(d,Math.hypot(x-px,z-pz))});return d}
 /* the grid at height E: cells the run cannot use */
