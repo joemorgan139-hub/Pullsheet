@@ -1,0 +1,47 @@
+// beta09c: build a run piece by piece (straight of a set length, 90, 45, any bend, up/down/left/right), land it or leave it open
+import {chromium} from 'playwright-core';
+const F=process.argv[2];const P4='/tmp/pdf4/node_modules/pdfjs-dist/';const SHOT=process.argv[3];
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const c=await b.newContext({viewport:{width:1280,height:860},deviceScaleFactor:SHOT?2:1});
+await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office')});
+const js={'Content-Type':'text/javascript','Access-Control-Allow-Origin':'*'};
+await c.route(/^https:\/\/(cdnjs|cdn\.jsdelivr)/,r=>{const u=r.request().url();let m;if((m=u.match(/pdf\.js\/4\.10\.38\/(pdf(?:\.worker)?\.min\.mjs)$/)))return r.fulfill({path:P4+'build/'+m[1],headers:js});return r.abort()});
+await c.route(/^https:\/\/(?!(cdnjs|cdn\.jsdelivr))/,r=>r.abort());
+await c.route('http://localhost:9911/**',r=>r.fulfill({path:F,contentType:'text/html'}));
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:9911/i.html');await p.waitForFunction(()=>window.ps3D&&window.psEasy3D&&psEasy3D.pcLegs,null,{timeout:30000});
+let pass=0,fail=0;const ok=(n,v,x)=>{if(v){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,700))}};
+const ev=(f,a)=>p.evaluate(f,a),W=(t=150)=>p.waitForTimeout(t),near=(a,b2,t)=>Math.abs(a-b2)<=t;
+const ids=await ev(()=>{const rm=ps3D.newRoom('Piece room',300,180,120);ps3D.open(rm.id);rm.objs=[];rm.doors=[];const add=(t,o)=>{ps3D.addObj(t);Object.assign(rm.objs[rm.objs.length-1],o);return rm.objs[rm.objs.length-1]};
+ const A=add('panel',{x:40,name:'LP-1'}),B=add('jbox',{x:200,y:60,name:'JB-1'});ps3D.select(A.id);return{A:A.id,B:B.id}});await W(200);
+await p.click('#r3guide [data-pc="new"]');await W(200);
+let u=await ev(()=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL);return{pc:run&&run.pc,side:document.getElementById('r3p').innerHTML,g:document.getElementById('r3guide').textContent}});
+ok('"Piece by piece" on a panel starts a run in piece mode with its card on top',u.pc===1&&u.side.indexOf('Build it piece by piece')>=0&&u.side.indexOf('Build it piece by piece')<u.side.indexOf('Where it leaves')&&/straight up/.test(u.g),u.g);
+const addS=async L=>{await p.fill('[data-pcf="newL"]',L);await p.dispatchEvent('[data-pcf="newL"]','change');await p.click('[data-pc="addS"]');await W()};
+const bend=async(a,d)=>{await p.click('[data-pc="ang:'+a+'"]');await W(80);await p.click('[data-pc="bend:'+d+'"]');await W()};
+await addS('24"');await bend('90','right');await addS('3\'');await bend('45','up');await addS('12"');
+u=await ev(()=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL),g=ps3D.route(run,r),A=ps3D.obj(run.a),R=ps3D.radOf(run),q=ps3D.facePt(A,run.af,run.ao,run.adn,run.ad).p,end=g.pl[g.pl.length-1][1];
+ return{pcs:run.pcs,len:g.len,degs:g.degs,R,q,end,mats:ps3D.mats(r).map(x=>x[1]+' '+x[2]+' '+x[3]),g:document.getElementById('r3guide').textContent}});
+console.log(JSON.stringify(u).slice(0,800));
+const R=u.R,want=24+36+12+R*Math.PI/2+R*Math.PI/4;
+ok('pieces kept in order: 24" straight, 90 right, 3\' straight, 45 up, 12" straight',JSON.stringify(u.pcs)===JSON.stringify([{k:'s',L:24},{k:'b',a:90,d:'right'},{k:'s',L:36},{k:'b',a:45,d:'up'},{k:'s',L:12}]),u.pcs);
+ok('length is exactly the straights plus the bends (no extra)',near(u.len,want,.05),{len:u.len,want});
+ok('bends are a 90 and a 45',u.degs.length===2&&near(u.degs[0],90,.2)&&near(u.degs[1],45,.2),u.degs);
+const ex=u.q[0]+R+36+(R*Math.sin(Math.PI/4))+12*Math.cos(Math.PI/4)-0,ey=u.q[1]+24+R+R*(1-Math.cos(Math.PI/4))+12*Math.sin(Math.PI/4);
+ok('the end is where the pieces put it',near(u.end[0],u.q[0]+R+36+R*Math.sin(Math.PI/4)+12*Math.cos(Math.PI/4),.05)&&near(u.end[1],ey,.05),{end:u.end,ex,ey});
+ok('guide shows the heading',/up 45° and across/.test(u.g),u.g);
+await p.click('[data-pc="undo"]');await W();u=await ev(()=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL);return run.pcs.length});ok('take off the last piece',u===4,u);
+await p.fill('[data-pcf="L:2"]','4\'');await p.dispatchEvent('[data-pcf="L:2"]','change');await W();
+u=await ev(()=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL);return run.pcs[2].L});ok('change a straight\'s length in the list',u===48,u);
+await p.selectOption('[data-pcf="land"]',ids.B);await W(200);
+u=await ev(B=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL),g=ps3D.route(run,r),o=ps3D.obj(B),q=ps3D.facePt(o,run.bf,run.bo,run.bdn,run.bd).p,end=g.pl[g.pl.length-1][1];return{b:run.b,d:Math.hypot(end[0]-q[0],end[1]-q[1],end[2]-q[2])}},ids.B);
+ok('finish on a box: the last piece goes to it',u.b===ids.B&&u.d<.01,u);
+await p.click('[data-pc="open"]');await W();ok('leave the end open again',await ev(()=>{const r=ps3D.room();return !r.runs.find(x=>x.id===ps3D.SEL).b}));
+// level heading: up/down/left/right choices; a 90 down from level points straight down
+u=await ev(()=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL);run.pcs=[{k:'s',L:12},{k:'b',a:90,d:'right'},{k:'s',L:24},{k:'b',a:90,d:'down'},{k:'s',L:10}];psEasy3D.pcApply(run,r);ps3D.side();const G=psEasy3D.pcLegs(run,r);return{h:G.h,html:document.getElementById('r3p').innerHTML}});
+ok('after a level run, a 90 down heads straight down',near(u.h[1],-1,1e-9),u.h);
+ok('turn choices follow the heading (vertical: toward the wall / front)',/Toward the wall/.test(u.html),u.html.slice(0,100));
+await p.click('[data-pc="stop"]');await W();ok('Done leaves piece mode and keeps the run',await ev(()=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL);return run&&!run.pc&&run.pts.length>2}));
+if(SHOT){await ev(()=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL);run.pc=1;run.pcs=[{k:'s',L:24},{k:'b',a:90,d:'right'},{k:'s',L:36},{k:'b',a:45,d:'down'},{k:'s',L:12},{k:'b',a:45,d:'up'},{k:'s',L:30}];psEasy3D.pcApply(run,r);ps3D.view('front');ps3D.scene();ps3D.side()});await W(500);await p.screenshot({path:SHOT})}
+ok('no page errors',errs.length===0,errs);
+console.log('pass',pass,'fail',fail);await b.close();

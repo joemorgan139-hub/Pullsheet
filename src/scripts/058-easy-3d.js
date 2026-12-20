@@ -5,6 +5,7 @@
 (function(){
 const P=()=>window.ps3D,$$=id=>document.getElementById(id),LS='ps3d:easy';
 const E={get full(){return localStorage.getItem(LS+':full')==='1'},set full(v){localStorage.setItem(LS+':full',v?'1':'0')},
+ get low(){return localStorage.getItem(LS+':low')!=='0'},
  get autoSup(){return localStorage.getItem(LS+':autosup')!=='0'},set autoSup(v){localStorage.setItem(LS+':autosup',v?'1':'0')},more:false,adv:false};
 const css=document.createElement('style');css.textContent=
  '#r3guide{position:absolute;left:10px;right:10px;top:10px;z-index:6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:2px solid #1d6fd6;border-radius:12px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.12);font:600 16px/1.3 system-ui;color:#1d252c}'+
@@ -21,7 +22,7 @@ const ADV=['beam','col','pad','other','recep','sw','light','rack','sleeve','keep
 const nm=o=>o?(o.name||(P().TYPES[o.type]||{}).n||'item'):'';
 /* ---- defaults for new runs: last size and type used; supports at code spacing ---- */
 function last(){try{return JSON.parse(localStorage.getItem(LS+':last')||'{}')}catch(x){return{}}}
-window.psNewRun=function(run,r,drawn){const L=last();if(L.size&&P().SIZES.includes(L.size))run.size=L.size;if(L.t&&P().CT[L.t])run.t=L.t;try{if(!run.bk)['a','b'].forEach(en=>{if(run[en])land(run,en,r,'auto',true)})}catch(x){console.warn(x)}
+window.psNewRun=function(run,r,drawn){const L=last();if(L.size&&P().SIZES.includes(L.size))run.size=L.size;if(L.t&&P().CT[L.t])run.t=L.t;try{if(!run.bk){['a','b'].forEach(en=>{if(run[en])land(run,en,r,'auto',true)});if(!drawn&&E.low)setLow(run,r)}}catch(x){console.warn(x)}
  if(!drawn&&E.autoSup&&!run.bk){run.supt='strap';P().autoSupRun(run,run.supt)}};
 document.addEventListener('change',ev=>{const t=ev.target;if(!$$('r3v')||!t.dataset)return;const k=t.dataset.r3f;if(k==='u.size'||k==='u.t'){const L=last();L[k==='u.size'?'size':'t']=t.value;localStorage.setItem(LS+':last',JSON.stringify(L));
   setTimeout(()=>{const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(run&&run.supt&&(run.sup||[]).length){ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()}},0)}});
@@ -43,16 +44,17 @@ function guide(g){const ps=P(),r=ps.room();if(!r){g.innerHTML='';return}const T=
  else if(T==='measure'){st='Measure';tx='Tap two points to measure between them.';bt=B('cancel','Done')}
  else if(T==='slot'){st='Knockout';tx='Tap the exact spot on the box.';bt=B('cancel','Cancel')}
  else if(T){st='Tool on';tx='Follow the note on screen.';bt=B('cancel','Stop')}
+ else if(run&&run.pc){const G=pcLegs(run,r);st='Piece by piece';tx='Now heading <b>'+(G?headTxt(G.h):'')+'</b>. Add the next straight or bend on the right.';bt=B('desel','Done')}
  else if(run){const gg=ps.route(run,r),I=issues(run,r),ns=(run.sup||[]).length,bad=I.filter(x=>x.st==='bad').length;
   st='Run '+(r.runs.indexOf(run)+1);tx=ps.esc((run.size||'3/4"')+' '+(run.t||'EMT'))+(gg?', '+ps.ftin(gg.len)+', '+gg.degs.length+' bend'+(gg.degs.length===1?'':'s'):'')+' · '+(ns?'<span class="ok">✓ '+ns+' supports</span>':'<span class="wn">no supports yet</span>')+' · '+(bad?'<span class="bad">'+bad+' code problem'+(bad===1?'':'s')+'</span>':I.length?'<span class="wn">'+I.length+' to check</span>':'<span class="ok">✓ code check</span>');
   bt=(ns?'':B('sup','Add supports',1))+(I.length?B('nec','See code check'):'')+B('desel','Done')}
- else if(o){const live=(ps.TYPES[o.type]||{}).live||o.type==='jbox';st=ps.esc((ps.TYPES[o.type]||{}).n||'Item');tx='Drag it to move it. Change sizes on the right.';bt=(live?B('runfrom','＋ Run conduit from here',1):'')+B('desel','Done')}
+ else if(o){const live=(ps.TYPES[o.type]||{}).live||o.type==='jbox';st=ps.esc((ps.TYPES[o.type]||{}).n||'Item');tx='Drag it to move it. Change sizes on the right.';bt=(live?B('runfrom','＋ Run conduit from here',1)+'<button data-pc="new">Piece by piece</button>':'')+B('desel','Done')}
  else if(!r.objs.length){st='Start';tx='Add the panel and the boxes first (buttons along the bottom), then tap <b>＋ Conduit run</b>.'}
  else if(!r.runs.length){st='Next';tx='Tap <b>＋ Conduit run</b>, then the panel, then the box it goes to.';bt=B('runbtn','＋ Conduit run',1)}
  else{st='Ready';tx='Tap a run or a piece of equipment to change it, or draw another run.';bt=B('runbtn','＋ Conduit run',1)}
  g.innerHTML='<span class="st">'+st+'</span><span class="tx">'+tx+'</span>'+bt}
 /* ---- selected run: short "next steps" card on top, advanced cards folded under "More options" ---- */
-const KEEP=['Where it leaves and lands','Conduit run','Path','Supports','Circuits in this run','Wires (THHN, for fill)','Next steps','Field status'];
+const KEEP=['Build it piece by piece','Where it leaves and lands','Conduit run','Path','Supports','Circuits in this run','Wires (THHN, for fill)','Next steps','Field status'];
 function fold(h,run,r){const ps=P(),i0=h.indexOf('<h3>');if(i0<0)return h;const head=h.slice(0,i0),parts=h.slice(i0).split(/(?=<h3>)/),keep=[],more=[];
  parts.forEach(p=>{const t=(p.match(/^<h3>([^<]*)<\/h3>/)||[])[1]||'';(KEEP.includes(t)?keep:more).push(p)});
  const ns=(run.sup||[]).length,w=(run.wires||[]).reduce((t,x)=>t+(+x.n||0),0)+(run.ckts||[]).length,I=issues(run,r);
@@ -60,7 +62,7 @@ function fold(h,run,r){const ps=P(),i0=h.indexOf('<h3>');if(i0<0)return h;const 
   '<div class="ln">'+(ns?'✓ '+ns+' supports at code spacing':'① Supports: none yet')+(ns?'':' <button data-easy="sup">Add supports</button>')+'</div>'+
   '<div class="ln">'+(w?'✓ Wires or circuits set':'② Wires: add them below (fill and voltage drop use them)')+'</div>'+
   '<div class="ln">'+(I.length?'③ '+I.length+' code item'+(I.length===1?'':'s')+' to look at <button data-easy="nec">See code check</button>':'✓ Code check is clean')+'</div></div>';
- keep.sort((x,y)=>(/^<h3>Where it leaves/.test(y)?1:0)-(/^<h3>Where it leaves/.test(x)?1:0));return head+card+keep.join('')+(more.length?'<details class="r3more"'+(E.adv?' open':'')+' data-easy-det="1"><summary>More options (route finder, knockouts, offsets, bending, racks, load)</summary>'+more.join('')+'</details>':'')}
+ const rk=x=>run.pc&&/^<h3>Build it piece/.test(x)?2:/^<h3>Where it leaves/.test(x)?1:0;keep.sort((x,y)=>rk(y)-rk(x));return head+card+keep.join('')+(more.length?'<details class="r3more"'+(E.adv?' open':'')+' data-easy-det="1"><summary>More options (route finder, knockouts, offsets, bending, racks, load)</summary>'+more.join('')+'</details>':'')}
 function hook(){const C=window.psCAD;if(!C||C._easy)return false;C._easy=1;
  const b0=C.built;C.built=function(cv){const x=b0.apply(this,arguments);try{decorate()}catch(e){console.warn(e)}return x};
  const a0=C.after;C.after=function(g,r){const x=a0.apply(this,arguments);try{decorate()}catch(e){console.warn(e)}return x};
@@ -103,18 +105,79 @@ function landCard(run,r){const ps=P();let h='<h3>Where it leaves and lands</h3><
    if(I.f!=='back'){const bk=I.bk!=null&&I.bk!==''?+I.bk:I.o.d/2;h+='<p class="sub" style="margin:6px 0 2px">Front to back</p><div class="r3row" style="flex-wrap:wrap">'+B('d:back','Near the back (wall)')+B('d:mid','Middle')+B('d:front','Near the front')+'<label class="sub r3f">From the back<input data-ezf="'+en+':d" value="'+ps.esc(ps.ftin(bk))+'"></label></div>'}
    else h+=hRow(en,I,B)}
   else h+='<p class="sub" style="margin:6px 0 2px">Front to back</p><div class="r3row" style="flex-wrap:wrap">'+B('x:left','Near the back (wall)')+B('x:center','Middle')+B('x:right','Near the front')+'<label class="sub r3f">From the back<input data-ezf="'+en+':x" value="'+ps.esc(ps.ftin(I.W/2+I.off))+'"></label></div>'+hRow(en,I,B);
-  h+='<div class="r3row">'+B('next','Line it up next to the others')+'<button data-cad="slot" data-end="'+en+'">Tap the exact spot</button></div></div>'});return h}
+  h+='<div class="r3row">'+B('next','Line it up next to the others')+'<button data-cad="slot" data-end="'+en+'">Tap the exact spot</button></div></div>'});return h+hgtCard(run,r)}
 function ezAct(run,r,en,k,v){const ps=P(),I=endInfo(run,en);if(!I)return;const ln=LN(run);ps.snap();
  if(k==='f'){run[en+'f']=v;if(v==='back'||v==='left'||v==='right'){delete run[en+'d'];if(run[en+'dn']==null)run[en+'dn']=R4(Math.min(6,I.o.h/2))}else if(run[en+'d']==null&&I.o.d>=4)run[en+'d']=R4(Math.min(I.o.d/2,ln/2+.75));land(run,en,r,'auto')}
  else if(k==='x')land(run,en,r,v==='center'?0:v);
  else if(k==='d')run[en+'d']=R4(v==='back'?Math.min(I.o.d/2,ln/2+.75):v==='front'?Math.max(I.o.d/2,I.o.d-ln/2-.75):I.o.d/2);
  else if(k==='h')run[en+'dn']=R4(v==='top'?Math.min(I.o.h/2,ln/2+2):v==='bot'?Math.max(I.o.h/2,I.o.h-ln/2-2):I.o.h/2);
  else if(k==='next')land(run,en,r,I.off);
- ps.save();ps.scene();ps.side()}
+ if(run.ea)setLow(run,r);if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()}
 (window.psCADrun=window.psCADrun||[]).unshift((run,r)=>run.bk?'':landCard(run,r));
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ez]');if(!b||!$$('r3v'))return;ev.preventDefault();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;const q=b.dataset.ez.split(':');ezAct(run,r,q[0],q[1],q[2])},true);
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.ezf||!$$('r3v'))return;ev.stopImmediatePropagation();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;const q=t.dataset.ezf.split(':'),en=q[0],k=q[1],I=endInfo(run,en);if(!I)return;
  const x=ps.parseIn(ps.ftNum(t.value),null);if(x==null){ps.side();return}const ln=LN(run);ps.snap();
  if(k==='x'){const lim=I.W/2-ln/2-.5;run[en+'o']=R4(Math.max(-lim,Math.min(lim,x-I.W/2)))}else if(k==='d')run[en+'d']=R4(Math.max(ln/2,Math.min(I.o.d-ln/2,x)));else if(k==='h')run[en+'dn']=R4(Math.max(ln/2,Math.min(I.o.h-ln/2,x)));ps.save();ps.scene();ps.side()},true);
-window.psEasy3D={E,decorate,guide,fold,KEEP,ADV,land,landCard,endInfo,others,ezAct};
+/* ---------- run height: just above the boxes (default for new runs), straight across, near the ceiling, under the floor ---------- */
+function lowE(run,r){const ps=P(),A=ps.obj(run.a),B=run.b&&ps.obj(run.b);if(!A)return null;const af=run.af||'top',bf=run.bf||'top';
+ if(af==='bottom'&&(!B||bf==='bottom'))return -12;
+ const R=(()=>{try{return ps.radOf(run)}catch(x){return 6}})(),ex=(o,f,off,dn,bk)=>{const q=ps.facePt(o,f,off,dn,bk);return f==='top'?q.p[1]+R+2:q.p[1]};
+ const ta=ex(A,af,run.ao,run.adn,run.ad);if(!B)return Math.min(r.h-2,ta);const tb=ex(B,bf,run.bo,run.bdn,run.bd);
+ if(ps.OUTF(af)&&ps.OUTF(bf)&&Math.abs(ta-tb)<1)return Math.round(ta*4)/4;
+ return Math.round(Math.min(r.h-2,Math.max(ta,tb,(af==='bottom'||bf==='bottom')?Math.max(A.y+A.h,B.y+B.h)+6:0))*4)/4}
+function setLow(run,r){let E=lowE(run,r);if(E==null)return;if(E>0){const ps=P(),ln=LN(run),oth=r.runs.filter(x=>x!==run&&!x.bk&&[x.a,x.b].some(id=>id&&(id===run.a||id===run.b))).map(x=>{const g=ps.route(x,r);return g?[g.E,LN(x)]:null}).filter(Boolean);for(let k=0;k<40&&oth.some(([e,l])=>Math.abs(e-E)<(l+ln)/2+.25-1e-6);k++)E=Math.round((E+.25)*4)/4;E=Math.min(E,r.h-2)}if(E===-12&&(run.af||'top')==='bottom'&&(run.bf||'top')==='bottom')delete run.e;else run.e=E;run.ea=1}
+function hgtCard(run,r){const ps=P(),g=ps.route(run,r),E=g?g.E:run.e,B=(k,l,on)=>'<button data-ezh="'+k+'"'+(on?' class="on"':'')+'>'+l+'</button>',mode=run.ea?'low':E<=0?'under':E>=r.h-14?'ceil':'typed';
+ return '<div class="r3card" style="cursor:default"><b>Height of the run</b><p class="sub">Where the conduit runs between the two ends. It does not have to go to the ceiling.</p><div class="r3row" style="flex-wrap:wrap">'+B('low','Just above the boxes',mode==='low')+B('ceil','Near the ceiling',mode==='ceil')+B('under','Under the floor',mode==='under')+'<label class="sub r3f">Height above the floor<input data-ezhf="1" value="'+ps.esc(E!=null?ps.ftin(E):'')+'"></label></div></div>'}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ezh]');if(!b||!$$('r3v'))return;ev.preventDefault();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;const k=b.dataset.ezh;ps.snap();
+ if(k==='low')setLow(run,r);else{delete run.ea;if(k==='ceil')run.e=r.h-12;else if(k==='under')run.e=-12}if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()},true);
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!$$('r3v'))return;const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;
+ if(t.dataset.r3f==='u.e'){delete run.ea;return}
+ if(t.dataset.ezhf){ev.stopImmediatePropagation();const x=ps.parseIn(ps.ftNum(t.value),null);if(x==null){ps.side();return}ps.snap();delete run.ea;run.e=Math.round(x*4)/4;if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()}},true);
+/* ---------- build a run piece by piece: straights of a set length, bends of a set angle, turned up/down/left/right ---------- */
+const PV={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ crs:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}};
+function pcStart(run,r){const ps=P(),A=ps.obj(run.a);if(!A)return null;const f=run.af||'top',q=ps.facePt(A,f,run.ao,run.adn,run.ad);return{p:ps.OUTF(f)?PV.add(q.p,PV.mul(q.d,6)):q.p,h:q.d.slice(),A}}
+/* the turn direction as a unit vector square to the heading. Heading level: up/down/left/right (left as you look along the run).
+   Heading straight up or down: left/right/back/front as you face the front of the box it started from. */
+function turnVec(h,dir,A){const ps=P(),X=ps.axes(A);if(Math.abs(h[1])>.9){const m={left:PV.mul(X.Rt,-1),right:X.Rt,back:PV.mul(X.F,-1),front:X.F};return PV.nrm(m[dir]||X.Rt)}
+ const up=[0,1,0],side=PV.nrm(PV.crs(h,up)),upP=PV.nrm(PV.crs(side,h));return dir==='up'?upP:dir==='down'?PV.mul(upP,-1):dir==='right'?side:PV.mul(side,-1)}
+function pcLegs(run,r){const st=pcStart(run,r);if(!st)return null;const R=(()=>{try{return P().radOf(run)}catch(x){return 6}})(),legs=[{h:st.h,S:0}],bends=[];let h=st.h;
+ (run.pcs||[]).forEach(pc=>{if(pc.k==='s')legs[legs.length-1].S+=Math.max(0,+pc.L||0);else{const a=(+pc.a||90)*Math.PI/180,t=turnVec(h,pc.d,st.A);h=PV.nrm(PV.add(PV.mul(h,Math.cos(a)),PV.mul(t,Math.sin(a))));bends.push({a,tr:R*Math.tan(a/2)});legs.push({h,S:0})}});
+ const pts=[st.p];let cur=st.p;legs.forEach((L,i)=>{const len=(i?bends[i-1].tr:0)+L.S+(i<bends.length?bends[i].tr:0);cur=PV.add(cur,PV.mul(L.h,len));pts.push(cur)});return{st,pts,h,legs,bends,R}}
+function pcApply(run,r){const G=pcLegs(run,r);if(!G)return;run.rt='direct';delete run.ops;run.stub=0;const out=[];let prev=G.st.p;
+ G.pts.slice(1).forEach(q=>{const v=q.map(x=>Math.round(x*1000)/1000);if(Math.hypot(v[0]-prev[0],v[1]-prev[1],v[2]-prev[2])>1e-3){out.push(v);prev=v}});run.pts=out;
+ if(run.supt&&(run.sup||[]).length&&P().route(run,r))P().autoSupRun(run,run.supt)}
+const DIRS_H=[['up','Up'],['down','Down'],['left','Left'],['right','Right']],DIRS_V=[['left','Left'],['right','Right'],['back','Toward the wall'],['front','Toward the front']];
+const PCS={L:'24"',a:'90',d:''};
+function headTxt(h){if(h[1]>.9)return 'straight up';if(h[1]<-.9)return 'straight down';const deg=Math.round(Math.asin(Math.max(-1,Math.min(1,h[1])))*180/Math.PI);return deg?(deg>0?'up ':'down ')+Math.abs(deg)+'° and across':'level, across'}
+function pcCard(run,r){const ps=P();if(run.bk)return '';if(!run.pc)return '<h3>Build it piece by piece</h3><p class="sub">Lay the conduit one piece at a time: a straight of any length, then a 90, a 45 or any bend, up, down, left or right.</p><button data-pc="start">Build this run piece by piece</button>';
+ const G=pcLegs(run,r);if(!G)return '';const dirs=Math.abs(G.h[1])>.9?DIRS_V:DIRS_H,tot=(run.pcs||[]).reduce((t,p)=>t+(p.k==='s'?+p.L||0:0),0),deg=(run.pcs||[]).reduce((t,p)=>t+(p.k==='b'?+p.a||0:0),0);
+ let h='<h3>Build it piece by piece</h3><p class="sub">Starts at '+ps.esc(G.st.A.name||'the box')+' ('+(run.af||'top')+'). Now heading <b>'+headTxt(G.h)+'</b>. '+ps.ftin(tot)+' of straight pipe, '+Math.round(deg)+'° of bends'+(deg>360?' <b style="color:#c1121f">(over 360°: add a pull point)</b>':'')+'.</p>';
+ h+='<ol class="sub" style="padding-left:20px;margin:4px 0">'+(run.pcs||[]).map((p,i)=>'<li style="margin:3px 0">'+(p.k==='s'?'Straight <input data-pcf="L:'+i+'" value="'+ps.esc(ps.ftin(+p.L||0))+'" style="width:90px">':p.a+'° bend, '+ps.esc((DIRS_H.concat(DIRS_V).find(d=>d[0]===p.d)||['',p.d])[1].toLowerCase()))+' <button data-pc="del:'+i+'">Remove</button></li>').join('')+'</ol>';
+ h+='<div class="r3card" style="cursor:default"><b>Add a straight</b><div class="r3row"><label class="sub r3f">Length<input data-pcf="newL" value="'+ps.esc(PCS.L)+'"></label><button data-pc="addS" class="pri" style="background:#1d6fd6;color:#fff">+ Add straight</button></div></div>';
+ h+='<div class="r3card" style="cursor:default"><b>Add a bend</b><div class="r3row" style="flex-wrap:wrap">'+['90','45','30','22.5','15'].map(a=>'<button data-pc="ang:'+a+'"'+(PCS.a===a?' class="on"':'')+'>'+a+'°</button>').join('')+'<label class="sub r3f">Other<input data-pcf="newA" value="'+(['90','45','30','22.5','15'].includes(PCS.a)?'':ps.esc(PCS.a))+'" placeholder="degrees" style="width:80px"></label></div><p class="sub" style="margin:6px 0 2px">Turn it</p><div class="r3row" style="flex-wrap:wrap">'+dirs.map(([k,n])=>'<button data-pc="bend:'+k+'" style="min-width:90px">'+n+'</button>').join('')+'</div></div>';
+ const boxes=r.objs.filter(o=>o.id!==run.a&&!((ps.TYPES[o.type]||{}).foreign||(ps.TYPES[o.type]||{}).struct||(ps.TYPES[o.type]||{}).pen));
+ h+='<div class="r3row" style="flex-wrap:wrap"><button data-pc="undo">Take off the last piece</button>'+(run.b?'<button data-pc="open">Leave the end open</button>':'')+'<button data-pc="stop">Done</button></div>';
+ h+='<p class="sub" style="margin:6px 0 2px">Finish on a box (the last piece goes straight to it)</p><div class="r3row"><select data-pcf="land"><option value="">Open end (no box)</option>'+boxes.map(o=>'<option value="'+o.id+'"'+(run.b===o.id?' selected':'')+'>'+ps.esc(o.name||ps.TYPES[o.type].n)+'</option>').join('')+'</select><select data-pcf="landf">'+ps.FACES.map(([k,n])=>'<option value="'+k+'"'+((run.bf||'top')===k?' selected':'')+'>'+n+'</option>').join('')+'</select></div>';return h}
+function pcDo(run,r,a){const ps=P(),q=a.split(':');ps.snap();run.pcs=run.pcs||[];
+ if(q[0]==='start'){run.pc=1;run.pcs=[];run.b=null;run.rt='direct';run.pts=[]}
+ else if(q[0]==='addS'){const L=ps.parseIn(ps.ftNum(PCS.L),null);if(!(L>0)){ps.tip('Type a length, like 24" or 3\'.');return}const last=run.pcs[run.pcs.length-1];if(last&&last.k==='s')last.L=Math.round((+last.L+L)*100)/100;else run.pcs.push({k:'s',L:Math.round(L*100)/100})}
+ else if(q[0]==='ang'){PCS.a=q[1];ps.side();return}
+ else if(q[0]==='bend'){const an=+PCS.a;if(!(an>0&&an<=180)){ps.tip('Pick a bend angle.');return}run.pcs.push({k:'b',a:an,d:q[1]})}
+ else if(q[0]==='del')run.pcs.splice(+q[1],1);
+ else if(q[0]==='undo')run.pcs.pop();
+ else if(q[0]==='open'){run.b=null}
+ else if(q[0]==='stop'){run.pc=0;ps.save();ps.scene();ps.side();return}
+ pcApply(run,r);ps.save();ps.scene();ps.side()}
+(window.psCADrun=window.psCADrun||[]).unshift((run,r)=>pcCard(run,r));
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-pc]');if(!b||!$$('r3v'))return;ev.preventDefault();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);
+ if(b.dataset.pc==='new'){const o=ps.obj(ps.SEL);if(!o)return;ps.snap();const run2={id:ps.uid(),a:o.id,b:null,size:'3/4"',t:'EMT',wires:[],rt:'direct',pts:[],pc:1,pcs:[],stub:0};r.runs.push(run2);try{psNewRun(run2,r,1)}catch(x){}pcApply(run2,r);ps.SEL=run2.id;ps.SIDE='sel';ps.save();ps.scene();ps.side();return}
+ if(run)pcDo(run,r,b.dataset.pc)},true);
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.pcf||!$$('r3v'))return;ev.stopImmediatePropagation();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL),k=t.dataset.pcf;
+ if(k==='newL'){PCS.L=t.value;return}if(k==='newA'){PCS.a=t.value||'90';ps.side();return}if(!run)return;ps.snap();
+ if(k.startsWith('L:')){const i=+k.slice(2),L=ps.parseIn(ps.ftNum(t.value),null);if(L>0&&run.pcs[i])run.pcs[i].L=Math.round(L*100)/100}
+ else if(k==='land'){run.b=t.value||null;if(run.b&&!run.bf)run.bf='top';if(run.b)try{land(run,'b',r,'auto',true)}catch(x){}}
+ else if(k==='landf'){run.bf=t.value;if(run.b)try{land(run,'b',r,'auto')}catch(x){}}
+ pcApply(run,r);ps.save();ps.scene();ps.side()},true);
+window.psEasy3D={pcLegs,pcApply,turnVec,PCS,lowE,setLow,E,decorate,guide,fold,KEEP,ADV,land,landCard,endInfo,others,ezAct};
 })();

@@ -31,7 +31,7 @@ await p.reload();await p.waitForFunction(()=>window.psStoreInfo&&psStoreInfo.ran
 r=await p.evaluate(()=>({name:PM.proj&&PM.proj.name,ran:psStoreInfo.ran,re:psStoreInfo.reload}));ok('project data saved by the app survives reload',r.name==='IDB job',r);
 ok('no page errors',!errs.length,errs);await c.close();
 // 3) IndexedDB broken -> runs on localStorage like before
-c=await ctx(()=>{try{indexedDB.open=function(){throw new Error('blocked for test')}}catch(e){}localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office');localStorage.setItem('ps3d:easy:full','1');localStorage.setItem('ps3d:easy:autosup','0')});
+c=await ctx(()=>{try{indexedDB.open=function(){throw new Error('blocked for test')}}catch(e){}localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office');localStorage.setItem('ps3d:easy:full','1');localStorage.setItem('ps3d:easy:autosup','0');localStorage.setItem('ps3d:easy:low','0')});
 p=await c.newPage();const e2=[];p.on('pageerror',e=>e2.push(e.message));await p.goto('http://localhost:9912/i.html');await p.waitForFunction(()=>window.psStoreInfo&&psStoreInfo.ran&&typeof S!=='undefined',null,{timeout:20000});
 r=await p.evaluate(()=>{store.set('takeoff:t','1');return{mode:psStoreInfo.mode,err:psStoreInfo.err,same:localStorage===psStoreInfo.real(),v:psStoreInfo.real().getItem('takeoff:t'),app:!!document.getElementById('cadB')}});
 ok('fallback: IndexedDB blocked -> localStorage as before',r.mode==='local'&&r.same&&r.v==='1'&&r.app,r);ok('fallback: no page errors',!e2.length,e2);await c.close();
