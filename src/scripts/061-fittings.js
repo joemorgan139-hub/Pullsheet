@@ -50,7 +50,7 @@ function geo(run,r,en){const E=endPt(run,r,en);if(!E)return null;const d=dims(ru
  return{d,E,pts:[S,vA(S,vM(n,d.L))],out:null}}
 /* routes start at a 45/90's outlet: the run is worked out as if the box face were there */
 window.psConnVF=(run,r,A,B)=>{if(!flex(run))return null;const ka=kindOf(run,'a'),kb=B?kindOf(run,'b'):null;if(!(ka==='90'||ka==='45')&&!(kb==='90'||kb==='45'))return null;
- const vf={_vf:{}},fx=(en)=>{const G=geo(run,r,en);if(!G||!G.out)return;vf._vf[en]={p:G.out,d:G.od};vf[en+'f']=Math.abs(G.od[1])>.9?(G.od[1]>0?'top':'bottom'):'left'};
+ const vf={_vf:{}},fx=(en)=>{const G=geo(run,r,en);if(!G||!G.out)return;vf._vf[en]={p:G.out,d:G.od};vf[en+'f']=run.rt==='direct'?'top':Math.abs(G.od[1])>.9?(G.od[1]>0?'top':'bottom'):'left'};
  if(ka==='90'||ka==='45')fx('a');if(B&&(kb==='90'||kb==='45'))fx('b');return Object.keys(vf._vf).length?vf:null};
 /* ---------- drawing ---------- */
 let MATS=null;
@@ -86,10 +86,12 @@ function inch(v){const ps=P();v=String(v||'').trim();if(/['"]/.test(v)&&!/^[\d\s
 function run0(){const ps=P();return ps&&ps.room()&&ps.room().runs.find(x=>x.id===ps.SEL)}
 document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-fit]');if(!t||!$$('r3v'))return;const ps=P(),r=ps.room(),run=run0();if(!run)return;ev.preventDefault();ev.stopPropagation();
  const [en,c,v]=t.dataset.fit.split(':');ps.snap();if(c==='k'){run['c'+en]=v;if(run.cdim&&run.cdim[en])delete run.cdim[en]}else if(c==='w'){if(v==='auto')delete run['c'+en+'w'];else run['c'+en+'w']=v}else if(c==='typ'){if(run.cdim)delete run.cdim[en]}
- if(run.supt&&(run.sup||[]).length)try{ps.autoSupRun(run,run.supt)}catch(x){}ps.save();ps.scene();ps.side()},true);
+ if(en==='a'&&run.ako&&window.psKO){const F=psKO.find(r,run.ako);if(F){F.k.con={t:run.t||'EMT',k:kindOf(run,'a')};if(run.caw)F.k.con.w=run.caw}}if(window.psEasy3D&&run.pc)try{psEasy3D.pcApply(run,r)}catch(x){}if(run.supt&&(run.sup||[]).length)try{ps.autoSupRun(run,run.supt)}catch(x){}ps.save();ps.scene();ps.side()},true);
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.fitv||!$$('r3v'))return;ev.stopImmediatePropagation();const ps=P(),run=run0();if(!run)return;const [en,k]=t.dataset.fitv.split(':'),x=inch(t.value);
  if(x==null||x<=0||x>24){ps.side();return}ps.snap();run.cdim=run.cdim||{};run.cdim[en]=run.cdim[en]||{};run.cdim[en][k]=Math.round(x*16)/16;ps.save();ps.scene();ps.side()},true);
 function hook(){const C=window.psCAD;if(!C||C._fit)return false;C._fit=1;const a0=C.after;C.after=function(g,r){const x=a0.apply(this,arguments);try{after(g,r)}catch(e){console.warn(e)}return x};return true}
 if(!hook())addEventListener('load',hook);
-window.psFit={dims,geo,kinds,kindOf,outDir,T90H,T90D,SZ};
+/* piece-by-piece runs start at a flex 45/90's outlet, heading the way it points */
+window.psFitStart=(run,r)=>{if(!flex(run))return null;const k=kindOf(run,'a');if(k!=='90'&&k!=='45')return null;const G=geo(run,r,'a');return G&&G.out?{p:G.out,d:G.od}:null};
+window.psFit={drawEnd:(g,run,r,en)=>{const T=P().V&&P().V.T;if(T)drawEnd(T,g,run,r,en)},dims,geo,kinds,kindOf,outDir,T90H,T90D,SZ};
 })();

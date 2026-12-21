@@ -228,7 +228,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 /* ---------- build a run piece by piece: straights of a set length, bends of a set angle, turned up/down/left/right ---------- */
 const PV={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
  crs:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}};
-function pcStart(run,r){const ps=P(),A=ps.obj(run.a);if(!A)return null;const f=run.af||'top',q=ps.facePt(A,f,run.ao,run.adn,run.ad);return{p:ps.OUTF(f)?PV.add(q.p,PV.mul(q.d,6)):q.p,h:q.d.slice(),A}}
+function pcStart(run,r){const ps=P(),A=ps.obj(run.a);if(!A)return null;if(window.psFitStart){const X=psFitStart(run,r);if(X)return{p:X.p.slice(),h:X.d.slice(),A}}const f=run.af||'top',q=ps.facePt(A,f,run.ao,run.adn,run.ad);return{p:ps.OUTF(f)?PV.add(q.p,PV.mul(q.d,6)):q.p,h:q.d.slice(),A}}
 /* the turn direction as a unit vector square to the heading. Heading level: up/down/left/right (left as you look along the run).
    Heading straight up or down: left/right/back/front as you face the front of the box it started from. */
 function turnVec(h,dir,A){const ps=P(),X=ps.axes(A);if(Math.abs(h[1])>.9){const m={left:PV.mul(X.Rt,-1),right:X.Rt,back:PV.mul(X.F,-1),front:X.F};return PV.nrm(m[dir]||X.Rt)}
