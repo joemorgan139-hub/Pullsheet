@@ -438,7 +438,7 @@ function scene(){if(!V)return;const T=V.T,g=V.grp,r=room();while(g.children.leng
   if(Ty.live){const f=boxMesh(o.w*.8,Math.min(o.h*.8,o.h-2),.6,'#3d4650',1,false);f.position.set(0,0,o.d/2+.3);m.add(f)}
   m.userData={id:o.id};g.add(m);V.meshes.push(m);
   const LUx=lineup(o,r);if(SHOWWS&&(!window.psWSShow||psWSShow(o,r))&&Ty.live&&+o.v>0&&(!LUx||LUx[0]===o)){const cd=condOf(o,r),D=LUx?Math.max(...LUx.map(p=>depthFor(+p.v||0,condOf(p,r).c))):depthFor(+o.v,cd.c),ws=LUx?wsLU(LUx,D):wsBox(o,D),bad=cks.some(c=>c.id===o.id&&c.st==='bad'&&/^110\.26\(A/.test(c.art));const w=boxMesh(ws.x1-ws.x0,ws.H,ws.z1-ws.z0,bad?'#e03131':'#2f9e44',.13,bad?'#e03131':'#2f9e44');w.position.set((ws.x0+ws.x1)/2,ws.H/2,(ws.z0+ws.z1)/2);w.raycast=()=>{};w.userData={k:'ws'};g.add(w)}});
- r.runs.forEach(run=>{const gm=route(run,r);if(!gm)return;const rad=(OD[run.size||'3/4"']||1)/2,col=(SEL===run.id||(run.bk&&selBk()===run.bk))?'#f0812f':CT[run.t||'EMT'].col,M=mat(col);
+ r.runs.forEach(run=>{const gm=route(run,r);if(!gm)return;const rad=(OD[run.size||'3/4"']||1)/2,col=(SEL===run.id||(run.bk&&selBk()===run.bk))?'#f0812f':((window.psRunCol&&psRunCol(run,r))||CT[run.t||'EMT'].col),M=mat(col);
   gm.pl.forEach(sg=>{const a=new T.Vector3(...sg[0]),b=new T.Vector3(...sg[1]),L=a.distanceTo(b);if(L<.01)return;const c=new T.Mesh(V.uc||(V.uc=(()=>{const q=new T.CylinderGeometry(1,1,1,14);q.userData.keep=1;return q})()),M);c.scale.set(rad,L+(sg[2]?rad*.1:0),rad);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());c.userData={run:run.id};g.add(c);V.meshes.push(c)});
   (run.sup||[]).forEach(s=>supMesh(gm,run,s,r,g,rad))});
  if(TOOL==='outline'||TOOL==='path'){const DY=TOOL==='path'?PATHY:1,S=Math.max(r.w,r.l)*3,gh=new T.GridHelper(S,Math.round(S/12),0xd3d8dd,0xd3d8dd);gh.position.set(r.w/2,.05,r.l/2);gh.raycast=()=>{};g.add(gh);
@@ -450,7 +450,7 @@ function labels(){const lb=$$('r3lb');if(!lb||!V)return;const r=room(),c=$$('r3c
  r.objs.forEach(o=>{const v=new T.Vector3(o.x,o.y+o.h+4,o.z).project(V.cam);if(v.z>1)return;const x=(v.x+1)/2*W,y=(1-v.y)/2*H;if(x<-50||y<-20||x>W+50||y>H+20)return;h+='<span style="left:'+x+'px;top:'+y+'px" class="'+(SEL===o.id?'on':'')+'">'+e((o.name||TYPES[o.type].n)+(o.lu&&o.sec?' · Sec '+o.sec:''))+'</span>'});
  if(SIDE==='room'&&(r.pts||TOOL==='outline')){const pl=(x,z,t,st)=>{const v=new T.Vector3(x,2,z).project(V.cam);if(v.z>1)return;h+='<span style="left:'+((v.x+1)/2*W)+'px;top:'+((1-v.y)/2*H)+'px;'+st+'">'+t+'</span>'};
   (TOOL==='outline'?DRAW:r.pts).forEach((p,i)=>pl(p[0],p[1],i+1,'background:#1f4e79;color:#fff;border-color:#1f4e79'));if(r.pts&&TOOL!=='outline')edges(r).forEach(E=>pl((E.ax+E.bx)/2,(E.az+E.bz)/2,'Wall '+(E.i+1),'opacity:.85'))}
- lb.innerHTML=h}
+ lb.innerHTML=h;if(window.psLabX)try{psLabX(lb,r,V)}catch(x){console.warn(x)}}
 /* ---------- pointer: orbit, pan, zoom, pick, drag on floor ---------- */
 function pointer(cv){const P=new Map();let mode=null,st=null,drag=null,moved=false,pinch=null;const T=V.T,rc=new T.Raycaster(),ndc=new T.Vector2();
  const at=ev=>{const b=cv.getBoundingClientRect();ndc.set((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1);rc.setFromCamera(ndc,V.cam);return rc};

@@ -33,7 +33,7 @@ u=await ev(()=>{const r=ps3D.room(),run=r.runs[0];return{n:r.runs.length,sup:(ru
 ok('two taps make the run, with supports already placed at code spacing',u.n===1&&u.sup>=2&&u.supt==='strap',u);
 ok('selected run: size, type and which way on top; the rest folded under "More for this run"',/Which way it goes/.test(u.side)&&/data-r3f="u.size"/.test(u.side)&&/More for this run/.test(u.side)&&u.side.indexOf('Knockouts')>u.side.indexOf('<details')&&u.side.indexOf('Where it leaves and lands')>u.side.indexOf('<details'),u.side.slice(0,300));
 ok('right after the taps the strip asks to check the path (beta09e)',/Check the path/.test(u.g),u.g);await p.click('#r3guide [data-ezp="keep"]');await W(200);u.g=await ev(()=>document.getElementById('r3guide').textContent);
-ok('guide shows the run summary with code check status',/Run 1/.test(u.g)&&/supports/.test(u.g),u.g);
+ok('guide shows the run summary with code check status',/Run C?1/.test(u.g)&&/supports/.test(u.g),u.g);
 await p.selectOption('[data-r3f="u.size"]','1"');await W(200);
 u=await ev(()=>{const r=ps3D.room(),run=r.runs[0];return{L:JSON.parse(localStorage.getItem('ps3d:easy:last')),sup:run.sup.length}});
 ok('size choice remembered for the next run',u.L.size==='1"',u);
