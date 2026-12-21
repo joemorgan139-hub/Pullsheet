@@ -84,7 +84,7 @@ function guide(g){const ps=P(),r=ps.room();if(!r){g.innerHTML='';return}const T=
  g.innerHTML='<span class="st">'+st+'</span><span class="tx">'+tx+'</span>'+bt}
 /* ---- selected run: short "next steps" card on top, advanced cards folded under "More options" ---- */
 const KEEP=['Build it piece by piece','Where it leaves and lands','Conduit run','Path','Supports','Circuits in this run','Wires (THHN, for fill)','Next steps','Field status'];
-const ORDER=['Where it leaves and lands','Supports','Wires (THHN, for fill)','Circuits in this run','Pulling tension','Change all runs like this','Bends and route','Field status','Path','Build it piece by piece'];
+const ORDER=['Where it leaves and lands','Connectors','Supports','Wires (THHN, for fill)','Circuits in this run','Pulling tension','Change all runs like this','Bends and route','Field status','Path','Build it piece by piece'];
 function sec(t,body){return '<details class="r3sec" data-sec="'+P().esc(t)+'"'+(E.secs.has(t)?' open':'')+'><summary>'+P().esc(t)+'</summary><div class="b">'+body+'</div></details>'}
 function split(h){const i0=h.indexOf('<h3>');if(i0<0)return{head:h,parts:[]};return{head:h.slice(0,i0),parts:h.slice(i0).split(/(?=<h3>)/).map(p=>({t:(p.match(/^<h3>([^<]*)<\/h3>/)||[])[1]||'',h:p}))}}
 function fold(h,run,r){const ps=P(),S=split(h);if(!S.parts.length)return h;const tp=document.createElement('template');let lead='',top='';

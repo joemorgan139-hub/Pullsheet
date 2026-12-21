@@ -15,7 +15,7 @@ function C(d,s,u){const x=cat(d);const c={d,s:s||'',u:(u||(x&&x.u)||'EA').toUppe
 function take(r){const ps=P(),out={},add=(grp,c,q,from)=>{if(!(q>0))return;const k=grp+'|'+c.d+'|'+c.s+'|'+c.u;const e=out[k]||(out[k]={grp,c,q:0,from:new Set()});e.q+=q;if(from)e.from.add(from)};
  const G={sft:0,rod:0,an:0,bc:0,nut:0,wa:0};let bends=0;
  r.runs.forEach((run,i)=>{const g=ps.route(run,r);if(!g)return;const t=run.t||'EMT',sz=run.size||'3/4"',ft=g.len/12,nm='Run '+(i+1),flex=(ps.CT[t]||{}).flex;
-  add('Conduit',C(CONDUIT[t]||t+' conduit',sz,'FT'),ft,nm);if(flex){const b=t==='LFMC'?'Liquid-tight connector':'Flex connector',n9=(run.ca==='90'?1:0)+(run.cb==='90'?1:0);add('Fittings',C(b+' (straight)',sz),2-n9,nm);add('Fittings',C(b+' (90°)',sz),n9,nm)}else(CONN[t]||CONN.EMT).forEach(([d,n])=>add('Fittings',C(d,sz),2*n,nm));
+  add('Conduit',C(CONDUIT[t]||t+' conduit',sz,'FT'),ft,nm);if(flex){const b=t==='LFMC'?'Liquid-tight connector':'Flex connector',nE=2,n9=(run.ca==='90'?1:0)+(run.cb==='90'?1:0),n4=(run.ca==='45'?1:0)+(run.cb==='45'?1:0);add('Fittings',C(b+' (straight)',sz),nE-n9-n4,nm);if(n4)add('Fittings',C(b+' (45°)',sz),n4,nm);add('Fittings',C(b+' (90°)',sz),n9,nm)}else(CONN[t]||CONN.EMT).forEach(([d,n])=>add('Fittings',C(d,sz),2*n,nm));
   const sticks=Math.ceil(ft/10-1e-9);if(!flex&&sticks>1&&COUP[t])add('Fittings',C(COUP[t],sz),sticks-1,nm);
   const fx=i2=>window.psFitAt&&psFitAt(run,i2);if(ps.bendMode(run)==='elbow')g.degs.forEach((d,i2)=>{if(fx(i2))return;const a=[90,45,30,22.5,15].find(x=>Math.abs(d-x)<=2);if(!a)return;const n=(ELB[t]||{})[a]||(t==='EMT'?'EMT':t==='PVC'?'PVC':'Rigid')+' '+a+' elbow';add('Fittings',C(n,sz),1,nm);if(COUP[t])add('Fittings',C(COUP[t],sz),1,nm)});
   else if(!flex)bends+=g.degs.filter((d,i2)=>d>=2&&!fx(i2)).length;
