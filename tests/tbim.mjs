@@ -20,6 +20,7 @@ const cols=()=>ev(()=>{const m=new Map();ps3D.V.grp.traverse(x=>{if(x.isMesh&&x.
 const menu=async()=>{await p.click('#r3v [data-easy="menu"]');await W(150)};
 const c0=await cols();
 await menu();
+if(!(await ev(()=>!!document.querySelector('#r3menu [data-easym="by:size"]')))){await p.click('#r3menu [data-easym="menumore"]');await W(200)}
 let u=await ev(()=>[...document.querySelectorAll('#r3menu [data-easym]')].map(b=>b.dataset.easym).concat(document.getElementById('r3find')?['FIND']:[]));ok('menu has color by, see-through, tags, grid, saved views and find',['by:size','by:ckt','xray','tags','grid','vp:save'].every(k=>u.includes(k))&&u.includes('FIND'),u);
 await p.click('#r3menu [data-easym="by:size"]');await W(250);const c1=await cols();
 u=await ev(()=>({leg:(document.getElementById('r3leg')||{}).textContent||''}));
@@ -46,7 +47,7 @@ await menu();await p.fill('#r3find','jb-2');await W(100);
 u=await ev(()=>[...document.querySelectorAll('#r3fres [data-easym]')].map(b=>b.dataset.easym));ok('find lists JB-2 and the runs to it',u.length>=2&&u.some(k=>/^find:o:/.test(k)),u);
 const jb2=await ev(()=>ps3D.room().objs[2].id);await p.click('#r3fres [data-easym="find:o:'+jb2+'"]');await W(200);ok('tap a result: it is picked and the view centers on it',await ev(id=>ps3D.SEL===id&&Math.abs(ps3D.V.tgt.x-200)<1e-6,jb2));
 await menu();await p.fill('#r3find','measure');await W(100);ok('find also finds tools',await ev(()=>!!document.querySelector('#r3fres [data-easym="measure"]')));await menu();
-await ev(()=>ps3D.select(ps3D.room().runs[0].id));await W(150);await ev(()=>document.querySelectorAll('#r3p details').forEach(d=>d.open=true));await W(200);await ev(()=>ps3D.side());await W(150);
+await ev(()=>{psEasy3D.E.tab='more';ps3D.select(ps3D.room().runs[0].id)});await W(150);await ev(()=>document.querySelectorAll('#r3p details').forEach(d=>d.open=true));await W(200);await ev(()=>ps3D.side());await W(150);
 await p.selectOption('[data-bimlike="size"]','1"');await p.click('[data-bim="like"]');await W(200);
 u=await ev(()=>ps3D.room().runs.map(r=>r.size));ok('change all runs like this: both 3/4" runs become 1"',u.join()==='1",1",1"',u);
 await ev(()=>ps3D.undo());await W(150);ok('one undo puts them back',await ev(()=>ps3D.room().runs.map(r=>r.size).join()==='3/4",3/4",1"'));

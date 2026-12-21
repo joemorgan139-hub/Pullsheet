@@ -4,7 +4,7 @@
    Independently written for Pullsheet. Hooks: psCAD.built / after / side, ps3D.PICK, window.psNewRun. ===== */
 (function(){
 const P=()=>window.ps3D,$$=id=>document.getElementById(id),LS='ps3d:easy';
-const E={get full(){return localStorage.getItem(LS+':full')==='1'},set full(v){localStorage.setItem(LS+':full',v?'1':'0')},
+const E={tab:'bend',menuMore:false,get full(){return localStorage.getItem(LS+':full')==='1'},set full(v){localStorage.setItem(LS+':full',v?'1':'0')},
  get low(){return localStorage.getItem(LS+':low')!=='0'},
  get autoSup(){return localStorage.getItem(LS+':autosup')!=='0'},set autoSup(v){localStorage.setItem(LS+':autosup',v?'1':'0')},more:false,adv:false,eq:false,menu:false,secs:new Set(),
  get ws(){return localStorage.getItem(LS+':ws')||'sel'},set ws(v){localStorage.setItem(LS+':ws',v)}};
@@ -50,13 +50,15 @@ function decorate(){const v=$$('r3v');if(!v)return;v.classList.toggle('r3simple'
 /* ---------- one menu for everything that is not the current step ---------- */
 function menuDraw(v,force){let m=$$('r3menu');if(!E.menu){if(m)m.remove();return}const top=v.querySelector('.r3top');m&&(m.style.top=((top?top.offsetHeight:60)+6)+'px');if(m&&!force)return;if(!m){m=document.createElement('div');m.id='r3menu';v.appendChild(m)}m.style.top=((top?top.offsetHeight:60)+6)+'px';
  const ps=P(),B=(k,l,on,w)=>'<button data-easym="'+k+'"'+(on||w?' class="'+(on?'on ':'')+(w?'w':'')+'"':'')+'>'+l+'</button>',vk=ps.V&&ps.V.vk,ws=E.ws;
- m.innerHTML=(window.psMenuTop?psMenuTop():'')+'<p>Look at it from</p><div class="g">'+B('vfront','Front',vk==='front')+B('vside','Side',vk==='side')+B('viso','Iso',vk==='iso')+B('fit','Fit to screen')+'</div>'+
-  '<p>Check</p><div class="g">'+B('nec','Code check',ps.SIDE==='nec')+B('mat','Material list',ps.SIDE==='mat')+'</div>'+
+ m.innerHTML='<div class="g">'+B('nec','Code check',ps.SIDE==='nec')+B('mat','Material list',ps.SIDE==='mat')+B('measure','Measure',ps.TOOL==='measure')+B('fit','Fit to screen')+'</div>'+
+  '<button data-easym="menumore" class="w mm">'+(E.menuMore?'▴ Fewer options':'▾ More options')+'</button>'+
+  (E.menuMore?(window.psMenuTop?psMenuTop():'')+'<p>Look at it from</p><div class="g">'+B('vfront','Front',vk==='front')+B('vside','Side',vk==='side')+B('viso','Iso',vk==='iso')+'</div>'+
   '<p>Working space (clear space in front of panels)</p><div class="g">'+B('ws:sel','Picked item only',ws==='sel')+B('ws:all','All equipment',ws==='all')+B('ws:off','Hide',ws==='off')+'</div>'+
-  (window.psMenuX?psMenuX():'')+'<p>More</p><div class="g">'+B('measure','Measure',ps.TOOL==='measure')+B('room','Room size and walls',ps.SIDE==='room')+B('tools','Room tools',ps.SIDE==='tools')+B('full',E.full?'Simple view':'Show all tools (advanced)',0,1)+'</div>'}
+  (window.psMenuX?psMenuX():'')+'<p>Room</p><div class="g">'+B('room','Room size and walls',ps.SIDE==='room')+B('tools','Room tools',ps.SIDE==='tools')+B('full',E.full?'Simple view':'Show all tools (advanced)',0,1)+'</div>':'')}
 window.psWSShow=function(o,r){if(E.full)return true;const ws=E.ws;if(ws==='all')return true;if(ws==='off')return false;const ps=P(),s=ps.SEL;if(!s)return false;if(o.id===s)return true;try{const L=ps.lineup(o,r);if(L&&L.some(p=>p.id===s))return true}catch(x){}return false};
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-easym]');const v=$$('r3v');if(!v)return;
  if(!b){if(E.menu&&!ev.target.closest('#r3menu')&&!ev.target.closest('[data-easy="menu"]')){E.menu=false;decorate()}return}ev.preventDefault();ev.stopPropagation();const ps=P(),k=b.dataset.easym,cl=sel=>{const x=v.querySelector(sel);if(x)x.click()};const keep=/^(vp:|find:)/.test(k)&&window.psMenuAct?null:0;E.menu=false;
+ if(k==='menumore'){E.menuMore=!E.menuMore;E.menu=true;menuDraw(v,true);decorate();return}
  if(/^vp:|^find:|^by:|^xray$|^tags$|^grid$/.test(k)&&window.psMenuAct){const res=psMenuAct(k,b);if(res==='redraw'){E.menu=true;menuDraw(v,true)}decorate();return}
  if(/^v/.test(k))cl('[data-r3a="'+k+'"]');else if(k==='fit')cl('[data-cad="fit"]');else if(k==='measure')cl('[data-cad="measure"]');else if(k==='tools')cl('[data-cad="tools"]');
  else if(k==='nec'||k==='mat'||k==='room')cl('[data-r3s="'+k+'"]');else if(k==='full'){E.full=!E.full;ps.side()}else if(/^ws:/.test(k)){E.ws=k.slice(3);ps.scene()}decorate()},true);
@@ -67,7 +69,7 @@ function guide(g){const ps=P(),r=ps.room();if(!r){g.innerHTML='';return}const T=
  {const X=!T&&window.psGuideX&&psGuideX(B,o,r);if(X){g.innerHTML='<span class="st">'+X.st+'</span><span class="tx">'+X.tx+'</span>'+X.bt;return}}
  if(T==='run'||(!T&&/Drag it to move|Tap where the run starts|Now tap where it goes/.test(($$('r3tip')||{}).textContent||'')))ps.tip('');if(T==='run'&&!ps.PICK){st='Step 1 of 2';tx='Tap the panel or box where the run <b>starts</b>.';bt=B('cancel','Cancel')}
  else if(T==='run'){st='Step 2 of 2';tx='From <b>'+ps.esc(nm(ps.obj(ps.PICK)))+'</b>: now tap the panel or box it <b>goes to</b>. Route, bends'+(E.autoSup?' and supports':'')+' are worked out for you.';bt=B('drawown','Draw the path myself')+B('cancel','Cancel')}
- else if(T==='pen'||T==='path'){st='Drawing';tx='Tap each corner of the path. Tap the box it lands on to finish.';bt=B('cancel','Stop')}
+ else if(T==='pen'||T==='path'){st='Drawing';tx='Pull the arrows to lay the pipe. Tap a green target to line it up and land.';bt=B('cancel','Stop')}
  else if(T==='measure'){st='Measure';tx='Tap two points to measure between them.';bt=B('cancel','Done')}
  else if(T==='slot'){st='Knockout';tx='Tap the exact spot on the box.';bt=B('cancel','Cancel')}
  else if(T){st='Tool on';tx='Follow the note on screen.';bt=B('cancel','Stop')}
@@ -92,7 +94,10 @@ function fold(h,run,r){const ps=P(),S=split(h);if(!S.parts.length)return h;const
   lead='<div class="r3easy"><b>'+(sub?sub.innerHTML:'Conduit run')+'</b><div class="r3row">'+(a?a.outerHTML:'')+(b?b.outerHTML:'')+(window.psTagInput?psTagInput(run,r):'')+'</div></div>';[a,b,sub].forEach(x=>x&&x.remove());const h3=c.querySelector('h3');if(h3)h3.remove();cr.t='Bends and route';cr.h=tp.innerHTML}
  const pc=run.pc&&S.parts.find(p=>p.t==='Build it piece by piece');if(pc)top=pc.h;
  const bl=S.parts.find(p=>p.t==='Bend list'),rest=S.parts.filter(p=>p!==pc&&p!==bl&&p.t!=='Next steps'),rk=t=>{const i=ORDER.indexOf(t);return i<0?99:i};rest.sort((x,y)=>rk(x.t)-rk(y.t));
- return S.head+top+lead+planCard(run,r)+(bl?'<details class="r3sec" data-sec="Bend list"'+(E.secs.has('Bend list:closed')?'':' open')+'><summary>Bend list</summary><div class="b">'+bl.h.replace(/^<h3>[^<]*<\/h3>/,'')+'</div></details>':'')+more(rest,'More for this run')}
+ const pcd=planCard(run,r),T=[];if(bl)T.push(['bend','Bend list']);if(pcd)T.push(['way','Which way']);if(rest.length)T.push(['more','More']);let tab=E.tab;if(!T.some(t=>t[0]===tab))tab=T.length?T[0][0]:'';
+ const bar=T.length>1?'<div class="r3rtabs">'+T.map(([k,l])=>'<button data-easytab="'+k+'"'+(k===tab?' class="on"':'')+'>'+l+'</button>').join('')+'</div>':'';
+ const body=tab==='bend'?'<div class="r3tab" data-tab="bend">'+bl.h.replace(/^<h3>[^<]*<\/h3>/,'')+'</div>':tab==='way'?'<div class="r3tab" data-tab="way">'+pcd+'</div>':tab==='more'?'<div class="r3tab" data-tab="more">'+rest.map(p=>sec(p.t,p.h.replace(/^<h3>[^<]*<\/h3>/,''))).join('')+'</div>':'';
+ return S.head+top+lead+bar+body}
 function more(parts,label){if(!parts.length)return'';return '<details class="r3more"'+(E.adv?' open':'')+' data-easy-det="1"><summary>'+label+'</summary>'+parts.map(p=>sec(p.t,p.h.replace(/^<h3>[^<]*<\/h3>/,''))).join('')+'</details>'}
 const KEEPO=['o.name','o.w','o.d','o.h','o.y'];
 function foldObj(h,o){const S=split(h);if(!S.parts.length)return h;const tp=document.createElement('template');tp.innerHTML=S.parts[0].h;const c=tp.content;let ex='';
@@ -245,6 +250,7 @@ function headTxt(h){if(h[1]>.9)return 'straight up';if(h[1]<-.9)return 'straight
 function pcCard(run,r){const ps=P();if(run.bk)return '';if(!run.pc)return '<h3>Build it piece by piece</h3><p class="sub">Lay the conduit one piece at a time: a straight of any length, then a 90, a 45 or any bend, up, down, left or right.</p><button data-pc="start">Build this run piece by piece</button>';
  const G=pcLegs(run,r);if(!G)return '';const dirs=Math.abs(G.h[1])>.9?DIRS_V:DIRS_H,tot=(run.pcs||[]).reduce((t,p)=>t+(p.k==='s'?+p.L||0:0),0),deg=(run.pcs||[]).reduce((t,p)=>t+(p.k==='b'?+p.a||0:0),0);
  let h='<h3>Build it piece by piece</h3><p class="sub">Starts at '+ps.esc(G.st.A.name||'the box')+' ('+(run.af||'top')+'). Now heading <b>'+headTxt(G.h)+'</b>. '+ps.ftin(tot)+' of straight pipe, '+Math.round(deg)+'° of bends'+(deg>360?' <b style="color:#c1121f">(over 360°: add a pull point)</b>':'')+'.</p>';
+ if(window.psLandBtns)h+=psLandBtns(run,r);
  h+='<ol class="sub" style="padding-left:20px;margin:4px 0">'+(run.pcs||[]).map((p,i)=>'<li style="margin:3px 0">'+(p.k==='s'?'Straight <input data-pcf="L:'+i+'" value="'+ps.esc(ps.ftin(+p.L||0))+'" style="width:90px">':p.a+'° bend, '+ps.esc((DIRS_H.concat(DIRS_V).find(d=>d[0]===p.d)||['',p.d])[1].toLowerCase()))+' <button data-pc="del:'+i+'">Remove</button></li>').join('')+'</ol>';
  h+='<div class="r3card" style="cursor:default"><b>Add a straight</b><div class="r3row"><label class="sub r3f">Length<input data-pcf="newL" value="'+ps.esc(PCS.L)+'"></label><button data-pc="addS" class="pri" style="background:#1d6fd6;color:#fff">+ Add straight</button></div></div>';
  h+='<div class="r3card" style="cursor:default"><b>Add a bend</b><div class="r3row" style="flex-wrap:wrap">'+['90','45','30','22.5','15'].map(a=>'<button data-pc="ang:'+a+'"'+(PCS.a===a?' class="on"':'')+'>'+a+'°</button>').join('')+'<label class="sub r3f">Other<input data-pcf="newA" value="'+(['90','45','30','22.5','15'].includes(PCS.a)?'':ps.esc(PCS.a))+'" placeholder="degrees" style="width:80px"></label></div><p class="sub" style="margin:6px 0 2px">Turn it</p><div class="r3row" style="flex-wrap:wrap">'+dirs.map(([k,n])=>'<button data-pc="bend:'+k+'" style="min-width:90px">'+n+'</button>').join('')+'</div></div>';
@@ -273,3 +279,7 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.
  pcApply(run,r);ps.save();ps.scene();ps.side()},true);
 window.psEasy3D={menuDraw,foldObj,plans,tryPlan,usePlan,curPlan,planNew,level,fixFaces,get SHOW(){return SHOW},pcLegs,pcApply,turnVec,PCS,lowE,setLow,E,decorate,guide,fold,KEEP,ADV,land,landCard,endInfo,others,ezAct};
 })();
+
+/* beta09n: run panel tabs */
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-easytab]');if(!b)return;ev.preventDefault();ev.stopPropagation();window.psEasy3D.E.tab=b.dataset.easytab;const ps=window.ps3D;if(ps)ps.side()},true);
+(function(){const c=document.createElement('style');c.textContent='#r3v .r3rtabs{display:flex;gap:6px;margin:8px 0}#r3v .r3rtabs button{flex:1;min-height:48px;border-radius:10px;border:1px solid #c9ced4;background:#fff;font:700 16px system-ui;color:#1f2a37;cursor:pointer}#r3v .r3rtabs button.on{background:#1d6fd6;color:#fff;border-color:#1557a8}#r3v .r3tab{margin-top:4px}#r3menu .mm{width:100%;margin:8px 0 2px;min-height:48px}';document.head.appendChild(c)})();

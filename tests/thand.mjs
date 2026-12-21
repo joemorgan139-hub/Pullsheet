@@ -59,7 +59,7 @@ await p.click('#kozm [data-koz="x"]');await W(150);ok('Done closes the close-up'
 // knockouts card buttons
 await ev(()=>{psKO.K.o=null;ps3D.select(ps3D.room().objs[0].id)});await W(150);await p.click('#r3guide [data-easy="ko"]');await W(150);
 ok('knockout card has Close-up and Look underneath',await ev(()=>!!document.querySelector('#r3p [data-koa="zoom"]')&&!!document.querySelector('#r3p [data-koa="under"]')));
-await p.click('#r3p [data-koa="under"]');await W(250);
+await ev(()=>{const d=document.querySelector('#r3p details.kostrut');if(d)d.open=true});await p.click('#r3p [data-koa="under"]');await W(250);
 u=await ev(()=>{const V=ps3D.V;return{pit:V.pit,cy:V.cam.position.y,fl:V.floor.material.opacity,f:psKO.K.f}});
 ok('Look underneath: camera below the panel, floor see-through, bottom side picked',u.pit<0&&u.fl<.5&&u.f==='bottom',u);
 // orbit lets you go below

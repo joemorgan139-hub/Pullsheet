@@ -18,10 +18,10 @@ const ids=await ev(()=>{const rm=ps3D.newRoom('Bend room',360,240,120);ps3D.clos
  ps3D.view('3d');const V=ps3D.V;V.tgt.set(140,85,30);V.dist=280;V.yaw=-.3;V.pit=.2;ps3D.select(A.id);return{A:A.id,B:B.id}});await W(300);
 const scr=id=>ev(id=>{const V=ps3D.V,T=V.T,o=ps3D.obj(id),cv=document.getElementById('r3c'),bb=cv.getBoundingClientRect(),v=new T.Vector3(o.x,o.y+o.h/2,o.z).project(V.cam);return[(v.x+1)/2*bb.width+bb.left,(1-v.y)/2*bb.height+bb.top]},id);
 await p.click('#r3guide [data-easy="ko"]');await W(150);await p.click('#r3p [data-kof="top"]');await W(80);await p.click('#r3p [data-koa="add3"]');await W(150);
-let u=await ev(()=>({conSel:!!document.querySelector('#r3p [data-koconsel]')||true,strut:document.querySelector('#r3p details.kostrut')&&!document.querySelector('#r3p details.kostrut').open,boxes:document.querySelectorAll('#r3p [data-komul]').length,hint:/run several together/.test(document.getElementById('r3p').textContent)}));
+let u=await ev(()=>({conSel:!!document.querySelector('#r3p [data-koconsel]')||true,strut:document.querySelector('#r3p details.kostrut')&&!document.querySelector('#r3p details.kostrut').open,boxes:document.querySelectorAll('#r3p [data-komul]').length,hint:/3 picked/.test(document.getElementById('r3p').textContent)}));
 ok('card is tidier: strut folded, pick boxes on each knockout',u.strut&&u.boxes===3&&u.hint,u);
 const kk=await ev(()=>ps3D.room().objs[0].kos.map(k=>k.id));
-await p.click('#r3p [data-kosel="'+kk[0]+'"]');await W(120);ok('connector is one dropdown now',await ev(()=>{const s=document.querySelector('#r3p select[data-koconsel]');return !!s&&s.options.length===11&&!document.querySelector('#r3p button[data-kocon]')}));
+await p.click('#r3p [data-koa="mclear"]');await W(120);await p.click('#r3p [data-kosel="'+kk[0]+'"]');await W(120);ok('connector is one dropdown now',await ev(()=>{const s=document.querySelector('#r3p select[data-koconsel]');return !!s&&s.options.length===11&&!document.querySelector('#r3p button[data-kocon]')}));
 await p.selectOption('#r3p select[data-koconsel]','EMT:ss');await W(150);ok('pick from the dropdown sets the connector',await ev(()=>{const k=ps3D.room().objs[0].kos[0];return k.con&&k.con.t==='EMT'&&k.con.k==='ss'}));
 for(const id of kk){await p.click('#r3p [data-komul="'+id+'"]');await W(100)}
 u=await ev(()=>({m:psKO.K.multi.length,g:document.getElementById('r3guide').textContent,c:document.getElementById('r3p').textContent}));
@@ -35,7 +35,7 @@ u=await ev(()=>{const r=ps3D.room();return r.runs.map(x=>({e:x.e,ao:x.ao,bo:x.bo
 ok('runs do not sit on top of each other (own height, own knockout, own landing spot)',new Set(u.map(x=>x.e)).size===3&&new Set(u.map(x=>x.ao)).size===3&&new Set(u.map(x=>x.bo)).size===3,u);
 // bend list
 await ev(()=>ps3D.select(ps3D.room().runs[0].id));await W(200);
-u=await ev(()=>{const el=document.querySelector('#r3p details[data-sec="Bend list"]');return{open:el&&el.open,t:el&&el.textContent,L:psBendList.list(ps3D.room().runs[0],ps3D.room())}});
+u=await ev(()=>{const el=document.querySelector('#r3p .r3tab[data-tab="bend"]');return{open:!!el,t:el&&el.textContent,L:psBendList.list(ps3D.room().runs[0],ps3D.room())}});
 ok('Bend list shows open, right under the run summary',u.open&&/Stick 1/.test(u.t),u.t&&u.t.slice(0,200));
 ok('first bend is a 90 stub: mark from the end of the pipe, arrow, take-up taken off',/90° stub/.test(u.t)&&/from the end of the pipe/.test(u.t)&&/Arrow on the mark/.test(u.t)&&u.L.rows[0].k==='stub'&&Math.abs(u.L.rows[0].at-(u.L.rows[0].stub-6))<1e-6,u.L.rows[0]);
 ok('next 90 is back-to-back from the back of bend 1 (star)',u.L.rows.length<2||(u.L.rows[1].stick!==u.L.rows[0].stick?u.L.rows[1].k==='stub':(u.L.rows[1].k==='b2b'&&/Star on the mark/.test(u.t))),u.L.rows.map(r=>r.k+'@'+r.stick));

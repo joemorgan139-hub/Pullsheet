@@ -17,7 +17,7 @@ await ev(()=>{const rm=ps3D.newRoom('Fit room',360,240,120);ps3D.close();ps3D.op
  const run={id:'R1',a:A.id,b:B.id,size:'3/4"',t:'LFMC',wires:[],af:'top',ao:0,ad:3,bf:'left',bo:0};rm.runs.push(run);
  ps3D.view('3d');const V=ps3D.V;V.tgt.set(A.x+10,A.y+A.h+2,A.z);V.dist=40;V.yaw=-.6;V.pit=.35;ps3D.select('R1');ps3D.save();ps3D.scene()});await W(300);
 let u=await ev(()=>{let n=0;ps3D.V.grp.traverse(x=>{if(x.userData&&x.userData.fit)n++});return n});ok('connectors drawn at both ends',u>=4,u);
-ok('run card has a Connectors section with Straight/45/90',await ev(()=>{const t=document.getElementById('r3p').innerHTML;return /Connectors/.test(t)&&/data-fit="a:k:90"/.test(t)&&/data-fit="a:k:45"/.test(t)}));
+await ev(()=>{psEasy3D.E.tab='more';ps3D.side()});await W(150);ok('run card has a Connectors section with Straight/45/90',await ev(()=>{const t=document.getElementById('r3p').innerHTML;return /Connectors/.test(t)&&/data-fit="a:k:90"/.test(t)&&/data-fit="a:k:45"/.test(t)}));
 const g0=await ev(()=>{const r=ps3D.room(),g=ps3D.route(r.runs[0],r);return{p0:g.pl[0][0],len:g.len}});
 // flex 90 at the panel
 await ev(()=>{const s=document.querySelector('[data-fit="a:k:90"]');s.click()});await W(200);

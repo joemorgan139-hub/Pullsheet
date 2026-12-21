@@ -31,7 +31,7 @@ o=await room('Plan 3',[['jbox',{x:40,y:48,name:'JB-1'}],['jbox',{x:200,y:48,name
 u=await mk(0,1);ok('two wall boxes at the same height: straight across',u.plan==='across'&&u.bends===0,u);
 // tap "Underneath" on the card: bottom to bottom just under the boxes, not under the floor
 const rid=u.id;await ev(id=>ps3D.select(id),rid);await W(250);
-let h=await ev(()=>document.getElementById('r3p').innerHTML);ok('"Which way it goes" card lists the ways',h.includes('Which way it goes')&&h.includes('data-ezp="low"'),h.slice(0,300));
+await ev(()=>{psEasy3D.E.tab='way';ps3D.side()});await W(150);let h=await ev(()=>document.getElementById('r3p').innerHTML);ok('"Which way it goes" card lists the ways',h.includes('Which way it goes')&&h.includes('data-ezp="low"'),h.slice(0,300));
 await p.click('#r3p [data-ezp="low"]');await W();
 u=await ev(id=>{const rm=ps3D.room(),run=rm.runs.find(x=>x.id===id),g=ps3D.route(run,rm);return{af:run.af,bf:run.bf,E:g.E,plan:run.plan,y:rm.objs[0].y,R:ps3D.radOf(run)}},rid);
 ok('Underneath: out the bottoms and just under the boxes (they are on the wall)',u.af==='bottom'&&u.bf==='bottom'&&u.E>0&&u.E<=u.y-u.R-2+1e-6&&u.plan==='low',u);

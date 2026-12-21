@@ -21,7 +21,7 @@ ok('Simple mode is the default (beta09f): only Conduit run, Equipment and one Me
 ok('guide strip says what to do next',/Conduit run below, then the panel/.test(u.g),u.g);
 await p.click('#r3v [data-easy="eq"]');await W(150);u=await ev(()=>{const v=document.getElementById('r3v'),vis=s=>{const x=v.querySelector(s);return !!x&&getComputedStyle(x).display!=='none'};return{panel:vis('[data-r3add="panel"]'),beam:vis('[data-r3add="beam"]')}});ok('Equipment opens the equipment buttons',u.panel&&!u.beam,u);
 await p.click('#r3v [data-easy="eq"]');await W(150);
-await p.click('#r3v [data-easy="menu"]');await W(150);u=await ev(()=>[...document.querySelectorAll('#r3menu [data-easym]')].map(b=>b.dataset.easym));ok('one Menu holds views, code check, material, working space, measure and all tools',['vfront','nec','mat','ws:all','measure','full'].every(k=>u.includes(k)),u);
+await p.click('#r3v [data-easy="menu"]');await W(150);await p.click('#r3menu [data-easym="menumore"]');await W(150);u=await ev(()=>[...document.querySelectorAll('#r3menu [data-easym]')].map(b=>b.dataset.easym));ok('one Menu holds views, code check, material, working space, measure and all tools',['vfront','nec','mat','ws:all','measure','full'].every(k=>u.includes(k)),u);
 await p.click('#r3menu [data-easym="nec"]');await W(150);u=await ev(()=>({sd:ps3D.SIDE,m:!!document.getElementById('r3menu'),x:!!document.querySelector('#r3p [data-easy="sidex"]')}));ok('Code check from the menu opens it with a close button; menu closes',u.sd==='nec'&&!u.m&&u.x,u);
 await p.click('#r3p [data-easy="sidex"]');await W(150);
 await p.click('#r3v .r3add [data-r3a="run"]');await W();
@@ -31,7 +31,7 @@ ok('step 2 of 2 names the panel it starts from',/Step 2 of 2[\s\S]*LP-1/.test(aw
 q=await scr(ids.B);await p.mouse.click(q[0],q[1]);await W(300);
 u=await ev(()=>{const r=ps3D.room(),run=r.runs[0];return{n:r.runs.length,sup:(run&&run.sup||[]).length,supt:run&&run.supt,side:document.getElementById('r3p').innerHTML,g:document.getElementById('r3guide').textContent}});
 ok('two taps make the run, with supports already placed at code spacing',u.n===1&&u.sup>=2&&u.supt==='strap',u);
-ok('selected run: size, type and which way on top; the rest folded under "More for this run"',/Which way it goes/.test(u.side)&&/data-r3f="u.size"/.test(u.side)&&/More for this run/.test(u.side)&&u.side.indexOf('Knockouts')>u.side.indexOf('<details')&&u.side.indexOf('Where it leaves and lands')>u.side.indexOf('<details'),u.side.slice(0,300));
+ok('selected run: size, type and which way on top; the rest folded under "More for this run"',/data-easytab="way"/.test(u.side)&&/data-r3f="u.size"/.test(u.side)&&/data-easytab="more"/.test(u.side)&&!/Where it leaves and lands/.test(u.side),u.side.slice(0,300));
 ok('right after the taps the strip asks to check the path (beta09e)',/Check the path/.test(u.g),u.g);await p.click('#r3guide [data-ezp="keep"]');await W(200);u.g=await ev(()=>document.getElementById('r3guide').textContent);
 ok('guide shows the run summary with code check status',/Run C?1/.test(u.g)&&/supports/.test(u.g),u.g);
 await p.selectOption('[data-r3f="u.size"]','1"');await W(200);

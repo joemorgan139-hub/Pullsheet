@@ -27,7 +27,7 @@ ok('second and third runs line up next to it at locknut spacing',gap(u.r[0].ao,u
 ok('route starts exactly at that knockout',u.g.every((v,i)=>Math.abs(v-u.want[i])<1e-6),u);
 ok('landing end on the box is set too',u.r.every(r=>r.bo!=null),u.r);
 // UI: the card is shown in Simple mode, not folded
-await ev(()=>ps3D.select(ps3D.room().runs[0].id));await W(200);
+await ev(()=>{psEasy3D.E.tab='more';ps3D.select(ps3D.room().runs[0].id)});await W(200);
 u=await ev(()=>{const h=document.getElementById('r3p').innerHTML;return{i:h.indexOf('Where it leaves and lands'),d:h.indexOf('<details')}});
 ok('"Where it leaves and lands" is in the More list (beta09f: one tap away, not cluttering the screen)',u.i>u.d&&u.d>=0,u);
 await ev(()=>document.querySelectorAll('#r3p details').forEach(d=>d.open=true));await W(250);await ev(()=>ps3D.side());await W(150);

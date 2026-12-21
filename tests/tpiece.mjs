@@ -16,7 +16,7 @@ const ids=await ev(()=>{const rm=ps3D.newRoom('Piece room',300,180,120);ps3D.ope
  const A=add('panel',{x:40,name:'LP-1'}),B=add('jbox',{x:200,y:60,name:'JB-1'});ps3D.select(A.id);return{A:A.id,B:B.id}});await W(200);
 await p.click('#r3guide [data-pc="new"]');await W(200);
 let u=await ev(()=>{const r=ps3D.room(),run=r.runs.find(x=>x.id===ps3D.SEL);return{pc:run&&run.pc,side:document.getElementById('r3p').innerHTML,g:document.getElementById('r3guide').textContent}});
-ok('"Piece by piece" on a panel starts a run in piece mode with its card on top',u.pc===1&&u.side.indexOf('Build it piece by piece')>=0&&u.side.indexOf('Build it piece by piece')<u.side.indexOf('Where it leaves')&&/straight up/.test(u.g),u.g);
+ok('"Piece by piece" on a panel starts a run in piece mode with its card on top',u.pc===1&&u.side.indexOf('Build it piece by piece')>=0&&(u.side.indexOf('r3rtabs')<0||u.side.indexOf('Build it piece by piece')<u.side.indexOf('r3rtabs'))&&/straight up/.test(u.g),u.g);
 const addS=async L=>{await p.fill('[data-pcf="newL"]',L);await p.dispatchEvent('[data-pcf="newL"]','change');await p.click('[data-pc="addS"]');await W()};
 const bend=async(a,d)=>{await p.click('[data-pc="ang:'+a+'"]');await W(80);await p.click('[data-pc="bend:'+d+'"]');await W()};
 await addS('24"');await bend('90','right');await addS('3\'');await bend('45','up');await addS('12"');

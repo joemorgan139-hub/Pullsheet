@@ -238,7 +238,7 @@ function penCard(){if(TOOL!=='pen'||!PEN)return '';const t=penTarget();let len=0
   '<div class="r3row"><button data-r3a="pfree" data-v="0"'+(PEN.free?'':' class="on"')+'>Square (90s only)</button><button data-r3a="pfree" data-v="1"'+(PEN.free?' class="on"':'')+'>Any angle</button></div>'+
   '<p style="font-weight:700" id="penRd">'+(PEN.pts.length?'Height now '+ftin(penLast()[1]):'Start: '+ftin(penLast()[1])+' high')+'</p><p class="sub">'+PEN.pts.length+' piece'+(PEN.pts.length===1?'':'s')+', '+ftin(len)+' drawn.</p>'+
   '<div class="r3row">'+fld('Or type a length',tin('pen.len','','e.g. 4 or 3\'-6"').replace('data-r3f="pen.len"','id="penLen"'))+'</div><div class="r3row"><button data-r3a="pty" data-d="up">Up</button><button data-r3a="pty" data-d="down">Down</button><button data-r3a="pty" data-d="on">Keep going</button></div>'+
-  '<div class="r3row"><button data-r3a="pty" data-d="left">To left wall</button><button data-r3a="pty" data-d="right">To right wall</button><button data-r3a="pty" data-d="back">To back wall</button><button data-r3a="pty" data-d="front">To front</button></div>'+
+  '<div class="r3row"><button data-r3a="pty" data-d="left">Left</button><button data-r3a="pty" data-d="right">Right</button><button data-r3a="pty" data-d="back">Back</button><button data-r3a="pty" data-d="front">To front</button></div>'+
   '<div class="r3row"><button data-r3a="pundo"'+(PEN.pts.length?'':' disabled')+'>Undo last piece</button><button data-r3a="pend" class="on">End here (open end)</button><button data-r3a="pcan">Cancel</button></div></div>'}
 /* ---------- face layout: where conduits enter each face of a panel ---------- */
 function faceEntries(o,r){const out=[];r.runs.forEach((run,i)=>{const g=route(run,r);if(!g)return;const bk=bankOf(run,r);
