@@ -14,6 +14,7 @@ const css=document.createElement('style');css.textContent=
  '#r3v .kocard{border:2px solid #1d6fd6;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:#f4f8fe}#r3v .kocard b.t{font-size:17px}#r3v .kocard .r3row{flex-wrap:wrap}'+
  '#r3v .kocard [data-kof].on,#r3v .kocard [data-koa].on{background:#1d6fd6;color:#fff;border-color:#1557a8}'+
  '#r3v .korow{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;background:#fff}#r3v .korow.on{border:2px solid #f0812f}#r3v .korow .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;cursor:pointer;min-height:44px}#r3v .korow .h i{display:inline-block;width:16px;height:16px;border-radius:999px;border:3px solid #1d6fd6}#r3v .korow.used .h i{border-color:#2b8a3e;background:#2b8a3e}'+
+ '#r3v .kostrut{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}#r3v .kostrut [data-kost].on{background:#1d6fd6;color:#fff;border-color:#1557a8}'+
  '#r3lb span.kolab{background:#1d6fd6;color:#fff;border-color:#1557a8;font-size:11px;padding:0 5px}#r3lb span.kolab.used{background:#2b8a3e;border-color:#2b8a3e}#r3lb span.kolab.on{background:#f0812f;border-color:#c25a10}';
 document.head.appendChild(css);
 const kos=o=>Array.isArray(o.kos)?o.kos:(o.kos=[]);
@@ -30,7 +31,7 @@ function freeSpot(o,f,size,r,want,skip){const L=lim(o,f,size),ln=LN(size),T=take
 function nextName(o){let n=1;const has=new Set(kos(o).map(k=>k.n));while(has.has('K'+n))n++;return 'K'+n}
 function addKO(o,r,f,size){const T=taken(o,f,r),L=lim(o,f,size);let want=-L;if(T.length){const mx=Math.max(...T.map(t=>t.o+t.ln/2));want=mx+LN(size)/2+.25}
  let v=freeSpot(o,f,size,r,want);if(v==null)v=freeSpot(o,f,size,r,0);if(v==null)return null;const ln=LN(size);
- const k={id:P().uid(),n:nextName(o),f,size,o:v};if(f==='top'||f==='bottom')k.d=R4(Math.min(o.d/2,ln/2+.75));else k.dn=R4(Math.min(o.h/2,ln/2+2));kos(o).push(k);return k}
+ const k={id:P().uid(),n:nextName(o),f,size,o:v};if(f==='top'||f==='bottom')k.d=R4(Math.min(o.d/2,ln/2+.75));else k.dn=R4(Math.min(o.h/2,ln/2+2));if(o.wst&&(f==='top'||f==='bottom')){const v=strutD(o,r,size);if(v!=null)k.d=v}kos(o).push(k);return k}
 /* copy a knockout onto the start of a run */
 function toRun(run,k){run.ako=k.id;run.af=k.f;run.ao=k.o;if(k.f==='top'||k.f==='bottom'){run.ad=k.d;delete run.adn}else{run.adn=k.dn;delete run.ad}run.size=k.size}
 window.psKOOf=(run,r)=>{const F=run.ako&&find(r,run.ako);return F&&F.o.id===run.a?F.k:null};
@@ -41,7 +42,7 @@ function sync(r,k){const ps=P();r.runs.filter(x=>x.ako===k.id).forEach(x=>{toRun
 /* ---------- the card ---------- */
 function card(o,r){const ps=P(),f=K.f,size=K.size||(()=>{try{return JSON.parse(localStorage.getItem('ps3d:easy:last')||'{}').size}catch(x){return null}})()||'3/4"';K.size=size;
  const B=(a,l,on,x)=>'<button data-'+a+(on?' class="on"':'')+(x||'')+'>'+l+'</button>',cnt=g=>kos(o).filter(k=>k.f===g).length;
- let h='<div class="kocard"><b class="t">Knockouts on '+esc(o.name||(ps.TYPES[o.type]||{}).n)+'</b><p class="sub">1. Pick the side. 2. Add the knockouts (they line up at locknut spacing). 3. Start a run from one.</p><div class="r3row">'+
+ let h='<div class="kocard"><b class="t">Knockouts on '+esc(o.name||(ps.TYPES[o.type]||{}).n)+'</b><p class="sub">1. Pick the side. 2. Add the knockouts (they line up at locknut spacing). 3. Start a run from one. To move one, press its ring on the gear and drag it.</p><div class="r3row">'+
   Object.keys(FN).map(g=>B('kof="'+g+'"',FN[g]+(cnt(g)?' ('+cnt(g)+')':''),g===f)).join('')+'</div>'+
   '<div class="r3row"><label class="sub r3f">Size<select data-kosz="new">'+ps.SIZES.map(s=>'<option'+(s===size?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label>'+
   '<button data-koa="add" class="pri" style="background:#1d6fd6;color:#fff;border-color:#1557a8">＋ Add knockout</button><button data-koa="add3">＋ Add 3</button></div>';
@@ -52,10 +53,15 @@ function card(o,r){const ps=P(),f=K.f,size=K.size||(()=>{try{return JSON.parse(l
     '<label class="sub r3f">Size<select data-kosz="'+k.id+'">'+ps.SIZES.map(s=>'<option'+(s===k.size?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label></div>'+
     '<div class="r3row">'+(u?'<button data-koa="selrun:'+k.id+'">Show its run</button>':'<button data-koa="run:'+k.id+'" class="pri" style="background:#1d6fd6;color:#fff;border-color:#1557a8">＋ Run from '+esc(k.n)+'</button><button data-koa="pc:'+k.id+'">Piece by piece</button>')+'<button data-koa="del:'+k.id+'">Remove</button></div>'}
   h+='</div>'});
+ const g=wallGap(o,r),off=kos(o).filter(k=>strutOff(o,r,k)).map(k=>k.n);
+ h+='<div class="kostrut"><b>Strut on the wall</b><p class="sub">'+(g==null?'No wall right behind this gear.':'Top and bottom knockouts sit so the pipe lands flat on the strut'+(o.wst?' ('+esc(FR(STRUT[o.wst].d))+' deep'+(g>.05?', gear is '+esc(FR(R4(g)))+' off the wall':'')+').':'.'))+'</p><div class="r3row">'+
+  B('kost="none"','No strut',!o.wst)+B('kost="thick"','1-5/8" thick',o.wst==='thick')+B('kost="thin"','7/8" thin',o.wst==='thin')+'</div>'+
+  (o.wst&&g!=null?'<div class="r3row"><button data-koa="strut">'+(r.objs.some(q=>q.wsof===o.id)?'Redo the wall strut':'＋ Put strut on the wall')+'</button>'+(r.objs.some(q=>q.wsof===o.id)?'<button data-koa="strutx">Take it off</button>':'')+'</div>':'')+
+  (off.length?'<p class="sub" style="color:#b54708">'+esc(off.join(', '))+': pipe won\'t touch the strut. Tap a strut size again to line them up.</p>':'')+'</div>';
  return h+'<div class="r3row"><button data-koa="done">Done with knockouts</button></div></div>'}
 window.psGuideX=(B,o,r)=>{if(!o||K.o!==o.id)return null;const ps=P(),k=K.k&&kos(o).find(x=>x.id===K.k);
  if(k&&!usedBy(r,k))return{st:'Knockout '+esc(k.n),tx:esc(k.size)+' on the '+esc(FN[k.f].toLowerCase())+'. Start the run from it:',bt:'<button data-koa="run:'+k.id+'" class="pri">＋ Run from '+esc(k.n)+'</button><button data-koa="pc:'+k.id+'">Piece by piece</button><button data-koa="done">Done</button>'};
- return{st:'Knockouts',tx:'Pick the side, then add knockouts on the right.',bt:'<button data-koa="add" class="pri">＋ Add knockout</button><button data-koa="done">Done</button>'}};
+ return{st:'Knockouts',tx:'Pick the side, then add knockouts on the right. Drag a ring to move it.',bt:'<button data-koa="add" class="pri">＋ Add knockout</button><button data-koa="done">Done</button>'}};
 /* ---------- 3D: rings on the gear, labels ---------- */
 function after(g,r){const ps=P(),T=ps.V&&ps.V.T;if(!T)return;if(K.o&&ps.SEL!==K.o){K.o=null;K.k=null}
  r.objs.forEach(o=>(o.kos||[]).forEach(k=>{const q=ps.facePt(o,k.f,k.o,k.f==='top'||k.f==='bottom'?null:k.dn,k.f==='top'||k.f==='bottom'?k.d:null),rr=(HOLE[k.size]||1)/2,u=usedBy(r,k);
@@ -69,12 +75,15 @@ function redraw(){const ps=P();ps.save();ps.scene();ps.side()}
 function startRun(o,k,r,pc){const ps=P();if(usedBy(r,k))return;K.k=k.id;
  if(pc){ps.snap();const run={id:ps.uid(),a:o.id,b:null,size:k.size,t:'EMT',wires:[],rt:'direct',pts:[],pc:1,pcs:[],stub:0};KOP={o:o.id,k:k.id};r.runs.push(run);try{psNewRun(run,r,1)}catch(x){console.warn(x)}toRun(run,k);try{psEasy3D.pcApply(run,r)}catch(x){}K.o=null;ps.SEL=run.id;ps.SIDE='sel';redraw();return}
  KOP={o:o.id,k:k.id};ps.TOOL='run';ps.PICK=o.id;ps.tip('');ps.scene();ps.side()}
-document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-koa],[data-kof],[data-kosel],[data-easy="ko"]');if(!t||!$$('r3v'))return;const ps=P(),r=ps.room();if(!r)return;ev.preventDefault();
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-koa],[data-kof],[data-kost],[data-kosel],[data-easy="ko"]');if(!t||!$$('r3v'))return;const ps=P(),r=ps.room();if(!r)return;ev.preventDefault();
  if(t.dataset.easy==='ko'){const o=ps.obj(ps.SEL);if(!o)return;K.o=o.id;K.k=null;const f=kos(o).length?kos(o)[kos(o).length-1].f:'top';K.f=f;ps.side();ps.scene();return}
  const o=ps.obj(K.o||ps.SEL);if(!o)return;
+ if(t.dataset.kost){ps.snap();if(t.dataset.kost==='none')delete o.wst;else{o.wst=t.dataset.kost;strutAll(o,r);r.objs.filter(q=>q.wsof===o.id).forEach(q=>{q.d=STRUT[o.wst].d;q.thin=o.wst==='thin'?1:undefined});if(r.objs.some(q=>q.wsof===o.id))strutPlace(o,r)}redraw();return}
  if(t.dataset.kof){K.f=t.dataset.kof;K.k=null;ps.side();ps.scene();return}
  if(t.dataset.kosel){K.k=K.k===t.dataset.kosel?null:t.dataset.kosel;ps.side();ps.scene();return}
  const a=t.dataset.koa,[c,id]=a.split(':'),F=id&&find(r,id);
+ if(c==='strut'){ps.snap();const e=strutPlace(o,r);if(e){ps.tip(e);setTimeout(()=>ps.tip(''),3500)}redraw();return}
+ if(c==='strutx'){ps.snap();r.objs=r.objs.filter(q=>q.wsof!==o.id);redraw();return}
  if(c==='done'){K.o=null;K.k=null;ps.side();ps.scene();return}
  if(c==='add'||c==='add3'){ps.snap();let last=null;for(let i=0;i<(c==='add3'?3:1);i++){const k=addKO(o,r,K.f,K.size||'3/4"');if(k)last=k}if(!last){ps.tip('No more room on the '+FN[K.f].toLowerCase()+' for a '+(K.size||'3/4"')+' knockout.');setTimeout(()=>ps.tip(''),3000)}else K.k=last.id;K.o=o.id;redraw();return}
  if(!F)return;
@@ -83,11 +92,62 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
  if(c==='pc'){startRun(F.o,F.k,r,true);return}
  if(c==='selrun'){const u=usedBy(r,F.k);if(u){K.o=null;ps.select(u.id)}return}},true);
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!$$('r3v'))return;const ps=P(),r=ps.room();if(!r)return;
- if(t.dataset.kosz){ev.stopImmediatePropagation();if(t.dataset.kosz==='new'){K.size=t.value;return}const F=find(r,t.dataset.kosz);if(!F)return;ps.snap();F.k.size=t.value;const L=lim(F.o,F.k.f,F.k.size);F.k.o=Math.max(-L,Math.min(L,+F.k.o||0));sync(r,F.k);redraw();return}
+ if(t.dataset.kosz){ev.stopImmediatePropagation();if(t.dataset.kosz==='new'){K.size=t.value;return}const F=find(r,t.dataset.kosz);if(!F)return;ps.snap();F.k.size=t.value;const L=lim(F.o,F.k.f,F.k.size);F.k.o=Math.max(-L,Math.min(L,+F.k.o||0));if(F.o.wst)strutFit(F.o,r,F.k);sync(r,F.k);redraw();return}
  if(t.dataset.kov){ev.stopImmediatePropagation();const [id,k]=t.dataset.kov.split(':'),F=find(r,id);if(!F)return;const x=ps.parseIn(ps.ftNum(t.value),null);if(x==null){ps.side();return}const o=F.o,ko=F.k,ln=LN(ko.size);ps.snap();
   if(k==='x'){const L=lim(o,ko.f,ko.size);ko.o=R4(Math.max(-L,Math.min(L,x-W(o,ko.f)/2)))}else if(k==='d')ko.d=R4(Math.max(ln/2,Math.min(o.d-ln/2,x)));else if(k==='h')ko.dn=R4(Math.max(ln/2,Math.min(o.h-ln/2,x)));sync(r,ko);redraw()}},true);
+/* ---------- strut on the wall behind the gear: top/bottom knockouts sit so the pipe lands flat on the strut ---------- */
+const STRUT={thick:{n:'1-5/8" strut',d:1.625},thin:{n:'7/8" strut',d:.875}};
+/* how far the back of the gear is from the wall behind it (null = no wall within 12") */
+function wallGap(o,r){const ps=P(),X=ps.axes(o),bx=o.x-X.F[0]*o.d/2,bz=o.z-X.F[2]*o.d/2,dx=-X.F[0],dz=-X.F[2];let best=null;
+ ps.edges(r).forEach(E=>{const ex=E.bx-E.ax,ez=E.bz-E.az,den=dx*ez-dz*ex;if(Math.abs(den)<1e-9)return;const t=((E.ax-bx)*ez-(E.az-bz)*ex)/den,u=((E.ax-bx)*dz-(E.az-bz)*dx)/den;if(t>-.6&&u>=-1e-6&&u<=1+1e-6&&(best==null||t<best))best=t});
+ return best!=null&&best<=12?Math.max(0,best):null}
+/* knockout center from the back of the gear so the conduit touches the strut face */
+function strutD(o,r,size){const S=STRUT[o.wst];if(!S)return null;const g=wallGap(o,r)||0,ln=LN(size),od=(P().OD[size]||1);return R4(Math.max(ln/2,Math.min(o.d-ln/2,S.d+od/2-g)))}
+function strutFit(o,r,k){const v=strutD(o,r,k.size);if(v==null||!tb(k.f))return false;k.d=v;return true}
+function strutAll(o,r){kos(o).forEach(k=>{if(strutFit(o,r,k))sync(r,k)})}
+/* is the pipe off the strut (gear set out from the wall, or the knockout can't reach)? */
+function strutOff(o,r,k){const S=STRUT[o.wst];if(!S||!tb(k.f))return false;const g=wallGap(o,r)||0;return Math.abs((+k.d||0)+g-(S.d+(P().OD[k.size]||1)/2))>.13}
+/* put strut pieces on the wall above (and below, when there are bottom knockouts) */
+function strutPlace(o,r){const ps=P(),S=STRUT[o.wst||'thick'],g=wallGap(o,r);if(g==null)return 'No wall behind '+(o.name||'this gear')+'. Move it against a wall first.';
+ const X=ps.axes(o),wx=o.x-X.F[0]*(o.d/2+g),wz=o.z-X.F[2]*(o.d/2+g),cx=wx+X.F[0]*S.d/2,cz=wz+X.F[2]*S.d/2;
+ r.objs=r.objs.filter(q=>q.wsof!==o.id);
+ const K2=kos(o),span=(f)=>{const L=K2.filter(k=>k.f===f);if(!L.length)return null;let a=Math.min(...L.map(k=>+k.o-LN(k.size)/2)),b=Math.max(...L.map(k=>+k.o+LN(k.size)/2));return[a,b]},
+  top=Math.min(r.h,ps.ceilAt?ps.ceilAt(o.x,o.z,o.y+o.h,r):r.h);let n=0;
+ const add=(y,sp)=>{const a=sp?sp[0]-6:-o.w/2,b=sp?sp[1]+6:o.w/2,w=Math.max(12,Math.min(o.w+12,b-a)),mid=(a+b)/2;n++;
+  r.objs.push({id:ps.uid(),type:'rack',name:'Wall strut '+n+' ('+(o.name||'gear')+')',w:R4(w),d:S.d,h:1.625,y:R4(y),x:cx+X.Rt[0]*mid,z:cz+X.Rt[2]*mid,rot:o.rot||0,v:0,a:'',cond:'auto',mt:'wall',tiers:1,wsof:o.id,thin:o.wst==='thin'?1:undefined})};
+ const st=span('top')||null;for(let y=o.y+o.h+12;y<=top-8;y+=48)add(y,st);
+ const sb=span('bottom');if(sb&&o.y>=14)add(Math.max(2,o.y-12),sb);
+ if(!n)return 'No room on the wall for strut.';strutAll(o,r);return null}
+/* ---------- press and drag a knockout ring along its side of the gear ---------- */
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],tb=f=>f==='top'||f==='bottom';
+function kPt(o,k){return P().facePt(o,k.f,k.o,tb(k.f)?null:k.dn,tb(k.f)?k.d:null)}
+/* face spot (o, d or dn) for a point in the room, clamped to the face */
+function faceXY(o,k,p){const ps=P(),X=ps.axes(o),ln=LN(k.size),rel=[p.x-o.x,p.y-o.y,p.z-o.z],L=lim(o,k.f,k.size);let off,v;
+ if(tb(k.f)){off=dot(rel,X.Rt);v=R4(Math.max(ln/2,Math.min(o.d-ln/2,dot(rel,X.F)+o.d/2)))}
+ else{off=side(k.f)?dot(rel,X.F):dot(rel,X.Rt);v=R4(Math.max(ln/2,Math.min(o.h-ln/2,o.y+o.h-p.y)))}
+ return{o:R4(Math.max(-L,Math.min(L,off))),v}}
+/* would this spot overlap another knockout's locknut or a run end on the same face? */
+function clash(o,k,off,v,r){const ln=LN(k.size);for(const q of kos(o)){if(q===k||q.f!==k.f)continue;const qv=tb(q.f)?+q.d||0:+q.dn||0;if(Math.hypot((+q.o||0)-off,qv-v)<(LN(q.size)+ln)/2+.125-1e-6)return q.n}
+ for(const x of r.runs)for(const en of['a','b'])if(x[en]===o.id&&(x[en+'f']||'top')===k.f&&!(en==='a'&&x.ako)&&Math.abs((+x[en+'o']||0)-off)<(LN(x.size)+ln)/2-1e-6)return 'a run';return null}
+let KD=null;
+function hitKO(ev,cv){const ps=P(),V=ps.V,r=ps.room();if(!V||!r||ps.TOOL)return null;const b=cv.getBoundingClientRect();let best=null;
+ r.objs.forEach(o=>{if(o.id!==ps.SEL&&o.id!==K.o)return;kos(o).forEach(k=>{const q=kPt(o,k),c=new V.T.Vector3(q.p[0]+q.d[0]*.06,q.p[1]+q.d[1]*.06,q.p[2]+q.d[2]*.06).project(V.cam);if(c.z>1)return;
+  const x=b.left+(c.x+1)/2*b.width,y=b.top+(1-c.y)/2*b.height,d=Math.hypot(x-ev.clientX,y-ev.clientY);if(d<=26&&(!best||d<best.d))best={o,k,d}})});return best}
+function cvOf(ev){const t=ev.target;return t&&t.tagName==='CANVAS'&&t.closest&&t.closest('#r3c')?t:null}
+addEventListener('pointerdown',ev=>{const cv=cvOf(ev);if(!cv||ev.button>0||ev.shiftKey||KD)return;const h=hitKO(ev,cv);if(!h)return;ev.stopPropagation();ev.preventDefault();
+ try{cv.setPointerCapture(ev.pointerId)}catch(x){}KD={id:ev.pointerId,cv,o:h.o,k:h.k,x:ev.clientX,y:ev.clientY,moved:false}},true);
+addEventListener('pointermove',ev=>{if(!KD||ev.pointerId!==KD.id)return;ev.stopPropagation();const ps=P(),r=ps.room(),V=ps.V,{o,k,cv}=KD;
+ if(!KD.moved){if(Math.hypot(ev.clientX-KD.x,ev.clientY-KD.y)<=4)return;KD.moved=true;ps.snap();K.o=o.id;K.f=k.f;K.k=k.id}
+ const b=cv.getBoundingClientRect(),rc=new V.T.Raycaster();rc.setFromCamera(new V.T.Vector2((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1),V.cam);
+ const q=kPt(o,k),n=new V.T.Vector3(q.d[0],q.d[1],q.d[2]),pl=new V.T.Plane().setFromNormalAndCoplanarPoint(n,new V.T.Vector3(q.p[0],q.p[1],q.p[2])),p=new V.T.Vector3();if(!rc.ray.intersectPlane(pl,p))return;
+ const s=faceXY(o,k,p),cur=tb(k.f)?k.d:k.dn;if(s.o===+k.o&&s.v===+cur)return;const who=clash(o,k,s.o,s.v,r);if(who){ps.tip(k.n+' would hit '+who+'.');return}
+ k.o=s.o;if(tb(k.f))k.d=s.v;else k.dn=s.v;sync(r,k);ps.scene();
+ ps.tip(k.n+': '+FR(R4(k.o+W(o,k.f)/2))+' from the left edge, '+FR(s.v)+(tb(k.f)?' from the back':' down from the top'))},true);
+function kdEnd(ev){if(!KD||ev.pointerId!==KD.id)return;ev.stopPropagation();const ps=P(),{o,k,moved}=KD;KD=null;
+ if(moved){ps.tip('');ps.save();ps.side();return}K.o=o.id;K.f=k.f;K.k=k.id;ps.side();ps.scene()}
+addEventListener('pointerup',kdEnd,true);addEventListener('pointercancel',kdEnd,true);
 function hook(){const C=window.psCAD;if(!C||C._ko)return false;C._ko=1;const a0=C.after;C.after=function(g,r){const x=a0.apply(this,arguments);try{after(g,r)}catch(e){console.warn(e)}return x};
  const s0=C.side;C.side=function(sd,r,h){let x=s0.apply(this,arguments);try{const ps=P(),o=sd==='sel'&&ps.SEL&&ps.obj(ps.SEL);if(o&&K.o===o.id)x=card(o,r)+x}catch(e){console.warn(e)}return x};return true}
 if(!hook())addEventListener('load',hook);
-window.psKO={K,HOLE,addKO,find,toRun,freeSpot,taken,get KOP(){return KOP}};
+window.psKO={K,HOLE,STRUT,wallGap,strutD,strutPlace,strutOff,addKO,find,toRun,freeSpot,taken,kPt,get KD(){return KD},get KOP(){return KOP}};
 })();
