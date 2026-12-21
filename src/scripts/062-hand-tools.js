@@ -7,7 +7,7 @@
 const P=()=>window.ps3D,$$=id=>document.getElementById(id);
 window.psPitMin=-1.45;
 const AX=[['right',[1,0,0],0xd6336c],['left',[-1,0,0],0xd6336c],['up',[0,1,0],0x2b8a3e],['down',[0,-1,0],0x2b8a3e],['front',[0,0,1],0x1d6fd6],['back',[0,0,-1],0x1d6fd6]];
-const NM={right:'Toward the right wall',left:'Toward the left wall',up:'Up',down:'Down',front:'Toward the front',back:'Toward the back wall'};
+const NM={right:'Right',left:'Left',up:'Up',down:'Down',front:'Front',back:'Back'};
 const vA=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],vM=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],vS=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vL=a=>Math.hypot(a[0],a[1],a[2]),vN=a=>{const l=vL(a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
 let H=null;/* handles of the last drawing: {pts, L, s, arrows:[{k,v,tip}], ring:{c,R}, corners:[i]} */
 function sz(){const V=P().V;return Math.max(3,Math.min(30,(V&&V.dist||100)*.05))}

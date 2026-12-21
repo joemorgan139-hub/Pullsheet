@@ -91,8 +91,8 @@ function fold(h,run,r){const ps=P(),S=split(h);if(!S.parts.length)return h;const
  const cr=S.parts.find(p=>p.t==='Conduit run');if(cr){tp.innerHTML=cr.h;const c=tp.content,q=n=>{const x=c.querySelector('[data-r3f="'+n+'"]');return x&&x.closest('label')},a=q('u.size'),b=q('u.t'),sub=c.querySelector('p.sub');
   lead='<div class="r3easy"><b>'+(sub?sub.innerHTML:'Conduit run')+'</b><div class="r3row">'+(a?a.outerHTML:'')+(b?b.outerHTML:'')+(window.psTagInput?psTagInput(run,r):'')+'</div></div>';[a,b,sub].forEach(x=>x&&x.remove());const h3=c.querySelector('h3');if(h3)h3.remove();cr.t='Bends and route';cr.h=tp.innerHTML}
  const pc=run.pc&&S.parts.find(p=>p.t==='Build it piece by piece');if(pc)top=pc.h;
- const rest=S.parts.filter(p=>p!==pc&&p.t!=='Next steps'),rk=t=>{const i=ORDER.indexOf(t);return i<0?99:i};rest.sort((x,y)=>rk(x.t)-rk(y.t));
- return S.head+top+lead+planCard(run,r)+more(rest,'More for this run')}
+ const bl=S.parts.find(p=>p.t==='Bend list'),rest=S.parts.filter(p=>p!==pc&&p!==bl&&p.t!=='Next steps'),rk=t=>{const i=ORDER.indexOf(t);return i<0?99:i};rest.sort((x,y)=>rk(x.t)-rk(y.t));
+ return S.head+top+lead+planCard(run,r)+(bl?'<details class="r3sec" data-sec="Bend list"'+(E.secs.has('Bend list:closed')?'':' open')+'><summary>Bend list</summary><div class="b">'+bl.h.replace(/^<h3>[^<]*<\/h3>/,'')+'</div></details>':'')+more(rest,'More for this run')}
 function more(parts,label){if(!parts.length)return'';return '<details class="r3more"'+(E.adv?' open':'')+' data-easy-det="1"><summary>'+label+'</summary>'+parts.map(p=>sec(p.t,p.h.replace(/^<h3>[^<]*<\/h3>/,''))).join('')+'</details>'}
 const KEEPO=['o.name','o.w','o.d','o.h','o.y'];
 function foldObj(h,o){const S=split(h);if(!S.parts.length)return h;const tp=document.createElement('template');tp.innerHTML=S.parts[0].h;const c=tp.content;let ex='';
@@ -106,7 +106,7 @@ function hook(){const C=window.psCAD;if(!C||C._easy)return false;C._easy=1;
  const s0=C.side;C.side=function(sd,r,h){let x=s0.apply(this,arguments);try{const ps=P(),run=sd==='sel'&&r.runs.find(q=>q.id===ps.SEL),o=sd==='sel'&&!run&&ps.SEL&&ps.obj(ps.SEL);if(run&&!E.full)x=fold(x,run,r);else if(o&&!E.full)x=foldObj(x,o);x=sideX(sd,x);setTimeout(decorate,0)}catch(e){console.warn(e)}return x};return true}
 if(!hook())addEventListener('load',hook);
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-r3add]');if(b&&E.eq){E.eq=false;E.more=false;setTimeout(decorate,0)}});
-document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.easyDet)E.adv=d.open;if(d&&d.dataset&&d.dataset.sec){if(d.open)E.secs.add(d.dataset.sec);else E.secs.delete(d.dataset.sec)}},true);
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.easyDet)E.adv=d.open;if(d&&d.dataset&&d.dataset.sec){if(d.dataset.sec==='Bend list'){if(d.open)E.secs.delete('Bend list:closed');else E.secs.add('Bend list:closed')}else if(d.open)E.secs.add(d.dataset.sec);else E.secs.delete(d.dataset.sec)}},true);
 function stopTool(){const ps=P();if(window.psKOClear)psKOClear();if(ps.TOOL==='pen'){ps.penCancel();return}if(ps.TOOL)document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));else{ps.SEL=null;ps.scene();ps.side()}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-easy]');if(!b||!$$('r3v'))return;const k=b.dataset.easy,ps=P(),r=ps.room();if(k==='det'||!r)return;ev.preventDefault();
  if(k==='mode'){E.full=!E.full;ps.side();decorate();return}

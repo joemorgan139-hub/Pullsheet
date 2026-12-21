@@ -96,7 +96,7 @@ function calcCard(){const ps=P(),c=CALC,B=bender(),K=[['offset','Offset'],['kick
 /* labels at each bend of the selected run */
 function labels(){const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return[];const g=ps.route(run,r);if(!g)return[];return bends(g).map((b,i)=>{const q=ps.pathAt(g,b.mid);return q?{p:q.p,t:'B'+(i+1)+' '+Math.round(b.deg)+'°'}:null}).filter(Boolean)}
 /* ---------- UI wiring ---------- */
-(window.psCADrun=window.psCADrun||[]).push((run,r)=>opsCard(run,r)+sheet(run,r));
+(window.psCADrun=window.psCADrun||[]).push((run,r)=>opsCard(run,r)+(window.psBendList?'':sheet(run,r)));
 (window.psCADtools=window.psCADtools||[]).push(()=>calcCard());
 const prevClick=window.psCADclick;window.psCADclick=function(a,b,ev){const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);
  if(a==='opadd'&&run){const R=ps.routePts(run,r);let at=24;if(R){const c=cum(R.p);let best=-1;for(let q=0;q<R.p.length-1;q++){const d=V3.s(R.p[q+1],R.p[q]);if(Math.abs(d[1])<1e-6&&(best<0||c[q+1]-c[q]>c[best+1]-c[best]))best=q}if(best>=0)at=Math.round((c[best]+c[best+1])/2)}

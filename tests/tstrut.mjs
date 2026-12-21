@@ -20,7 +20,7 @@ let u=await ev(()=>{const r=ps3D.room(),A=r.objs[0];return{g:psKO.wallGap(A,r),z
 ok('card offers strut on the wall',await ev(()=>/Strut on the wall/.test(document.getElementById('r3p').textContent)&&!!document.querySelector('#r3p [data-kost="thick"]')));
 await p.click('#r3p [data-kof="top"]');await W(80);await p.selectOption('#r3p [data-kosz="new"]','3/4"');await p.click('#r3p [data-koa="add"]');await W(120);
 const d0=await ev(()=>ps3D.room().objs[0].kos[0].d);
-await p.click('#r3p [data-kost="thick"]');await W(150);
+await p.evaluate(()=>{const d=document.querySelector('#r3p details.kostrut');if(d)d.open=true});await p.click('#r3p [data-kost="thick"]');await W(150);
 u=await ev(()=>{const A=ps3D.room().objs[0];return{wst:A.wst,d:A.kos[0].d}});
 ok('1-5/8" strut: 3/4" knockout moves to 1-5/8 + OD/2 from the back (2-1/8")',u.wst==='thick'&&u.d!==d0&&Math.abs(u.d-(1.625+.922/2))<=.125,{u,d0});
 await p.selectOption('#r3p [data-kosz="new"]','2"');await p.click('#r3p [data-koa="add"]');await W(120);

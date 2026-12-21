@@ -199,7 +199,7 @@ function penDone(){const t=penTarget();if(t&&!PEN.pts.length&&!t.b){if(PEN.kind=
 function scr(p){const c=$$('r3c'),T=V.T,v=new T.Vector3(p[0],p[1],p[2]).project(V.cam);return[(v.x+1)/2*c.clientWidth,(1-v.y)/2*c.clientHeight]}
 function pxPer(L,ax){const a=scr(L),b=scr(vA(L,vM(ax,12)));return[(b[0]-a[0])/12,(b[1]-a[1])/12]}
 const DIRS={up:[0,1,0],down:[0,-1,0],left:[-1,0,0],right:[1,0,0],back:[0,0,-1],front:[0,0,1]};
-const DIRN={up:'Up',down:'Down',left:'Toward the left wall',right:'Toward the right wall',back:'Toward the back wall',front:'Toward the front'};
+const DIRN={up:'Up',down:'Down',left:'Left',right:'Right',back:'Back',front:'Front'};
 function dirName(d){let best='',bd=-2;Object.keys(DIRS).forEach(k=>{const x=vD(DIRS[k],d);if(x>bd){bd=x;best=k}});return bd>.999?DIRN[best]:null}
 function penDown(ev){PEN.d0=[ev.clientX,ev.clientY];PEN.cur=null}
 function penMove(ev){if(!PEN||!PEN.d0)return;const L=penLast();if(!L)return;const dv=[ev.clientX-PEN.d0[0],ev.clientY-PEN.d0[1]],dl=Math.hypot(dv[0],dv[1]);if(dl<6){PEN.cur=null;return}

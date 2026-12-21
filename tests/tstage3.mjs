@@ -56,8 +56,8 @@ s=await ev(()=>{const r=ps3D.room(),u=r.runs[0];u.ops=[{k:'saddle4',at:20,h:4,di
 ok('saddle too close to a bend says so',!!s.err,s);
 await ev(()=>{const r=ps3D.room();delete r.runs[0].ops;ps3D.scene();ps3D.side()});await W();
 // bending sheet
-const bt=await p.locator('#r3p').innerText();ok('bending sheet with cut length and bends',/Bending sheet/.test(bt)&&/Cut length/.test(bt),bt.slice(0,400));
-ok('first 90: stub mark with the 1" take-up (8")',/take-up/.test(bt)&&/put the arrow at/.test(bt),bt.slice(bt.indexOf('Bending'),bt.indexOf('Bending')+600));
+const bt=await p.locator('#r3p').innerText();ok('bend list with pipe length and sticks',/Bend list/.test(bt)&&/of pipe through the bends/.test(bt)&&/Stick 1/.test(bt),bt.slice(0,400));
+ok('first 90: stub mark with the 1" take-up (8")',/less 8" take-up/.test(bt)&&/Arrow on the mark/.test(bt),bt.slice(bt.indexOf('Bend list'),bt.indexOf('Bend list')+600));
 ok('bend labels in 3D for the selected run',await p.locator('#r3ms span.bl').count()===2);
 // calculator
 await p.click('#r3cad [data-cad="tools"]');await W();
