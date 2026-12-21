@@ -31,7 +31,7 @@ const ADV=['beam','col','pad','other','recep','sw','light','rack','sleeve','keep
 const nm=o=>o?(o.name||(P().TYPES[o.type]||{}).n||'item'):'';
 /* ---- defaults for new runs: last size and type used; supports at code spacing ---- */
 function last(){try{return JSON.parse(localStorage.getItem(LS+':last')||'{}')}catch(x){return{}}}
-window.psNewRun=function(run,r,drawn){const L=last();if(L.size&&P().SIZES.includes(L.size))run.size=L.size;if(L.t&&P().CT[L.t])run.t=L.t;try{if(!run.bk){['a','b'].forEach(en=>{if(run[en])land(run,en,r,'auto',true)});if(!drawn&&E.low){if(!planNew(run,r))setLow(run,r)}}}catch(x){console.warn(x)}
+window.psNewRun=function(run,r,drawn){const L=last();if(L.size&&P().SIZES.includes(L.size))run.size=L.size;if(L.t&&P().CT[L.t])run.t=L.t;try{if(window.psKOApply)psKOApply(run,r);if(!run.bk){['a','b'].forEach(en=>{if(run[en]&&!(en==='a'&&run.ako))land(run,en,r,'auto',true)});if(!drawn&&E.low){if(!planNew(run,r))setLow(run,r,run.ako?'a':undefined)}}}catch(x){console.warn(x)}
  if(!drawn&&E.autoSup&&!run.bk){run.supt='strap';P().autoSupRun(run,run.supt)}};
 document.addEventListener('change',ev=>{const t=ev.target;if(!$$('r3v')||!t.dataset)return;const k=t.dataset.r3f;if(k==='u.size'||k==='u.t'){const L=last();L[k==='u.size'?'size':'t']=t.value;localStorage.setItem(LS+':last',JSON.stringify(L));
   setTimeout(()=>{const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(run&&run.supt&&(run.sup||[]).length){ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()}},0)}});
@@ -64,6 +64,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 function issues(run,r){try{return P().check(r).filter(x=>x.id===run.id&&(x.st==='bad'||x.st==='chk'))}catch(x){return[]}}
 function guide(g){const ps=P(),r=ps.room();if(!r){g.innerHTML='';return}const T=ps.TOOL,sel=ps.SEL,o=sel&&ps.obj(sel),run=sel&&r.runs.find(x=>x.id===sel);let st='',tx='',bt='';
  const B=(k,l,pri)=>'<button data-easy="'+k+'"'+(pri?' class="pri"':'')+'>'+l+'</button>';
+ {const X=!T&&window.psGuideX&&psGuideX(B,o,r);if(X){g.innerHTML='<span class="st">'+X.st+'</span><span class="tx">'+X.tx+'</span>'+X.bt;return}}
  if(T==='run'||(!T&&/Drag it to move|Tap where the run starts|Now tap where it goes/.test(($$('r3tip')||{}).textContent||'')))ps.tip('');if(T==='run'&&!ps.PICK){st='Step 1 of 2';tx='Tap the panel or box where the run <b>starts</b>.';bt=B('cancel','Cancel')}
  else if(T==='run'){st='Step 2 of 2';tx='From <b>'+ps.esc(nm(ps.obj(ps.PICK)))+'</b>: now tap the panel or box it <b>goes to</b>. Route, bends'+(E.autoSup?' and supports':'')+' are worked out for you.';bt=B('drawown','Draw the path myself')+B('cancel','Cancel')}
  else if(T==='pen'||T==='path'){st='Drawing';tx='Tap each corner of the path. Tap the box it lands on to finish.';bt=B('cancel','Stop')}
@@ -76,7 +77,7 @@ function guide(g){const ps=P(),r=ps.room();if(!r){g.innerHTML='';return}const T=
  else if(run){const gg=ps.route(run,r),I=issues(run,r),ns=(run.sup||[]).length,bad=I.filter(x=>x.st==='bad').length;
   st=window.psTag?'Run '+ps.esc(psTag(run,r)):'Run '+(r.runs.indexOf(run)+1);tx=ps.esc((run.size||'3/4"')+' '+(run.t||'EMT'))+(gg?', '+ps.ftin(gg.len)+', '+gg.degs.length+' bend'+(gg.degs.length===1?'':'s'):'')+' · '+(ns?'<span class="ok">✓ '+ns+' supports</span>':'<span class="wn">no supports yet</span>')+' · '+(bad?'<span class="bad">'+bad+' code problem'+(bad===1?'':'s')+'</span>':I.length?'<span class="wn">'+I.length+' to check</span>':'<span class="ok">✓ code check</span>');
   bt=(ns?'':B('sup','Add supports',1))+(I.length?B('nec','See code check'):'')+B('desel','Done')}
- else if(o){const live=(ps.TYPES[o.type]||{}).live||o.type==='jbox';st=ps.esc((ps.TYPES[o.type]||{}).n||'Item');tx='Drag it to move it.'+(window.psWhere&&psWhere(o,r)?' <span class="sub">'+ps.esc(psWhere(o,r))+'</span>':'');bt=(live?B('runfrom','＋ Run conduit from here',1)+'<button data-pc="new">Piece by piece</button>':'')+B('desel','Done')}
+ else if(o){const live=(ps.TYPES[o.type]||{}).live||o.type==='jbox';st=ps.esc((ps.TYPES[o.type]||{}).n||'Item');tx='Drag it to move it.'+(window.psWhere&&psWhere(o,r)?' <span class="sub">'+ps.esc(psWhere(o,r))+'</span>':'');bt=(live?B('ko','Knockouts',1)+B('runfrom','＋ Run from here')+'<button data-pc="new">Piece by piece</button>':'')+B('desel','Done')}
  else if(!r.objs.length){st='Start';tx='Tap <b>＋ Equipment</b> below to add the panel and boxes.'}
  else if(!r.runs.length){st='Next';tx='Tap <b>＋ Conduit run</b> below, then the panel, then the box it goes to.'}
  else{st='Ready';tx='Tap a run or equipment to change it.'}
@@ -106,7 +107,7 @@ function hook(){const C=window.psCAD;if(!C||C._easy)return false;C._easy=1;
 if(!hook())addEventListener('load',hook);
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-r3add]');if(b&&E.eq){E.eq=false;E.more=false;setTimeout(decorate,0)}});
 document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.easyDet)E.adv=d.open;if(d&&d.dataset&&d.dataset.sec){if(d.open)E.secs.add(d.dataset.sec);else E.secs.delete(d.dataset.sec)}},true);
-function stopTool(){const ps=P();if(ps.TOOL==='pen'){ps.penCancel();return}if(ps.TOOL)document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));else{ps.SEL=null;ps.scene();ps.side()}}
+function stopTool(){const ps=P();if(window.psKOClear)psKOClear();if(ps.TOOL==='pen'){ps.penCancel();return}if(ps.TOOL)document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));else{ps.SEL=null;ps.scene();ps.side()}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-easy]');if(!b||!$$('r3v'))return;const k=b.dataset.easy,ps=P(),r=ps.room();if(k==='det'||!r)return;ev.preventDefault();
  if(k==='mode'){E.full=!E.full;ps.side();decorate();return}
  if(k==='more'){E.more=!E.more;decorate();return}
@@ -146,7 +147,7 @@ function landCard(run,r){const ps=P();let h='<h3>Where it leaves and lands</h3><
    else h+=hRow(en,I,B)}
   else h+='<p class="sub" style="margin:6px 0 2px">Front to back</p><div class="r3row" style="flex-wrap:wrap">'+B('x:left','Near the back (wall)')+B('x:center','Middle')+B('x:right','Near the front')+'<label class="sub r3f">From the back<input data-ezf="'+en+':x" value="'+ps.esc(ps.ftin(I.W/2+I.off))+'"></label></div>'+hRow(en,I,B);
   h+='<div class="r3row">'+B('next','Line it up next to the others')+'<button data-cad="slot" data-end="'+en+'">Tap the exact spot</button></div></div>'});return h+hgtCard(run,r)}
-function ezAct(run,r,en,k,v){const ps=P(),I=endInfo(run,en);if(!I)return;const ln=LN(run);ps.snap();
+function ezAct(run,r,en,k,v){const ps=P(),I=endInfo(run,en);if(!I)return;const ln=LN(run);ps.snap();if(en==='a'&&run.ako)delete run.ako;
  if(k==='f'){run[en+'f']=v;if(v==='back'||v==='left'||v==='right'){delete run[en+'d'];if(run[en+'dn']==null)run[en+'dn']=R4(Math.min(6,I.o.h/2))}else if(run[en+'d']==null&&I.o.d>=4)run[en+'d']=R4(Math.min(I.o.d/2,ln/2+.75));land(run,en,r,'auto')}
  else if(k==='x')land(run,en,r,v==='center'?0:v);
  else if(k==='d')run[en+'d']=R4(v==='back'?Math.min(I.o.d/2,ln/2+.75):v==='front'?Math.max(I.o.d/2,I.o.d-ln/2-.75):I.o.d/2);
@@ -189,16 +190,19 @@ const PORD=Object.keys(PLK),PF=['af','bf','ao','bo','ad','bd','adn','bdn','e','e
 function facing(o,q){const X=P().axes(o),dx=(q.x-o.x)*X.Rt[0]+(q.z-o.z)*X.Rt[2];return dx>=0?'right':'left'}
 function tryPlan(run,r,k){const ps=P(),A=ps.obj(run.a),B=run.b&&ps.obj(run.b);if(!A||!B)return null;const t=JSON.parse(JSON.stringify(run));
  ['ao','bo','ad','bd','adn','bdn','e','ea','pts','stub','ops','plan'].forEach(x=>delete t[x]);t.rt='square';const R=(()=>{try{return ps.radOf(t)}catch(x){return 6}})(),ln=LN(t);
- const go=(af,bf)=>{t.af=af;t.bf=bf;['a','b'].forEach(en=>land(t,en,r,'auto',true))};
- if(k==='across'){const lo=Math.max(A.y,B.y)+ln/2+1,hi=Math.min(A.y+A.h,B.y+B.h)-ln/2-1;if(lo>hi+1e-6)return null;const h=R4(Math.max(lo,hi-5));
+ const KO=run.ako&&window.psKOOf?psKOOf(run,r):null,ch=KO?'a':undefined,fixA=()=>{if(!KO)return;t.af=KO.f;t.ao=KO.o;if(KO.f==='top'||KO.f==='bottom'){t.ad=KO.d;delete t.adn}else{t.adn=KO.dn;delete t.ad}};
+ let bad=0;const go=(af,bf)=>{if(KO&&af!==KO.f&&!(k==='botB'&&(KO.f==='left'||KO.f==='right')))bad=1;t.af=af;t.bf=bf;['a','b'].forEach(en=>{if(!(KO&&en==='a'))land(t,en,r,'auto',true)});fixA()};
+ if(k==='across'&&KO){if(KO.f!=='left'&&KO.f!=='right')return null;const h=A.y+A.h-KO.dn;if(h<B.y+ln/2+1-1e-6||h>B.y+B.h-ln/2-1+1e-6)return null;t.bf=facing(B,A);fixA();t.bdn=R4(B.y+B.h-h);
+  const pa=ps.facePt(A,t.af,t.ao,t.adn).p,X=ps.axes(B);land(t,'b',r,(pa[0]-B.x)*X.F[0]+(pa[2]-B.z)*X.F[2]);t.e=R4(h);t.ea=1}
+ else if(k==='across'){const lo=Math.max(A.y,B.y)+ln/2+1,hi=Math.min(A.y+A.h,B.y+B.h)-ln/2-1;if(lo>hi+1e-6)return null;const h=R4(Math.max(lo,hi-5));
   t.af=facing(A,B);t.bf=facing(B,A);t.adn=R4(A.y+A.h-h);t.bdn=R4(B.y+B.h-h);land(t,'a',r,'auto');
   const pa=ps.facePt(A,t.af,t.ao,t.adn).p,X=ps.axes(B);land(t,'b',r,(pa[0]-B.x)*X.F[0]+(pa[2]-B.z)*X.F[2]);t.e=h;t.ea=1}
- else if(k==='over'){go('top','top');setLow(t,r)}
- else if(k==='low'){go('bottom','bottom');setLow(t,r)}
+ else if(k==='over'){go('top','top');setLow(t,r,ch)}
+ else if(k==='low'){go('bottom','bottom');setLow(t,r,ch)}
  else if(k==='under'){go('bottom','bottom');if(Math.min(A.y,B.y)-R-2<R+2)return null;t.e=-12;t.ea=1}
- else if(k==='botA'||k==='botB'){go(k==='botA'?'bottom':'top',k==='botA'?'top':'bottom');setLow(t,r);if(t[k==='botA'?'bf':'af']==='top')return null}
- else if(k==='up'||k==='down'){const lo=k==='up'?A:B,hi=k==='up'?B:A;if(lo.y+lo.h+R+4>hi.y-R-2)return null;go(k==='up'?'top':'bottom',k==='up'?'bottom':'top');setLow(t,r);if(t[k==='up'?'af':'bf']!=='top')return null}
- const g=ps.route(t,r);if(!g||g.E>r.h-2+1e-6)return null;let hard=0;
+ else if(k==='botA'||k==='botB'){go(k==='botA'?'bottom':'top',k==='botA'?'top':'bottom');if(KO&&k==='botB'){t.af=KO.f}setLow(t,r,ch);if(t[k==='botA'?'bf':'af']==='top')return null}
+ else if(k==='up'||k==='down'){const lo=k==='up'?A:B,hi=k==='up'?B:A;if(lo.y+lo.h+R+4>hi.y-R-2)return null;go(k==='up'?'top':'bottom',k==='up'?'bottom':'top');setLow(t,r,ch);if(t[k==='up'?'af':'bf']!=='top')return null}
+ if(bad||(KO&&t.af!==KO.f))return null;const g=ps.route(t,r);if(!g||g.E>r.h-2+1e-6)return null;let hard=0;
  try{if(window.psRoute)hard=psRoute.clashes(Object.assign({},r,{runs:r.runs.map(x=>x.id===t.id?t:x)})).filter(c=>c.kind==='hard'&&(c.a===t.id||c.b===t.id)).length}catch(x){}
  const deg=Math.round(g.degs.reduce((a,b)=>a+b,0)),f={};PF.forEach(x=>{if(t[x]!==undefined)f[x]=t[x]});
  let pts=null;try{pts=ps.routePts(t,r).p}catch(x){}
