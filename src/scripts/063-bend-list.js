@@ -19,7 +19,7 @@ function walk(g){const out=[];let s=0,arc=null,lastDir=null;const pl=g.pl;
  out.forEach((b,i)=>{b.deg=g.degs[i]!=null?g.degs[i]:0;b.rad=g.rads[i]!=null?g.rads[i]:0;b.tan=b.rad*Math.tan(b.deg*Math.PI/360);b.corner=b.s0+b.tan});return{B:out.filter(b=>b.deg>=1),len:s}}
 /* which way it turns, as you look along the pipe */
 function way(b,A){if(!b.din||!b.dout)return '';const d=b.dout,i=b.din;
- if(Math.abs(i[1])<.9){if(d[1]>.5)return 'up';if(d[1]<-.5)return 'down';const c=vX(i,d)[1];return c>0?'left':'right'}
+ if(Math.abs(i[1])<.9){if(d[1]>.2)return 'up';if(d[1]<-.2)return 'down';const c=vX(i,d)[1];return c>0?'left':'right'}
  const ps=P(),X=A&&ps.axes(A);if(!X)return 'over';const f=vD(d,X.F),rt=vD(d,X.Rt);if(Math.abs(f)>=Math.abs(rt))return f>0?'toward the front':'toward the wall';return rt>0?'right':'left'}
 function list(run,r){const ps=P(),g=ps.route(run,r);if(!g)return null;const W=walk(g),B=W.B,size=run.size||'3/4"',od=(window.psCE&&psCE.od)?psCE.od(size,run.t||'EMT'):(ps.OD[size]||1),tu=tuOf(size),A=ps.obj(run.a);
  const field=ps.bendMode?ps.bendMode(run)==='field':true,rows=[];let used=new Set();
@@ -48,6 +48,6 @@ function card(run,r){if(run.bk)return '';const ps=P(),esc=ps.esc,L=list(run,r);l
   h+='<li>'+t+(L.cross.includes(w.i)||(w.pair!=null&&L.cross.includes(w.pair))?' <span style="color:#b54708;font-weight:700">This bend lands on a coupling: move the coupling or cut the stick.</span>':'')+'</li>'});
  return h+'</ol>'}
 const css=document.createElement('style');css.textContent='#r3v ol.bl{margin:4px 0 8px 20px;padding:0}#r3v ol.bl li{margin:6px 0;line-height:1.35}#r3v .blst{font-weight:800;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}';document.head.appendChild(css);
-(window.psCADrun=window.psCADrun||[]).unshift(card);
-window.psBendList={list,walk,FR,tuOf};
+(window.psCADrun=window.psCADrun||[]).unshift((run,r)=>window.psBendList.card(run,r));
+window.psBendList={list,walk,FR,tuOf,card};
 })();

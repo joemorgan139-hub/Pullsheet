@@ -185,7 +185,7 @@ function bankGeo(bk,r){const A=r.objs.find(o=>o.id===bk.a);if(!A)return null;con
  const Rc=new Array(n).fill(R0);for(let k=1;k<n-1;k++)Rc[k]=R0+Math.max(...O.map(o=>o.dr[k]));
  const Rm=M.map((m,i)=>Rc.map((x,k)=>x-O[i].dr[k])),K=LO?layKick(bk,A,M,LO.lay,O,Rm):null;
  M.forEach((m,i)=>{const kk=K&&K.list&&K.list[i],use=kk&&!kk.skip&&kk.dl;out[m.id]=Object.assign(bendPath(use?kk.pts:O[i].pts,use?kk.R:Rm[i]),{E:CL.E,bank:bk.id,kick:kk||null})});return out}
-function route(run,r){if(run.bk){const bk=bankOf(run,r);if(bk){const G=bankGeo(bk,r);return G&&G[run.id]||null}}const R=routePts(run,r);if(!R)return null;const X=run.ops&&run.ops.length&&window.psRules?psRules.ops(R.p,run):null;return Object.assign(bendPath(X?X.p:R.p,radOf(run)),{E:R.E,ops:X?X.info:null})}
+function route(run,r){if(run.bk){const bk=bankOf(run,r);if(bk){const G=bankGeo(bk,r);return G&&G[run.id]||null}}const R=routePts(run,r);if(!R)return null;const X=run.ops&&run.ops.length&&window.psRules?psRules.ops(R.p,run):null;let Pp=X?X.p:R.p;if(run.ofs&&window.psSoften)try{Pp=psSoften(Pp,run,radOf(run))}catch(e){}return Object.assign(bendPath(Pp,radOf(run)),{E:R.E,ops:X?X.info:null})}
 /* ---------- 3D pen: drag up, down or across; each turn becomes a bend ---------- */
 let PEN=null;
 function penTarget(){const r=room();if(!PEN)return null;return PEN.kind==='bank'?banks(r).find(b=>b.id===PEN.id):r.runs.find(x=>x.id===PEN.id)}
