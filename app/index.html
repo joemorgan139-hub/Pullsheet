@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Pullsheet</title>
+<title>Conduit Cowboy</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230B1B2B'/%3E%3Cpath d='M21 48V22Q21 16 27 16H37Q43 16 43 22V28Q43 34 37 34H21' fill='none' stroke='%23F0812F' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='48' r='4.6' fill='%23fff'/%3E%3C/svg%3E"><meta name="theme-color" content="#0B1B2B">
 <meta name="claude:search" content="Electrical construction workspace. Open a PDF or image drawing, set the page scale, count devices, measure conduit and wire runs, mark up plans with shapes, clouds, callouts, stamps and electrical symbols, group quantities by room, and build material lists. A project page tracks tasks, schedule, RFIs, submittals, punch list, inspections, safety, deliveries and daily logs. Data stays in the browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -718,12 +718,12 @@ body.hasdock #top #undo,body.hasdock #top #done{display:none!important}
    Original code for Pullsheet. ===== */
 var PS_BRANDS={
  pullsheet:{name:'Pullsheet',a:'Pull',b:'sheet',tag:'',logo:null,colors:null},
- /* draft look (navy, spark yellow, saddle brown; hat with a spark over a circuit trace). The first word is set once the name is confirmed. */
- cowboy:{name:'Conduit Cowboy',a:'Conduit ',b:'Cowboy',tag:'Tame every takeoff.',
-  logo:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#172033"/><g transform="translate(5 9) scale(.45)"><path d="M6 60c14 14 94 14 108 0" fill="none" stroke="#F4F3EF" stroke-width="9" stroke-linecap="round"/><path d="M30 62c0-24 4-46 16-46 7 0 8 7 14 7s7-7 14-7c12 0 16 22 16 46" fill="#B8733E"/><path d="M64 26l-8 14h9l-6 13" fill="none" stroke="#FFC83D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 84h22l6-6h24l6 6h22" fill="none" stroke="#FFC83D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>',
-  colors:{acc:'#FFC83D',accInk:'#172033',accDeep:'#B8733E',steel:'#172033',steel2:'#1F2B44'}}
+ /* Conduit Cowboy (Joseph's pick, 2026-12-22): saddle brown, sunset orange, EMT steel; cowboy hat over a bent piece of conduit. Own drawing. */
+ cowboy:{name:'Conduit Cowboy',a:'Conduit ',b:'Cowboy',tag:'Wrangle every job.',
+  logo:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#3A1F14"/><g transform="translate(4 10) scale(.78)"><path d="M4 34c8 8 56 8 64 0" fill="none" stroke="#F4F3EF" stroke-width="5" stroke-linecap="round"/><path d="M20 36c0-14 2-26 8-26 4 0 5 4 8 4s4-4 8-4c6 0 8 12 8 26" fill="#E4864A"/><path d="M8 50h36c10 0 16-6 16-16" fill="none" stroke="#C9CCD1" stroke-width="5" stroke-linecap="round"/></g></svg>',
+  colors:{acc:'#E4864A',accInk:'#2A160D',accDeep:'#B8612F',steel:'#3A1F14',steel2:'#4A2A1C'}}
 };
-var BRAND_ON='pullsheet';
+var BRAND_ON='cowboy';
 var PS_BRAND=PS_BRANDS[BRAND_ON]||PS_BRANDS.pullsheet,PSN=PS_BRAND.name;
 (function(){const B=PS_BRAND;
  function apply(){try{
@@ -983,7 +983,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script type="text/x-ps-defer">
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-22l');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-22m');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
