@@ -13,6 +13,9 @@ Kept under Pullsheet's Independent Development Policy (item 6). Update this file
 | tslib | 1.11.x | Apache-2.0 | TypeScript helpers inside pdf-lib | In pdf-lib bundle (notice kept) |
 | Inter typeface | current | OFL-1.1 | UI font | Google Fonts at run time, system font fallback |
 | web-ifc | 0.0.81 | MPL-2.0 | Reads IFC (BIM) models for IFC import (test copy beta08) | Not bundled. Downloaded unmodified from cdn.jsdelivr.net (unpkg.com fallback) only when an IFC file is opened; script checked by SRI sha384, wasm by SHA-256 before use. Source: github.com/ThatOpen/engine_web-ifc |
+| Tesseract.js | 7.0.0 | Apache-2.0 | Reads room names and numbers off picture or line-drawn plan sheets (plan scan, build 22l), on the device | Not bundled. Downloaded unmodified from cdn.jsdelivr.net (unpkg.com fallback) only when the user taps "Read room names from the picture"; main script checked by SRI sha384. Source: github.com/naptha/tesseract.js |
+| tesseract.js-core | 7.0.0 | Apache-2.0 | Tesseract OCR engine compiled to WebAssembly (used by Tesseract.js) | Same as above; pinned version |
+| @tesseract.js-data/eng | 1.0.0 | MIT (data from tesseract-ocr/tessdata, Apache-2.0) | English recognition data (4.0.0_best_int) | Same as above; pinned version |
 | Neutralinojs | see Windows build | MIT | Windows desktop wrapper | Windows app only |
 
 Test-only tools (never shipped in the app): Playwright (Apache-2.0) and headless Chrome for browser tests; ezdxf (MIT) to check DXF files; openpyxl (MIT) to check Excel files; IfcOpenShell (LGPL-3.0) to validate IFC files.
@@ -26,3 +29,5 @@ MPL-2.0 notes for web-ifc: Pullsheet does not change or copy web-ifc files, so n
 Beta07 (2026-12-19) adds no third-party code, fonts or symbol art. The 148 added symbols, SVG/DXF symbol import and one-line drawings are written for Pullsheet.
 
 beta09 (2026-12-19): no new third-party code or assets.
+
+2026-12-22 (build 22l): Tesseract.js added for on-device text recognition in the plan scan (room names on picture or line-drawn sheets). Free, Apache-2.0/MIT, nothing sent off the device; picked by the project coordinator, Joseph can say no.

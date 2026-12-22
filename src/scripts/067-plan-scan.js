@@ -17,7 +17,7 @@ function bar(){let b=$$('scBar');if(!SC){if(b)b.remove();return}if(!b){b=documen
  else if(SC.mode==='add'){h='<b>Add a missed room</b><span class="sub">Tap inside the room on the plan.</span><span class="sp"></span><button data-sc="mdone">Done</button>'}
  else{const on=SC.rooms.filter(r=>r.on),nd=on.reduce((s,r)=>s+r.doors.length,0),ng=on.reduce((s,r)=>s+r.gear.length,0),ms=missed(),sel=SC.sel&&SC.rooms.includes(SC.sel)?SC.sel:null;
   h='<b>'+SC.rooms.length+' room'+(SC.rooms.length===1?'':'s')+' found</b><span class="sub">'+on.length+' picked · '+nd+' door'+(nd===1?'':'s')+(ng?' · '+ng+' gear tag'+(ng===1?'':'s'):'')+(SC.tags&&SC.tags.length?' · '+(SC.tags.length-ms.length)+' of '+SC.tags.length+' room numbers have a room':'')+'. Tap a room to rename it, drag its corners, or leave it out.</span><label class="sub">Ceiling<input id="scH" value="'+e(SC.hgt||"10'")+'" style="width:70px"></label><span class="sp"></span><button data-sc="make" class="on"'+(on.length?'':' disabled')+'>Make '+on.length+' 3D room'+(on.length===1?'':'s')+'</button><button data-sc="again">Scan again</button><button data-sc="x">Cancel</button>'+
-   '<div class="scrow">'+(SC.plugs&&SC.plugs.length?'<span class="sub"><b style="color:#7b2cbf">'+SC.plugs.filter(q=>q.on).length+' of '+SC.plugs.length+' plugs</b> go in the 3D rooms (tap a purple ring to leave one out)</span>':(SC.plugs?'<span class="sub">No plug symbols read. Count them first (Count from legend), then scan again.</span>':''))+(ms.length?'<span class="scmiss">No room found for: '+ms.slice(0,8).map(t=>e(t.s)).join(', ')+(ms.length>8?' and '+(ms.length-8)+' more':'')+'</span>':'')+'<button data-sc="madd">Add a missed room</button><button data-sc="mwall">Fix walls</button><button data-sc="showw" class="'+(SC.showW?'on':'')+'">'+(SC.showW?'Hide walls':'Show walls')+'</button></div>'+
+   '<div class="scrow">'+(SC.plugs&&SC.plugs.length?'<span class="sub"><b style="color:#7b2cbf">'+SC.plugs.filter(q=>q.on).length+' of '+SC.plugs.length+' plugs</b> go in the 3D rooms (tap a purple ring to leave one out)</span>':(SC.plugs?'<span class="sub">No plug symbols read. Count them first (Count from legend), then scan again.</span>':''))+(ms.length?'<span class="scmiss">No room found for: '+ms.slice(0,8).map(t=>e(t.s)).join(', ')+(ms.length>8?' and '+(ms.length-8)+' more':'')+'</span>':'')+(SC.ocr?(SC.ocrErr?'<span class="scmiss">'+e(SC.ocrErr)+'</span>':'<span class="sub">Word reader read '+(SC.ocrN||0)+' words.</span>'):(SC.fewText||!(SC.tags&&SC.tags.length)?'<button data-sc="ocr" title="Free, runs on this device. Downloads about 7 MB the first time.">Read room names from the picture</button>':''))+'<button data-sc="madd">Add a missed room</button><button data-sc="mwall">Fix walls</button><button data-sc="showw" class="'+(SC.showW?'on':'')+'">'+(SC.showW?'Hide walls':'Show walls')+'</button></div>'+
    (sel?'<div class="scrow"><b>Room '+(SC.rooms.indexOf(sel)+1)+'</b><label class="sub">Name <input id="scNm" value="'+e(sel.name)+'" style="width:220px"></label><button data-sc="tog">'+(sel.on?'Leave it out':'Put it back')+'</button><button data-sc="usel">Close</button></div>':'')}
  b.innerHTML=h}
 function start(){if(!(S.doc||S.img)){msg('Open a drawing first.',true);return}if(!K()){msg('Set the scale for this sheet first, then scan it.',true);return}SC={key:S.key,page:S.page,K:K(),rooms:null,box:null,pick:false};bar();draw()}
@@ -56,8 +56,12 @@ async function render(){const Kp=SC.K;let pxft=12;const bw=S.base.w,bh=S.base.h;
  /* ink = clearly darker than the paper (pictures and scans can be gray or yellowed) */
  /* PDF: every mark is drawn black, so any coverage at all is ink (hairline fills only partly cover a pixel) */let thr=S.doc?246:185;if(!S.doc){const hs=new Uint32Array(256);for(let j=0;j<Y.length;j+=7)hs[Y[j]]++;let tot=0,acc=0;hs.forEach(v=>tot+=v);let paper=255;for(let v=255;v>=0;v--){acc+=hs[v];if(acc>=tot*.5){paper=v;break}}thr=Math.max(110,Math.min(235,paper-28))}
  for(let j=0;j<D.length;j++)D[j]=Y[j]<thr?1:0;
+ /* words drawn as lines or pictures: read them with the word reader when asked (downloaded the first time) */
+ {const inB=t=>t.x1>box.x0&&t.x0<box.x1&&t.y1>box.y0&&t.y0<box.y1;SC.fewText=texts.filter(inB).length<8;
+  if(SC.ocr&&window.psOCR&&window.psRead){const me=SC;try{const ws=await psOCR.read({x:box.x0,y:box.y0,w:bw,h:bh},{say:t=>{if(SC===me){SC.busy=t;bar()}},stop:()=>SC!==me});
+   ws.forEach(q=>{if(!texts.some(t=>t.x0<q.x1&&t.x1>q.x0&&t.y0<q.y1&&t.y1>q.y0))texts.push({s:q.s,x0:q.x0,y0:q.y0,x1:q.x1,y1:q.y1,ocr:1})});SC.ocrN=ws.length}catch(er){SC.ocrErr=er.message}}}
  /* text is not wall: blank it out */
- texts.forEach(t=>{const a=Math.max(0,Math.floor((t.x0-box.x0)*k)-1),b=Math.min(W-1,Math.ceil((t.x1-box.x0)*k)+1),c2=Math.max(0,Math.floor((t.y0-box.y0)*k)-1),d2=Math.min(H-1,Math.ceil((t.y1-box.y0)*k)+1);for(let y=c2;y<=d2;y++)D.fill(0,y*W+a,y*W+b+1)});
+ texts.forEach(t=>{if(t.ocr)return;const a=Math.max(0,Math.floor((t.x0-box.x0)*k)-1),b=Math.min(W-1,Math.ceil((t.x1-box.x0)*k)+1),c2=Math.max(0,Math.floor((t.y0-box.y0)*k)-1),d2=Math.min(H-1,Math.ceil((t.y1-box.y0)*k)+1);for(let y=c2;y<=d2;y++)D.fill(0,y*W+a,y*W+b+1)});
  return{W,H,D,k,pxft,box,texts,pdf:!!S.doc,cap}}
 /* a drawing context that makes every stroke solid black and at least ~1.3 px, dark fills black, and skips text */
 let CAP=null;
@@ -199,8 +203,8 @@ async function rasterPlugs(box,Kp,onTick){const s=2.5,k3=s*12/Kp,W=Math.round((b
  for(let ty=0;ty<H;ty+=T-ov)for(let tx=0;tx<W;tx+=T-ov){const w=Math.min(T,W-tx),h=Math.min(T,H-ty);if(w<rMax*3||h<rMax*3)continue;
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,w,h);
   if(pg){const vp=pg.getViewport({scale:k3,offsetX:-box.x0*k3-tx,offsetY:-box.y0*k3-ty});await pg.render({canvasContext:g,viewport:vp}).promise}else g.drawImage(S.img,-box.x0*k3-tx,-box.y0*k3-ty,S.base.w*k3,S.base.h*k3);
-  const d=g.getImageData(0,0,w,h).data,I=new Uint8Array(w*h);for(let i=0,j=0;j<I.length;i+=4,j++)I[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8<170?1:0;
-  const ink=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<w&&y<h&&I[y*w+x]===1},inkN=(x,y)=>ink(x,y)||ink(x+1,y)||ink(x-1,y)||ink(x,y+1)||ink(x,y-1);
+  const d=g.getImageData(0,0,w,h).data,I=new Uint8Array(w*h);for(let i=0,j=0;j<I.length;i+=4,j++){const L=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;I[j]=L<170?(L<120?2:1):0}
+  const ink=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<w&&y<h&&I[y*w+x]>0},dark=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<w&&y<h&&I[y*w+x]===2},darkL=(x,y,vx,vy)=>dark(x,y)||dark(x+vx,y+vy)||dark(x-vx,y-vy),inkN=(x,y)=>ink(x,y)||ink(x+1,y)||ink(x-1,y)||ink(x,y+1)||ink(x,y-1);
   /* candidates: small closed white spots (the inside of a ring, or a piece of it) */
   const Wt=new Uint8Array(w*h);for(let i=0;i<Wt.length;i++)Wt[i]=I[i]?0:1;const lb=label(Wt,w,h);const N=24,cs=[],sn=[];for(let a=0;a<N;a++){cs.push(Math.cos(a*2*Math.PI/N));sn.push(Math.sin(a*2*Math.PI/N))}
   const found=[];for(const cp of lb.comps){if(cp.edge||cp.area<6||cp.area>Math.PI*rMax*rMax)continue;const bw=cp.x1-cp.x0+1,bh=cp.y1-cp.y0+1;if(bw>2*rMax+2||bh>2*rMax+2)continue;
@@ -213,9 +217,12 @@ async function rasterPlugs(box,Kp,onTick){const s=2.5,k3=s*12/Kp,W=Math.round((b
    const pair=(ux,uy,lo)=>{const vx=-uy,vy=ux;let got=null;for(let f=.18;f<=.57&&!got;f+=.04){const o=Math.max(2,r*f);if(lineAt(ux,uy,o,lo)&&lineAt(ux,uy,-o,lo))got=o}if(!got)return false;
     /* paper: the middle between the lines, and between each line and the ring */const W0=(x,y)=>!ink(x,y);for(const t of [0])if(!W0(best.x+ux*r*t,best.y+uy*r*t))return false;
     for(const sd of [1,-1]){const o2=sd*(got+r)/2;if(!W0(best.x+vx*o2,best.y+vy*o2))return false}return true};
-   let H2=pair(1,0),V2=pair(0,1);if(window.psScanDbg&&psScanDbg.rp)psScanDbg.rp.push({x:best.x,y:best.y,r,n:best.n,H2,V2,h1:[.22,.3,.38,.46,.54].map(f=>[lineAt(1,0,r*f),lineAt(1,0,-r*f),lineAt(0,1,r*f,1),lineAt(0,1,-r*f,1)].map(Number).join(''))});/* a quad: once one pair is clear, the crossing pair only has to run through */if(H2&&!V2)V2=pair(0,1,1);else if(V2&&!H2)H2=pair(1,0,1);let kind=H2&&V2?'quad':H2||V2?'duplex':null;if(!kind)continue;
+   /* stems on one side only (through the ring and out one side; paper past the other side) */
+   const lineOne=(ux,uy,o,sd)=>{const vx=-uy,vy=ux,P=t=>[best.x+(ux*r*t+vx*o)*1,best.y+(uy*r*t+vy*o)*1];for(const t of [-.6,-.3,0,.3,.6,1.12,1.3,1.5]){const q=P(t*sd);if(!darkL(q[0],q[1],vx,vy))return false}for(const t of [-1.25,-1.45]){const q=P(t*sd);if(ink(q[0],q[1]))return false}return true};
+   const one=(ux,uy)=>{const vx=-uy,vy=ux;for(const sd of [1,-1])for(let f=.18;f<=.5;f+=.04){const o=Math.max(2,r*f);if(lineOne(ux,uy,o,sd)&&lineOne(ux,uy,-o,sd)&&!ink(best.x,best.y)&&!ink(best.x-ux*r*1.25*sd,best.y-uy*r*1.25*sd)&&[[2.4,0],[1.35,o+r*.45],[1.35,-o-r*.45],[1.35,0]].every(([t,w])=>!ink(best.x+ux*r*t*sd+vx*w,best.y+uy*r*t*sd+vy*w))&&/* not a letter in a word: words have letters on both sides */!([1.6,1.9,2.3].some(m=>ink(best.x+vx*r*m,best.y+vy*r*m))&&[1.6,1.9,2.3].some(m=>ink(best.x-vx*r*m,best.y-vy*r*m))))return sd}return 0};
+   let H2=pair(1,0),V2=pair(0,1);if(window.psScanDbg&&psScanDbg.rp)psScanDbg.rp.push({x:best.x,y:best.y,r,n:best.n,H2,V2,h1:[.22,.3,.38,.46,.54].map(f=>[lineAt(1,0,r*f),lineAt(1,0,-r*f),lineAt(0,1,r*f,1),lineAt(0,1,-r*f,1)].map(Number).join(''))});/* a quad: once one pair is clear, the crossing pair only has to run through */if(H2&&!V2)V2=pair(0,1,1);else if(V2&&!H2)H2=pair(1,0,1);let kind=H2&&V2?'quad':H2||V2?'duplex':null;let oneAn=null;if(!kind){if(one(0,1))oneAn=90;else if(one(1,0))oneAn=0;if(oneAn!==null)kind='duplex'}if(!kind)continue;
    /* a light (X inside) has lines only inside; a ring on a wall line has one line, not two: both ruled out above */
-   found.push({x:best.x,y:best.y,r,kind,an:H2&&!V2?0:90});}
+   found.push({x:best.x,y:best.y,r,kind,an:oneAn!==null?oneAn:H2&&!V2?0:90});}
   found.forEach(f=>{const X=f.x+tx,Y=f.y+ty;if(!out.some(o=>Math.hypot(o.X-X,o.Y-Y)<f.r))out.push({X,Y,x:box.x0+X/k3,y:box.y0+Y/k3,kind:f.kind,an:f.an,r:f.r/s})});
   if(onTick)await onTick()}
  return out}
@@ -228,7 +235,7 @@ async function legendPlugs(texts,box,Kp){if(!window.psRead||!psRead.legendSymbol
  let rows=texts.filter(t=>isRec(t)&&t.s.trim().length>=6&&t.s.trim().length<=60&&!bad.test(t.s.trim())&&!/^["'(*]|=/.test(t.s.trim())&&!/\b(shall|must|be|is|are|per|existing to remain)\b/i.test(t.s));if(window.psScanDbg)psScanDbg.rows=rows.map(t=>[t.s,Math.round(t.x0),Math.round(t.y0)]);/* only rows under a real legend heading; numbered keyed-note lists are not legends */
  const heads=texts.filter(t=>/legend|symbol(s)?\b/i.test(t.s)&&t.s.trim().length<=60);
  rows=rows.filter(t=>t.s.trim().length<=45&&!/coordinate|provide|install|contractor|architect|verify/i.test(t.s)&&heads.some(H=>{const h=Math.max(2,H.y1-H.y0);return t.y0>H.y0&&t.y0-H.y0<h*60&&t.x0>H.x0-h*25&&t.x0-H.x0<h*40}));
- LGU=[];if(!rows.length)return[];
+ LGU=rows.map(t=>{const h=Math.max(2,t.y1-t.y0);return{x0:t.x0-Math.max(h*9,Kp*3),y0:t.y0-h,x1:t.x1+h,y1:t.y1+h}});if(!rows.length)return[];
  const cache={},defs=[],seenB=[];
  const symLeft=async t=>{const h=Math.max(2,t.y1-t.y0),sz=Math.max(h*6,Kp*4.5),W0=Math.max(h*9,Kp*3),bx={x:t.x0-W0,y:(t.y0+t.y1)/2-sz/2,w:W0-.5,h:sz};let syms=[];try{syms=await psRead.legendSymbols(bx)}catch(er){return null}
   const yc=(t.y0+t.y1)/2,sm=syms.filter(q=>q.b.x+q.b.w<=t.x0+1&&Math.abs(q.b.y+q.b.h/2-yc)<Math.max(h*.9,q.b.h*.5)).sort((a,b)=>Math.abs(a.b.y+a.b.h/2-yc)-Math.abs(b.b.y+b.b.h/2-yc))[0];if(!sm)return null;const inch=Math.max(sm.b.w,sm.b.h)/Kp*12;const thin=Math.min(sm.b.w,sm.b.h)/Kp*12;return inch>=3&&inch<=30&&thin>=2?sm:null};
@@ -245,8 +252,9 @@ async function legendPlugs(texts,box,Kp){if(!window.psRead||!psRead.legendSymbol
    R4.forEach(t=>{let m=0;for(const v of t.a)m+=v;t.m=m/t.a.length;let q=0;for(const v of t.a)q+=(v-t.m)*(v-t.m);t.q=Math.sqrt(q)});d.T=R4}catch(er){d.T=null}}
  const verify=(d,f)=>{if(!BIG||!d.T)return 0;let best=0;const cx=(f.x-box.x0)*kv,cy=(f.y-box.y0)*kv;for(const t of d.T){if(t.q<1)continue;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x0=Math.round(cx-t.W/2)+dx,y0=Math.round(cy-t.H/2)+dy;if(x0<0||y0<0||x0+t.W>BIG.W||y0+t.H>BIG.H)continue;
    let sb=0;for(let y=0;y<t.H;y++){const r=(y0+y)*BIG.W+x0;for(let x=0;x<t.W;x++)sb+=BIG.a[r+x]}const mb=sb/(t.W*t.H);let ab=0,bb=0;for(let y=0;y<t.H;y++){const r=(y0+y)*BIG.W+x0,rt=y*t.W;for(let x=0;x<t.W;x++){const b=BIG.a[r+x]-mb,a=t.a[rt+x]-t.m;ab+=a*b;bb+=b*b}}const v=bb>1?ab/(t.q*Math.sqrt(bb)):0;if(v>best)best=v}}return best};
- const all=[],used=LGU=defs.map(d=>({x0:d.sm.b.x-Kp,y0:d.sm.b.y-Kp,x1:d.t.x1+Kp,y1:d.sm.b.y+d.sm.b.h+Kp}));
+ const all=[],used=defs.map(d=>({x0:d.sm.b.x-Kp,y0:d.sm.b.y-Kp,x1:d.t.x1+Kp,y1:d.sm.b.y+d.sm.b.h+Kp}));
  for(const d of defs.slice(0,14)){if(Date.now()-t0>90000)break;let m=null;try{m=await psAuto.core(d.sm.b,{quiet:1,rot:true,cache})}catch(er){m=null}if(!m)continue;const hits=m.filter(f=>f.s>=.74&&f.x>=box.x0&&f.x<=box.x1&&f.y>=box.y0&&f.y<=box.y1);if(d.rec&&hits.length>400)continue;hits.sort((a,b)=>b.s-a.s).slice(0,300).forEach(f=>{const v=verify(d,f);if(v>=.6)all.push({f:Object.assign({},f,{s:v}),d})})}
+ LGU=LGU.concat(used);
  if(window.psScanDbg)psScanDbg.lg=defs.map(d=>({n:d.t.s,rec:d.rec,b:d.sm.b,hits:all.filter(a=>a.d===d).length}));
  /* a plug is never drawn on top of words */const onText=f=>texts.some(t=>f.x>=t.x0&&f.x<=t.x1&&f.y>=t.y0&&f.y<=t.y1);
  const out=[];all.sort((a,b)=>b.f.s-a.f.s).forEach(({f,d})=>{if(used.some(L=>f.x>=L.x0&&f.x<=L.x1&&f.y>=L.y0&&f.y<=L.y1))return;if(onText(f))return;if(out.some(o=>Math.hypot(o.x-f.x,o.y-f.y)<Math.max(o.r,f.r)*1.2))return;
@@ -256,11 +264,12 @@ function findPlugs(cap,pi,tin){const out=[],L=cap.l,cell=Math.max(8,Math.round(2
  L.forEach((g,i)=>{const mx=(g[0][0]+g[1][0])/2,my=(g[0][1]+g[1][1])/2,k=key(mx,my);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(i)});
  const seen=[];for(const [cx,cy,r,filled] of cap.c){if(r<2*pi||r>10*pi)continue;if(seen.some(q=>Math.hypot(q[0]-cx,q[1]-cy)<r*.5))continue;
   const near=[];for(let gx=-1;gx<=1;gx++)for(let gy=-1;gy<=1;gy++){const a=G.get(key(cx+gx*cell,cy+gy*cell));if(a)near.push(...a)}
-  const thru=[];for(const i of near){const [a,b]=L[i],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<r*2.25||len>r*4.2)continue;const ux=dx/len,uy=dy/len,t=(cx-a[0])*ux+(cy-a[1])*uy,dd=Math.abs((cx-a[0])*uy-(cy-a[1])*ux);
-   if(dd>r*.75||t<r*.9||t>len-r*.9)continue;/* passes through the circle and comes out both sides */let vx=ux,vy=uy;if(vy<0||vy===0&&vx<0){vx=-vx;vy=-vy}const an=Math.atan2(vy,vx)*180/Math.PI%180;thru.push({an,dd:(cx-a[0])*vy-(cy-a[1])*vx})}
+  const thru=[];for(const i of near){const [a,b]=L[i],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<r*.5||len>r*4.2)continue;const ux=dx/len,uy=dy/len,t=(cx-a[0])*ux+(cy-a[1])*uy,dd=Math.abs((cx-a[0])*uy-(cy-a[1])*ux);
+   /* through the circle and out both sides, or (another common style) stems on one side only: through or starting at the circle edge */const both=len>=r*2.25&&t>=r*.9&&t<=len-r*.9,one=!both&&dd<=r*.6&&len<=r*3.2&&(t>=r*.75&&t<=r*1.15&&len-t>=r*1.4||t<=len-r*.75&&t>=len-r*1.15&&t>=r*1.4||t<=-r*.8&&t>=-r*1.15&&len>=r*.6||t>=len+r*.8&&t<=len+r*1.15&&len>=r*.6);
+   if(dd>r*.75||!both&&!one)continue;/* passes through the circle and comes out both sides */let vx=ux,vy=uy;if(vy<0||vy===0&&vx<0){vx=-vx;vy=-vy}const an=Math.atan2(vy,vx)*180/Math.PI%180;thru.push({an,one,dd:(cx-a[0])*vy-(cy-a[1])*vx})}
   if(!thru.length)continue;const grp=[];thru.forEach(q=>{const g=grp.find(g=>Math.min(Math.abs(g.an-q.an),180-Math.abs(g.an-q.an))<8);if(g)g.n.push(q);else grp.push({an:q.an,n:[q]})});
   /* drop a doubled line (same offset drawn twice) */grp.forEach(g=>{const u=[];g.n.forEach(q=>{if(!u.some(v=>Math.abs(v.dd-q.dd)<r*.08))u.push(q)});g.n=u});
-  let kind=null;if(grp.length===1)kind=g1(grp[0].n.length);else if(grp.length===2&&grp.every(g=>g.n.length===2)&&Math.abs(Math.abs(grp[0].an-grp[1].an)-90)<10)kind='quad';
+  let kind=null;if(grp.length===1)kind=grp[0].n.some(q=>q.one)?(grp[0].n.length===2&&grp[0].n.every(q=>q.one)&&Math.abs(grp[0].n[0].dd+grp[0].n[1].dd)<r*.25?'duplex':null):g1(grp[0].n.length);else if(grp.length===2&&grp.every(g=>g.n.length===2)&&Math.abs(Math.abs(grp[0].an-grp[1].an)-90)<10)kind='quad';
   function g1(n){return n===1?'single':n===2?'duplex':n===3?'special':null}
   if(!kind)continue;seen.push([cx,cy]);const an=grp[0].an;
   out.push({x:cx,y:cy,r,kind,filled:!!filled,an})}
@@ -382,7 +391,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
  if(a==='x'){stop();msg('');return}if(a==='all'){SC.box=null;SC.pick=false;scan();return}if(a==='box'){SC.pick=!SC.pick;SC.box=null;bar();draw();if(SC.pick)msg('Tap two opposite corners around the floor plan.');return}
  if(a==='again'){SC.rooms=null;SC.box=null;SC.edits=[];SC.keep=[];SC.mode=null;bar();draw();return}
  if(a==='madd'){SC.mode='add';SC.sel=null;bar();draw();return}if(a==='mwall'||a==='merase'){SC.mode=a==='mwall'?'wall':'erase';SC.ept=null;SC.showW=true;bar();draw();return}if(a==='mdone'){SC.mode=null;SC.ept=null;bar();draw();return}
- if(a==='eundo'){(SC.edits||[]).pop();bar();draw();return}if(a==='rescan'){SC.mode=null;SC.ept=null;scan();return}if(a==='showw'){SC.showW=!SC.showW;bar();draw();return}
+ if(a==='eundo'){(SC.edits||[]).pop();bar();draw();return}if(a==='rescan'){SC.mode=null;SC.ept=null;scan();return}if(a==='ocr'){SC.ocr=1;SC.ocrErr='';SC.mode=null;SC.ept=null;scan();return}if(a==='showw'){SC.showW=!SC.showW;bar();draw();return}
  if(a==='tog'&&SC.sel){SC.sel.on=!SC.sel.on;keep(SC.sel);bar();draw();return}if(a==='usel'){SC.sel=null;bar();draw();return}if(a==='make'){SC.hgt=($$('scH')||{}).value;make()}});
 /* drag a picked room's corners on the plan (mouse or finger) */
 let CD=null;const onPlan=ev=>SC&&SC.rooms&&!SC.busy&&SC.sel&&!SC.mode&&S.page===SC.page&&S.key===SC.key&&typeof ov!=='undefined'&&ev.target&&ev.target.closest&&!ev.target.closest('#scBar')&&(()=>{const b=ov.getBoundingClientRect();return ev.clientX>=b.left&&ev.clientX<=b.right&&ev.clientY>=b.top&&ev.clientY<=b.bottom})();

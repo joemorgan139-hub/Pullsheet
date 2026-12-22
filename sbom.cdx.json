@@ -143,6 +143,85 @@
      "url": "https://github.com/ThatOpen/engine_web-ifc"
     }
    ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "pkg:npm/tesseract.js@7.0.0",
+   "name": "tesseract.js",
+   "version": "7.0.0",
+   "purl": "pkg:npm/tesseract.js@7.0.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-384",
+     "content": "d8143753739d28e6f451ccf1aabe3523d52f664cebe15f47bfcb92ccc3190259a1b050a5bdd657e708b97c30b31beb4c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
+    }
+   ],
+   "description": "Loaded at run time from the npm CDN only when the user asks the plan scan to read words from the picture (dist/tesseract.min.js, dist/worker.min.js, unmodified).",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/naptha/tesseract.js"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "pkg:npm/tesseract.js-core@7.0.0",
+   "name": "tesseract.js-core",
+   "version": "7.0.0",
+   "purl": "pkg:npm/tesseract.js-core@7.0.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38"
+    }
+   ],
+   "description": "Tesseract engine (WebAssembly), loaded with tesseract.js; the build picked depends on the device.",
+   "externalReferences": [
+    {
+     "type": "vcs",
+     "url": "https://github.com/naptha/tesseract.js-core"
+    }
+   ]
+  },
+  {
+   "type": "data",
+   "bom-ref": "pkg:npm/%40tesseract.js-data/eng@1.0.0",
+   "name": "@tesseract.js-data/eng",
+   "version": "1.0.0",
+   "purl": "pkg:npm/%40tesseract.js-data/eng@1.0.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"
+    }
+   ],
+   "description": "English recognition data (4.0.0_best_int), loaded with tesseract.js."
   }
  ]
 }

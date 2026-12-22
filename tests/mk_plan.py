@@ -74,5 +74,16 @@ if len(sys.argv)>2 and sys.argv[2]=='squares':
     sq(LX+10,LY);c.drawString(LX+30,LY-3,'DUPLEX RECEPTACLE, 18" AFF')
     tri(LX+10,LY-30);c.drawString(LX+30,LY-33,'DATA OUTLET')
     c.circle(LX+10,LY-60,.5*F);c.drawString(LX+30,LY-63,'JUNCTION BOX')
+if len(sys.argv)>2 and sys.argv[2]=='lollipop':
+    # another style: two lines through the circle that stick out on the wall side only
+    R=.5
+    def lol(x,y,dx,dy):
+        px,py=P(x,y);r=R*F;c.setLineWidth(.5);c.circle(px,py,r,stroke=1,fill=0)
+        for o in (-.3,.3):
+            if dx==0: c.line(px+o*r,py+dy*r*.97,px+o*r,py-dy*1.7*r)
+            else: c.line(px-dx*r*.97,py+o*r,px+dx*1.7*r,py+o*r)
+    lol(1.6,32,-1,0);lol(20,46.4,0,-1);lol(40,17.6,0,1);lol(78.4,30,1,0)
+    px,py=P(15,32);r=.9*F;c.circle(px,py,r);c.line(px-.7*r,py-.7*r,px+.7*r,py+.7*r);c.line(px-.7*r,py+.7*r,px+.7*r,py-.7*r)
+    px,py=P(55,30);c.circle(px,py,.5*F);c.setFont('Helvetica-Bold',5);c.drawCentredString(px,py-2,'J');c.line(px+.5*F,py,px+1.2*F,py)
 c.setFont('Helvetica-Bold',12);c.drawString(W-300,60,'FIRST FLOOR ELECTRICAL PLAN  1/8" = 1\'-0"')
 c.showPage();c.save();print(out)

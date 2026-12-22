@@ -46,6 +46,13 @@ const L=await p.evaluate(()=>psScan3D.SC.plugs.map(q=>({k:q.kind,s:q.src,x:Math.
 ok('square plugs found from the legend (4+ of 5)',L.filter(q=>q.s==='legend').length>=4,L);
 ok('data outlets (triangles), the J-box and the legend itself are not plugs',L.every(q=>[[20,47],[40,17],[50,47],[79,30],[1,32]].some(([x,y])=>Math.abs(q.x-x)<=1&&Math.abs(q.y-y)<=1)),L);
 await p.evaluate(()=>{psFloor.close&&psFloor.close();ps3D.close&&ps3D.close()});
+// stems on one side only (through the circle, out toward the wall), drawn and as a picture
+execSync('python3 '+new URL('./mk_plan.py',import.meta.url).pathname+' /tmp/pdfperf/plan_lol.pdf lollipop && pdftoppm -r 200 -png /tmp/pdfperf/plan_lol.pdf /tmp/pdfperf/lol_img && python3 -c "from PIL import Image;Image.open(\'/tmp/pdfperf/lol_img-1.png\').convert(\'RGB\').save(\'/tmp/pdfperf/plan_lol_img.pdf\',resolution=200)"');
+const WANT=[[1.6,32],[20,46.4],[40,17.6],[78.4,30]];
+for(const [f,lab] of [['/tmp/pdfperf/plan_lol.pdf','drawn'],['/tmp/pdfperf/plan_lol_img.pdf','picture']]){await open(f);await scan();
+ const Z=await p.evaluate(()=>psScan3D.SC.plugs.map(q=>({k:q.kind,x:q.x/9-30,y:q.y/9-30})));
+ ok('one-side stems ('+lab+'): all 4 found, light and J-box left out',Z.length===4&&WANT.every(([x,y])=>Z.some(q=>Math.abs(q.x-x)<.6&&Math.abs(q.y-y)<.6)),Z);
+ await p.evaluate(()=>{psFloor.close&&psFloor.close();ps3D.close&&ps3D.close()})}
 // a sheet where plugs were counted with the Count tool instead
 await open('/tmp/pdfperf/plan.pdf');
 await p.evaluate(()=>{const it={id:'itR',name:'Duplex receptacle',type:'count'};S.items.push(it);S.meas.push({id:'m1',item:'itR',page:S.page,type:'count',pts:[{x:(30+15)*9,y:(30+47.2)*9}],qty:1});save()});
