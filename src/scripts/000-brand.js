@@ -4,12 +4,12 @@
    Original code for Pullsheet. ===== */
 var PS_BRANDS={
  pullsheet:{name:'Pullsheet',a:'Pull',b:'sheet',tag:'',logo:null,colors:null},
- /* draft look (navy, spark yellow, saddle brown; hat with a spark over a circuit trace). The first word is set once the name is confirmed. */
- cowboy:{name:'Conduit Cowboy',a:'Conduit ',b:'Cowboy',tag:'Tame every takeoff.',
-  logo:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#172033"/><g transform="translate(5 9) scale(.45)"><path d="M6 60c14 14 94 14 108 0" fill="none" stroke="#F4F3EF" stroke-width="9" stroke-linecap="round"/><path d="M30 62c0-24 4-46 16-46 7 0 8 7 14 7s7-7 14-7c12 0 16 22 16 46" fill="#B8733E"/><path d="M64 26l-8 14h9l-6 13" fill="none" stroke="#FFC83D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 84h22l6-6h24l6 6h22" fill="none" stroke="#FFC83D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>',
-  colors:{acc:'#FFC83D',accInk:'#172033',accDeep:'#B8733E',steel:'#172033',steel2:'#1F2B44'}}
+ /* Conduit Cowboy (Joseph's pick, 2026-12-22): saddle brown, sunset orange, EMT steel; cowboy hat over a bent piece of conduit. Own drawing. */
+ cowboy:{name:'Conduit Cowboy',a:'Conduit ',b:'Cowboy',tag:'Wrangle every job.',
+  logo:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#3A1F14"/><g transform="translate(4 10) scale(.78)"><path d="M4 34c8 8 56 8 64 0" fill="none" stroke="#F4F3EF" stroke-width="5" stroke-linecap="round"/><path d="M20 36c0-14 2-26 8-26 4 0 5 4 8 4s4-4 8-4c6 0 8 12 8 26" fill="#E4864A"/><path d="M8 50h36c10 0 16-6 16-16" fill="none" stroke="#C9CCD1" stroke-width="5" stroke-linecap="round"/></g></svg>',
+  colors:{acc:'#E4864A',accInk:'#2A160D',accDeep:'#B8612F',steel:'#3A1F14',steel2:'#4A2A1C'}}
 };
-var BRAND_ON='pullsheet';
+var BRAND_ON='cowboy';
 var PS_BRAND=PS_BRANDS[BRAND_ON]||PS_BRANDS.pullsheet,PSN=PS_BRAND.name;
 (function(){const B=PS_BRAND;
  function apply(){try{
