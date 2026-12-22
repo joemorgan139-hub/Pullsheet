@@ -31,6 +31,14 @@ ok('names say quad and GFI',by('MECHANICAL 104').rc.some(o=>/^Quad receptacle/.t
 ok('each plug sits on a wall (within 4" of an edge)',M.every(r=>r.rc.every(o=>Math.min(o.x,r.w-o.x,o.z,r.l-o.z)<4)),M.map(r=>r.rc));
 ok('faces into the room',(()=>{const o=by('OFFICE 103').rc.find(o=>o.x<10);return o&&o.rot===90})(),by('OFFICE 103').rc);
 await p.evaluate(()=>{psFloor.close&&psFloor.close();ps3D.close&&ps3D.close()});
+// the same sheet as a picture (scanned, or plan pasted in as an image)
+execSync('pdftoppm -r 200 -png /tmp/pdfperf/plan_plugs.pdf /tmp/pdfperf/pp_img && python3 -c "from PIL import Image;Image.open(\'/tmp/pdfperf/pp_img-1.png\').convert(\'RGB\').save(\'/tmp/pdfperf/plan_plugs_img.pdf\',resolution=200)"');
+await open('/tmp/pdfperf/plan_plugs_img.pdf');await scan();
+const Q=await p.evaluate(()=>psScan3D.SC.plugs.map(q=>({k:q.kind,s:q.src,x:Math.round(q.x/9-30),y:Math.round(q.y/9-30)})));
+ok('plugs drawn as a picture are read too: 5 found, 1 quad',Q.length===5&&Q.every(q=>q.s==='pic')&&Q.filter(q=>q.k==='quad').length===1,Q);
+ok('picture: the light and J-box are not plugs',!Q.some(q=>Math.abs(q.x-15)<2&&Math.abs(q.y-32)<2)&&!Q.some(q=>Math.abs(q.x-55)<2&&Math.abs(q.y-30)<2),Q);
+ok('picture plugs sit where the plain-drawn ones do',P.every(a=>Q.some(q=>Math.abs(q.x-a.x)<=1&&Math.abs(q.y-a.y)<=1)),[P,Q]);
+await p.evaluate(()=>{psFloor.close&&psFloor.close();ps3D.close&&ps3D.close()});
 // a sheet where plugs were counted with the Count tool instead
 await open('/tmp/pdfperf/plan.pdf');
 await p.evaluate(()=>{const it={id:'itR',name:'Duplex receptacle',type:'count'};S.items.push(it);S.meas.push({id:'m1',item:'itR',page:S.page,type:'count',pts:[{x:(30+15)*9,y:(30+47.2)*9}],qty:1});save()});

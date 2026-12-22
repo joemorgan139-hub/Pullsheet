@@ -15,7 +15,7 @@ function fill(){const b=box();if(!b)return;
  if(ready){say('Update '+ready+' is downloaded. Tap "Load it now".','ok');btn.textContent='Load it now';btn.dataset.go='1'}
  else{btn.textContent='Check for updates';delete btn.dataset.go;
   if(!has()&&!window.psCheckUpdate){
-   if(isPadOld())say('This iPad app looks for updates only when it starts fresh. To check now: swipe Pullsheet closed in the app switcher, open it, and when the green bar shows, tap it. Rebuild the iPad app once from the newest Pullsheet.swiftpm.zip to get this button and checks every time you open it.','');
+   if(isPadOld())say('This iPad app looks for updates only when it starts fresh. To check now: swipe '+PSN+' closed in the app switcher, open it, and when the green bar shows, tap it. Rebuild the iPad app once from the newest Pullsheet.swiftpm.zip to get this button and checks every time you open it.','');
    else if(isWin())say('The Windows app checks each time it starts. Close it and open it again to check now.','');
    else say('The web version is always the newest build.','');
   }else say('','')}}

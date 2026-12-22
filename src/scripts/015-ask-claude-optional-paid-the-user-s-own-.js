@@ -67,7 +67,7 @@ async function scanNotes(){need(async()=>{msg('Getting the sheet ready…');cons
  const est=estimate(im,0,3000);const rd=$$('rdDlg');if(rd&&rd.open)rd.close();
  confirmRun('Read notes on sheet '+S.page,est,async o=>{const content=[{type:'text',text:'These pictures are parts of one sheet of an electrical construction drawing. They overlap a little at the edges. Copy out every note on the sheet word for word: general notes, sheet notes, keyed notes, and legend or symbol list entries. Keep each note whole even if it runs across two pictures, and list it once. Do not add anything that is not written on the sheet.'}];im.forEach(i=>{content.push({type:'text',text:i.label+':'});content.push(img(i))});
   const schema={type:'object',properties:{notes:{type:'array',items:{type:'object',properties:{heading:{type:'string'},text:{type:'string'}},required:['heading','text'],additionalProperties:false}}},required:['notes'],additionalProperties:false};
-  const r=await call(content,schema,8000);let j;try{j=JSON.parse(r.text)}catch(err){throw new Error('Claude sent back something Pullsheet could not read. Try again.')}
+  const r=await call(content,schema,8000);let j;try{j=JSON.parse(r.text)}catch(err){throw new Error('Claude sent back something '+PSN+' could not read. Try again.')}
   localStorage.setItem(NK(),JSON.stringify({date:today(),notes:j.notes||[]}));o.textContent='Found '+(j.notes||[]).length+' notes. Cost '+money(r.usd)+'. Opening the list…';
   setTimeout(()=>{const d=$$('aiRun');if(d)d.close();psRead.rdOpen()},900)})})}
 /* ---------- name legend symbols ---------- */
@@ -76,7 +76,7 @@ async function nameLegend(){const LG=psRead.LG;if(!LG.box||!LG.syms.length)retur
  const im={w:W,h:H,data:c.toDataURL('image/jpeg',.9).split(',')[1]};const est=estimate([im],0,800);const ld=$$('lgDlg');if(ld&&ld.open)ld.close();
  confirmRun('Name legend symbols',est,async o=>{const schema={type:'object',properties:{names:{type:'array',items:{type:'object',properties:{n:{type:'integer'},name:{type:'string'}},required:['n','name'],additionalProperties:false}}},required:['names'],additionalProperties:false};
   const r=await call([img(im),{type:'text',text:'This is the symbol legend from an electrical drawing. Each symbol has a red box and a red number. For each number 1 to '+LG.syms.length+', give the description written next to that symbol in the legend, word for word. If a box is not around a real symbol, give an empty name.'}],schema,2000);
-  let j;try{j=JSON.parse(r.text)}catch(err){throw new Error('Claude sent back something Pullsheet could not read. Try again.')}let n=0;(j.names||[]).forEach(x=>{const s=LG.syms[x.n-1];if(!s)return;if(x.name&&x.name.trim()){s.name=x.name.trim();n++}else s.on=false});
+  let j;try{j=JSON.parse(r.text)}catch(err){throw new Error('Claude sent back something '+PSN+' could not read. Try again.')}let n=0;(j.names||[]).forEach(x=>{const s=LG.syms[x.n-1];if(!s)return;if(x.name&&x.name.trim()){s.name=x.name.trim();n++}else s.on=false});
   o.textContent='Named '+n+' symbols. Cost '+money(r.usd)+'.';setTimeout(()=>{const d=$$('aiRun');if(d)d.close();const l=$$('lgDlg');if(l){psRead.lgDraw(l);l.showModal()}},900)})})}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ai]');if(!b)return;const a=b.dataset.ai;if(a==='ask'){const d=$$('rdDlg');if(d&&d.open)d.close();askOpen()}if(a==='scan')scanNotes();if(a==='lgname')nameLegend();if(a==='set')setOpen()});
 window.psAI={notesHtml,askOpen,setOpen,fitSize,estimate,tiles,call};

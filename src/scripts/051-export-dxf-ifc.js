@@ -33,7 +33,7 @@ function ifc(r,projName){const ps=P(),MM=25.4,Y=z=>r.l-z,D=[];let id=0;const add
  const org=add('IFCCARTESIANPOINT((0.,0.,0.))'),zd=add('IFCDIRECTION((0.,0.,1.))'),xd=add('IFCDIRECTION((1.,0.,0.))'),wcs=add('IFCAXIS2PLACEMENT3D('+org+','+zd+','+xd+')');
  const ctx=add("IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,"+wcs+',$)'),body=add("IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,"+ctx+',$,.MODEL_VIEW.,$)');
  const u1=add('IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.)'),u2=add('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)'),u3=add('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)'),u4=add('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)'),units=add('IFCUNITASSIGNMENT(('+[u1,u2,u3,u4].join(',')+'))');
- const proj=add('IFCPROJECT('+str(guid())+',$,'+str(projName||'Pullsheet project')+',$,$,$,$,('+ctx+'),'+units+')');
+ const proj=add('IFCPROJECT('+str(guid())+',$,'+str(projName||PSN+' project')+',$,$,$,$,('+ctx+'),'+units+')');
  const lp0=add('IFCLOCALPLACEMENT($,'+wcs+')'),site=add('IFCSITE('+str(guid())+',$,'+str('Site')+',$,$,'+lp0+',$,$,.ELEMENT.,$,$,$,$,$)');
  const lp1=add('IFCLOCALPLACEMENT('+lp0+','+wcs+')'),bld=add('IFCBUILDING('+str(guid())+',$,'+str('Building')+',$,$,'+lp1+',$,$,.ELEMENT.,$,$,$)');
  const lp2=add('IFCLOCALPLACEMENT('+lp1+','+wcs+')'),sto=add('IFCBUILDINGSTOREY('+str(guid())+',$,'+str(r.name||'Room')+',$,$,'+lp2+',$,$,.ELEMENT.,0.)');
@@ -50,7 +50,7 @@ function ifc(r,projName){const ps=P(),MM=25.4,Y=z=>r.l-z,D=[];let id=0;const add
   els.push(add('IFCCABLECARRIERSEGMENT('+str(guid())+',$,'+str('Run '+(i+1)+' '+(run.size||'3/4"')+' '+(run.t||'EMT'))+','+str(Math.round(g.len)+' in developed, '+g.degs.length+' bends')+',$,'+lp+','+sh+',$,.CONDUITSEGMENT.)'))});
  if(els.length)add('IFCRELCONTAINEDINSPATIALSTRUCTURE('+str(guid())+',$,$,$,('+els.join(',')+'),'+sto+')');
  const ts=new Date().toISOString().slice(0,19);
- return 'ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION((\'ViewDefinition [ReferenceView_V1.2]\'),\'2;1\');\nFILE_NAME('+str((r.name||'room')+'.ifc')+','+str(ts)+",(''),(''),'Pullsheet','Pullsheet','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"+D.join('\n')+'\nENDSEC;\nEND-ISO-10303-21;\n'}
+ return 'ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION((\'ViewDefinition [ReferenceView_V1.2]\'),\'2;1\');\nFILE_NAME('+str((r.name||'room')+'.ifc')+','+str(ts)+",(''),(''),'"+PSN+"','"+PSN+"','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"+D.join('\n')+'\nENDSEC;\nEND-ISO-10303-21;\n'}
 function download(text,name,type){if(typeof DL!=='undefined'&&DL&&typeof dlSave==='function'){dlSave(name,text);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 (window.psCADtools=window.psCADtools||[]).push(()=>'<div class="r3card" style="cursor:default"><b>Send to CAD or BIM</b><p class="sub">DXF: walls, equipment and conduit center lines in 3D, in inches, a layer for each conduit type and size. IFC: a BIM model (IFC4) with equipment and conduit as round solids, in millimetres. Both use X from the left wall, Y from the front wall, Z up.</p><div class="r3row"><button data-cad="xdxf">DXF file</button><button data-cad="xifc">IFC file</button></div></div>');
 const prevClick=window.psCADclick;window.psCADclick=function(a,b,ev){const r=P().room(),nm=(String(r&&r.name||'Room').replace(/[^\w\- ]+/g,'').trim()||'Room');

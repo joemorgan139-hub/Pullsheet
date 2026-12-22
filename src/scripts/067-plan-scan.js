@@ -189,6 +189,33 @@ function addCounted(){const P=SC.plugs,box=SC.box?{x0:Math.min(SC.box[0][0],SC.b
  const add=(p,kind,note,src)=>{if(!p||!inB(p)||near(p))return;P.push({x:p.x,y:p.y,kind,note:note||'',an:0,on:true,src})};
  (S.meas||[]).forEach(m=>{if(m.page!==S.page||m.type!=='count'||!m.pts||!m.pts[0])return;const it=(S.items||[]).find(i=>i.id===m.item);const nm=it?(it.name||'')+' '+(it.desc||''):'';if(!RECRE.test(nm))return;add(m.pts[0],/quad|four|4-?plex/i.test(nm)?'quad':/single/i.test(nm)?'single':'duplex',/gfci|gfi/i.test(nm)?'GFI':/\bwp\b|weather/i.test(nm)?'WP':/usb/i.test(nm)?'USB':'','count')});
  (S.marks||[]).forEach(m=>{if(m.page!==S.page||m.type!=='sym'||!RECSYM[m.sym]||!m.pts)return;add(m.pts[0],RECSYM[m.sym],{gfci:'GFI',wp:'WP',usb:'USB'}[m.sym]||'','mark')})}
+/* plugs drawn as pictures (scanned sheets, or plan areas pasted in as images): look at the sheet closer (2.5 px per inch),
+   find small round rings (about 6-16" across) and keep the ones with two lines running out past both sides (duplex), or two crossed pairs (quad) */
+async function rasterPlugs(box,Kp,onTick){const s=2.5,k3=s*12/Kp,W=Math.round((box.x1-box.x0)*k3),H=Math.round((box.y1-box.y0)*k3),T=1600,ov=60,out=[];
+ const rMin=Math.round(3*s),rMax=Math.round(8.5*s),pg=S.doc?await S.doc.getPage(S.page):null;
+ for(let ty=0;ty<H;ty+=T-ov)for(let tx=0;tx<W;tx+=T-ov){const w=Math.min(T,W-tx),h=Math.min(T,H-ty);if(w<rMax*3||h<rMax*3)continue;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  if(pg){const vp=pg.getViewport({scale:k3,offsetX:-box.x0*k3-tx,offsetY:-box.y0*k3-ty});await pg.render({canvasContext:g,viewport:vp}).promise}else g.drawImage(S.img,-box.x0*k3-tx,-box.y0*k3-ty,S.base.w*k3,S.base.h*k3);
+  const d=g.getImageData(0,0,w,h).data,I=new Uint8Array(w*h);for(let i=0,j=0;j<I.length;i+=4,j++)I[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8<170?1:0;
+  const ink=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<w&&y<h&&I[y*w+x]===1},inkN=(x,y)=>ink(x,y)||ink(x+1,y)||ink(x-1,y)||ink(x,y+1)||ink(x,y-1);
+  /* candidates: small closed white spots (the inside of a ring, or a piece of it) */
+  const Wt=new Uint8Array(w*h);for(let i=0;i<Wt.length;i++)Wt[i]=I[i]?0:1;const lb=label(Wt,w,h);const N=24,cs=[],sn=[];for(let a=0;a<N;a++){cs.push(Math.cos(a*2*Math.PI/N));sn.push(Math.sin(a*2*Math.PI/N))}
+  const found=[];for(const cp of lb.comps){if(cp.edge||cp.area<6||cp.area>Math.PI*rMax*rMax)continue;const bw=cp.x1-cp.x0+1,bh=cp.y1-cp.y0+1;if(bw>2*rMax+2||bh>2*rMax+2)continue;
+   const mx=(cp.x0+cp.x1)/2,my=(cp.y0+cp.y1)/2;if(found.some(f=>Math.hypot(f.x-mx,f.y-my)<f.r))continue;let best=null;
+   for(let dy=-rMax+2;dy<=rMax-2;dy+=2)for(let dx=-rMax+2;dx<=rMax-2;dx+=2){const cx=mx+dx,cy=my+dy;for(let r=rMin;r<=rMax;r++){let n=0;for(let a=0;a<N;a++){if(inkN(cx+cs[a]*r,cy+sn[a]*r))n++;else if(a-n>3)break}if(n>=N-2&&(!best||n>best.n||n===best.n&&r>best.r))best={x:cx,y:cy,r,n}}}
+   if(!best)continue;/* refine the middle to 1 px */{let b2=best;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const cx=best.x+dx,cy=best.y+dy;let n=0;for(let a=0;a<N;a++)if(inkN(cx+cs[a]*best.r,cy+sn[a]*best.r))n++;if(n>b2.n)b2={x:cx,y:cy,r:best.r,n}}best=b2}
+   /* two straight lines through the ring and out past both sides that then stop (not a long grid or wall line), paper between them and inside the ring */
+   const r=best.r,inkL=(x,y,vx,vy)=>ink(x,y)||ink(x+vx,y+vy)||ink(x-vx,y-vy);
+   const lineAt=(ux,uy,o,lo)=>{const vx=-uy,vy=ux,P=t=>[best.x+ux*r*t+vx*o,best.y+uy*r*t+vy*o];for(const t of [-1.25,-1.12,-.7,-.35,0,.35,.7,1.12,1.25]){const q=P(t);if(!inkL(q[0],q[1],vx,vy))return false}if(!lo)for(const t of [-1.95,1.95]){const q=P(t);if(inkL(q[0],q[1],vx,vy))return false}return true};
+   const pair=(ux,uy,lo)=>{const vx=-uy,vy=ux;let got=null;for(let f=.18;f<=.57&&!got;f+=.04){const o=Math.max(2,r*f);if(lineAt(ux,uy,o,lo)&&lineAt(ux,uy,-o,lo))got=o}if(!got)return false;
+    /* paper: the middle between the lines, and between each line and the ring */const W0=(x,y)=>!ink(x,y);for(const t of [0])if(!W0(best.x+ux*r*t,best.y+uy*r*t))return false;
+    for(const sd of [1,-1]){const o2=sd*(got+r)/2;if(!W0(best.x+vx*o2,best.y+vy*o2))return false}return true};
+   let H2=pair(1,0),V2=pair(0,1);if(window.psScanDbg&&psScanDbg.rp)psScanDbg.rp.push({x:best.x,y:best.y,r,n:best.n,H2,V2,h1:[.22,.3,.38,.46,.54].map(f=>[lineAt(1,0,r*f),lineAt(1,0,-r*f),lineAt(0,1,r*f,1),lineAt(0,1,-r*f,1)].map(Number).join(''))});/* a quad: once one pair is clear, the crossing pair only has to run through */if(H2&&!V2)V2=pair(0,1,1);else if(V2&&!H2)H2=pair(1,0,1);let kind=H2&&V2?'quad':H2||V2?'duplex':null;if(!kind)continue;
+   /* a light (X inside) has lines only inside; a ring on a wall line has one line, not two: both ruled out above */
+   found.push({x:best.x,y:best.y,r,kind,an:H2&&!V2?0:90});}
+  found.forEach(f=>{const X=f.x+tx,Y=f.y+ty;if(!out.some(o=>Math.hypot(o.X-X,o.Y-Y)<f.r))out.push({X,Y,x:box.x0+X/k3,y:box.y0+Y/k3,kind:f.kind,an:f.an,r:f.r/s})});
+  if(onTick)await onTick()}
+ return out}
 function findPlugs(cap,pi,tin){const out=[],L=cap.l,cell=Math.max(8,Math.round(24*pi)),G=new Map(),key=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
  L.forEach((g,i)=>{const mx=(g[0][0]+g[1][0])/2,my=(g[0][1]+g[1][1])/2,k=key(mx,my);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(i)});
  const seen=[];for(const [cx,cy,r,filled] of cap.c){if(r<2*pi||r>10*pi)continue;if(seen.some(q=>Math.hypot(q[0]-cx,q[1]-cy)<r*.5))continue;
@@ -273,6 +300,7 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
   const bp=base((c.x0+c.x1+1)/2,(c.y0+c.y1+1)/2),r=rooms.find(q=>inPoly(bp[0],bp[1],q.poly));if(r)r.cols.push({x:bp[0],y:bp[1],s:Math.round(Math.max(w,h)/pi)})})}
  rooms.sort((a,b)=>a.cy-b.cy||a.cx-b.cx);
  SC.plugs=(R.cap?findPlugs(R.cap,pi).map(q=>{const bp=base(q.x,q.y);const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-bp[0],t.y-bp[1])<SC.K*2.5);return Object.assign(q,{x:bp[0],y:bp[1],on:true,note:w?w.s.toUpperCase():''})}):[]);
+ if(!SC.plugs.length){SC.busy='Looking for plug symbols';bar();await tick();if(SC!==R0)return;try{const rp=await rasterPlugs(box,SC.K,tick);if(SC!==R0)return;rp.forEach(q=>{const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:w?w.s.toUpperCase():'',src:'pic'})})}catch(er){console.warn('plug pictures',er)}}
  addCounted();
  SC.tags=tags.map(t=>({s:t.s,x:t.x,y:t.y}));SC.sel=null;SC.mode=null;
  if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;applyKeep();bar();draw();msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
@@ -330,5 +358,5 @@ document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='scNm'&&SC&&
 addEventListener('keydown',ev=>{if(SC&&ev.key==='Escape'&&!(ev.target.closest&&ev.target.closest('input'))){stop();msg('')}});
 function btn(){const t=$$('tr3B');if(!t||$$('scB'))return;const b=document.createElement('button');b.id='scB';b.textContent='Scan the plan for 3D';b.style.cssText=t.style.cssText;t.after(b);b.onclick=start}
 btn();addEventListener('load',btn);
-window.psScan3D={start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf}};
+window.psScan3D={start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf,rasterPlugs}};
 })();

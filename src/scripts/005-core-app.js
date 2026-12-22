@@ -1,6 +1,6 @@
 
 const $=s=>document.querySelector(s);
-window.psUpdateReady=b=>{dbg('update ready',b);const n=document.getElementById('updNote');if(n){n.textContent='Pullsheet update ready ('+b+'). Tap to load it.';n.classList.remove('hide');n.onclick=()=>location.reload()}};
+window.psUpdateReady=b=>{dbg('update ready',b);const n=document.getElementById('updNote');if(n){n.textContent=''+PSN+' update ready ('+b+'). Tap to load it.';n.classList.remove('hide');n.onclick=()=>location.reload()}};
 const S={items:[],meas:[],zones:[],notes:[],moveNote:null,group:'sys',confirmZ:null,scales:{},page:1,pages:0,zoom:1,tool:'pan',item:null,pts:[],cal:[],doc:null,img:null,key:null,base:{w:0,h:0},rid:0,hover:null,confirmDel:null};
 const COLORS=['#d62828','#0a6a8f','#2a9d4a','#e08a00','#7b3fa0','#00897b','#c2185b','#5d4037'];
 let zd=null;const M={zone:'all'};const ZC=['#0a6a8f','#c2185b','#2a9d4a','#e08a00','#7b3fa0','#00897b','#d62828','#5d4037'];
@@ -1987,7 +1987,7 @@ function orOpen(){let d=document.getElementById('orDlg');if(!d){d=document.creat
  orDraw();d.showModal()}
 function orDraw(){const d=document.getElementById('orDlg'),o=orDraft(),e=esc,L=orLines(),n=L.filter(l=>l.on&&l.q>0).length;
  const fi=(k,lbl,ph,w,ty)=>'<label class="sub" style="font-weight:700;display:block;margin-top:8px">'+lbl+'<input data-of="'+k+'"'+(ty?' type="'+ty+'"':'')+(k==='sup'?' list="orSupL"':'')+' value="'+e(o[k]||'')+'" placeholder="'+e(ph||'')+'" style="display:block;width:'+(w||'100%')+';min-height:44px;font-size:16px;margin-top:3px"></label>';
- d.innerHTML='<h2 style="margin:0 0 4px">Material order</h2><p class="sub" style="margin:0 0 6px">Uncheck anything you do not need now and change quantities. Pullsheet does not send it for you: print it, email it from your own email, or download it.</p><div style="max-height:62vh;overflow:auto;padding-right:4px">'+
+ d.innerHTML='<h2 style="margin:0 0 4px">Material order</h2><p class="sub" style="margin:0 0 6px">Uncheck anything you do not need now and change quantities. '+PSN+' does not send it for you: print it, email it from your own email, or download it.</p><div style="max-height:62vh;overflow:auto;padding-right:4px">'+
  '<datalist id="orSupL">'+Object.keys(SUP).map(x=>'<option value="'+e(x)+'">').join('')+(PM.dir||[]).filter(x=>x.co).map(x=>'<option value="'+e(x.co)+'">').join('')+'</datalist>'+
  '<div style="display:flex;gap:10px;flex-wrap:wrap">'+fi('sup','Supplier','Supply house name','260px')+fi('email','Supplier email','','260px','email')+fi('po','PO / order #','','140px')+fi('need','Needed by','','170px','date')+'</div>'+
  '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="sub" style="font-weight:700;display:block;margin-top:8px">Deliver to<select data-of="ship" style="display:block;min-height:44px;font-size:16px;margin-top:3px"><option value="job"'+(!o.ship||o.ship==='job'?' selected':'')+'>Job site</option><option value="wc"'+(o.ship==='wc'?' selected':'')+'>Will call (pick up)</option><option value="other"'+(o.ship==='other'?' selected':'')+'>Somewhere else</option></select></label>'+(o.ship==='other'?fi('shipTx','Address','','320px'):'')+'</div>'+
@@ -2024,7 +2024,7 @@ function bpOpen(){let d=document.getElementById('bpDlg');if(!d){d=document.creat
  d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-bpa]');if(!b)return;const a=b.dataset.bpa,m=document.getElementById('bpMsg');
   if(a==='close')d.close();if(a==='nologo'){delete CO.logo;coSave();bpDraw()}
   if(a==='print'){const ok=await printDoc(bpDoc());if(!ok&&m)m.textContent='Printing is not available here. Use Download.'}
-  if(a==='dl'){const P=PM.proj||{},ok=await dlSave('Proposal '+((bpGet().no||P.name||'').replace(/[\\/:*?"<>|]+/g,' ').trim()||'Pullsheet')+'.html',bpDoc());if(m)m.textContent=ok?'Saved. Open it and print, or Save as PDF.':'Download is not available here.'}});}
+  if(a==='dl'){const P=PM.proj||{},ok=await dlSave('Proposal '+((bpGet().no||P.name||'').replace(/[\\/:*?"<>|]+/g,' ').trim()||''+PSN+'')+'.html',bpDoc());if(m)m.textContent=ok?'Saved. Open it and print, or Save as PDF.':'Download is not available here.'}});}
  bpDraw();d.showModal()}
 function bpPaint(){const x=document.getElementById('bpTot');if(x){const{t,tot}=bpTotal();x.innerHTML='Estimate bid total '+money(t.bid)+(tot!==t.bid?' &nbsp;→&nbsp; <b>'+money(tot)+'</b> on the proposal':'')+(t.miss?'<div style="color:var(--warn)">'+t.miss+' parts have no price yet.</div>':'')}}
 function bpDraw(){const d=document.getElementById('bpDlg'),b=bpGet(),P=PM.proj||{},e=esc;
@@ -2097,7 +2097,7 @@ asmEl.addEventListener('input',e=>{const t=e.target,k=t.dataset.e;if(!k)return;c
  if(k==='pbq'){A.pbq=t.value;const r=document.getElementById('pbRes');if(r)r.innerHTML=pbResHtml()}});
 asmEl.addEventListener('change',e=>{const t=e.target;if(t.dataset.e==='pbm'){renderAsm();return}if(t.dataset.e!=='pbfile'||!t.files||!t.files[0])return;const fr=new FileReader();fr.onload=()=>{A.pbMsg=pbImport(String(fr.result||''));renderAsm()};fr.onerror=()=>{A.pbMsg='Could not read that file.';renderAsm()};fr.readAsText(t.files[0])});
 asmEl.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
- if(act==='pbdl'){e.stopImmediatePropagation();dlSave('Pullsheet price list.csv','\ufeff'+toCsv(pbTsv())).then(ok=>{if(!ok){A.pbMsg='Download is not available here. Use Export, Backup to keep your prices.';renderAsm()}});return}
+ if(act==='pbdl'){e.stopImmediatePropagation();dlSave(''+PSN+' price list.csv','\ufeff'+toCsv(pbTsv())).then(ok=>{if(!ok){A.pbMsg='Download is not available here. Use Export, Backup to keep your prices.';renderAsm()}});return}
  if(act==='pbdel'){e.stopImmediatePropagation();const k=b.dataset.k;if(A.pbConfirm===k){delete PB[k];pbSave();A.pbConfirm=null}else A.pbConfirm=k;renderAsm()}},true);
 asmEl.addEventListener('change',e=>{const t=e.target;if(t.dataset.e!=='per')return;const p=PB[t.dataset.k]||(PB[t.dataset.k]={});p.per=+t.value;pbSave();renderAsm()});
 asmEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.a==='ncol'){e.preventDefault();const b=asmEl.querySelector('button[data-act="coladd"][data-i="'+e.target.dataset.i+'"]');if(b)b.click()}});

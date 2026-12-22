@@ -18,7 +18,7 @@ async function backup(tag){const s=snap(),txt=JSON.stringify(s),name=stamp(s.at)
  return txt.length}
 async function auto(){if(!on()||B.busy||Date.now()-B.last<DAY)return;B.busy=1;try{const n=await backup();dbg('backup saved '+Math.round(n/1024)+' KB');B.err=''}catch(e){B.err=e.message;dbg('backup failed '+e.message)}B.busy=0;redraw()}
 async function restore(b){B.busy=1;B.err='';redraw();
- try{const d=JSON.parse(await(await P().fDown(b.path)).text());if(!d||d.app!=='Pullsheet'||!d.keys)throw new Error('That file is not a Pullsheet backup.');
+ try{const d=JSON.parse(await(await P().fDown(b.path)).text());if(!d||d.app!=='Pullsheet'||!d.keys)throw new Error('That file is not a '+PSN+' backup.');
   await backup(1);/* safety copy of this device first; stops here if it fails */
   const ks=Object.keys(d.keys).filter(k=>MINE.test(k)&&!SKIP.test(k)&&typeof d.keys[k]==='string'),keep={};ks.forEach(k=>keep[k]=1);
   const before=snap().keys;/* write first; if the device runs out of room, put everything back and stop */

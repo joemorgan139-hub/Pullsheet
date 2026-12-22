@@ -23,11 +23,11 @@ function parse(lines){const secs=[];let cur=null,inSub=false,item=null;const SEC
 async function read(file){SP.err='';SP.secs=null;SP.name=file.name;render('Opening '+file.name+'…');
  try{await ensurePdf();const doc=await pdfjsLib.getDocument({isEvalSupported:false,standardFontDataUrl:PDFFONTS,data:new Uint8Array(await file.arrayBuffer())}).promise;let all=[];
   for(let p=1;p<=doc.numPages;p++){if(p%5===1)render('Reading page '+p+' of '+doc.numPages+'…');all=all.concat(await linesOf(await doc.getPage(p)))}
-  if(all.length<20){SP.err='This PDF has almost no text (it may be a scan), so the sections cannot be read.';SP.secs=[]}else{SP.secs=parse(all);if(!SP.secs.length)SP.err='No spec sections were found. Pullsheet looks for lines like "SECTION 26 05 19".'}}
+  if(all.length<20){SP.err='This PDF has almost no text (it may be a scan), so the sections cannot be read.';SP.secs=[]}else{SP.secs=parse(all);if(!SP.secs.length)SP.err='No spec sections were found. '+PSN+' looks for lines like "SECTION 26 05 19".'}}
  catch(x){SP.err='Could not read that file: '+(x.message||x)}render()}
 const have=(s,t)=>(PM.sub||[]).some(r=>(r.spec||'').replace(/\s+/g,' ').trim()===s.num&&r.title===cap(s.title)+' - '+lbl(t.t));
 function picked(){const o=[];(SP.secs||[]).forEach(s=>{if(!SP.div[s.div])return;s.items.forEach(t=>{if(t.on&&!have(s,t))o.push([s,t])})});return o}
-function render(note){const d=$$('spDlg');if(!d)return;let h='<h2 style="margin:0 0 6px">Submittals from the spec book</h2><p class="sub" style="margin:0 0 8px">Pick the project manual (spec PDF). Pullsheet finds each section and the items it asks you to submit (product data, shop drawings, samples and more), then adds the ones you pick to the submittal log.</p>';
+function render(note){const d=$$('spDlg');if(!d)return;let h='<h2 style="margin:0 0 6px">Submittals from the spec book</h2><p class="sub" style="margin:0 0 8px">Pick the project manual (spec PDF). '+PSN+' finds each section and the items it asks you to submit (product data, shop drawings, samples and more), then adds the ones you pick to the submittal log.</p>';
  h+='<div class="bar" style="border:0;background:none;padding:0 0 8px"><label class="btn" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600">Pick spec PDF<input id="spF" type="file" accept="application/pdf,.pdf" style="display:none"></label><span class="sub" style="align-self:center;margin-left:8px">'+e(SP.name)+'</span></div>';
  if(note)h+='<p class="sub">'+e(note)+'</p>';if(SP.err)h+='<p style="color:var(--warn)">'+e(SP.err)+'</p>';
  const S2=SP.secs;if(S2&&S2.length){const divs=[...new Set(S2.map(s=>s.div))].sort();

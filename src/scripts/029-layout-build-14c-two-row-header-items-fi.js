@@ -89,7 +89,7 @@ function recover(){let prev=null;try{prev=JSON.parse(localStorage.getItem(RK)||'
  if(!prev||prev.clean||Date.now()-prev.t>12*3600e3||Date.now()-rl<20000)return;
  dbg('last session ended without closing',JSON.stringify(prev));
  const b=document.createElement('div');b.id='rcBar';const can=prev.name&&prev.pid===(typeof PRJ!=='undefined'?PRJ.cur:'');
- b.innerHTML='<span><b>Pullsheet closed unexpectedly.</b> Your work up to then was saved.</span>'+(can?'<button id="rcGo" class="on">Reopen '+esc(prev.name)+(prev.page>1?', sheet '+prev.page:'')+'</button>':'')+'<button id="rcX">OK</button>';document.body.appendChild(b);
+ b.innerHTML='<span><b>'+PSN+' closed unexpectedly.</b> Your work up to then was saved.</span>'+(can?'<button id="rcGo" class="on">Reopen '+esc(prev.name)+(prev.page>1?', sheet '+prev.page:'')+'</button>':'')+'<button id="rcX">OK</button>';document.body.appendChild(b);
  b.addEventListener('click',async e=>{if(e.target.id==='rcX'){b.remove();return}if(e.target.id!=='rcGo')return;b.remove();
   try{const l=await fsAll(r=>r.kind==='plan'&&r.pid===prev.pid&&r.name===prev.name&&(!prev.size||r.size===prev.size));if(!l||!l.length){msg('That drawing is not saved on this device. Open it from Plan sets.',true);return}
    await fsOpenPlan(l[0].id);if(prev.page>1&&S.pages>=prev.page)await go(prev.page)}catch(x){msg('Could not reopen: '+x.message,true)}})}
@@ -106,7 +106,7 @@ async function hDlg(){if(!S.key){msg('Open a drawing first.',true);return}const 
   d.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='hiClose'){d.close();return}const id=+b.dataset.hid;if(!id)return;
    if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to go back';return}const all=await hList(S.key),r=all.find(x=>x.id===id);if(!r)return;
    const cur=store.get(S.key);if(cur)await hAdd(S.key,cur,'before going back');if(!store.set(S.key,r.v))return;load();renderAll();draw();d.close();msg('Went back to the copy from '+new Date(r.t).toLocaleString()+'. Your copy from just before is in Drawing history too.')})}
- d.innerHTML='<h2 style="margin:0 0 4px">Drawing history</h2><p class="sub" style="margin:0 0 10px">Pullsheet keeps a copy of this drawing\'s takeoff every few minutes while you work, on this device. Going back replaces what is there now (that copy is kept here too).</p>'+
+ d.innerHTML='<h2 style="margin:0 0 4px">Drawing history</h2><p class="sub" style="margin:0 0 10px">'+PSN+' keeps a copy of this drawing\'s takeoff every few minutes while you work, on this device. Going back replaces what is there now (that copy is kept here too).</p>'+
   (l.length?l.map(r=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1"><b>'+esc(new Date(r.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</b><div class="sub">'+esc(summ(r.v))+(r.why?' · '+esc(r.why):'')+'</div></div><button data-hid="'+r.id+'" style="min-height:44px">Go back to this</button></div>').join(''):'<p class="sub">No copies yet. They start once you change this drawing.</p>')+
   '<div class="bar" style="padding:10px 0 0;border:0;background:none"><span class="sp"></span><button id="hiClose" class="on">Close</button></div>';d.showModal()}
 

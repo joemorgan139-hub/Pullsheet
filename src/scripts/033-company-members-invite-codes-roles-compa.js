@@ -66,7 +66,7 @@ async function openDlg(){let d=$$('coDlg');if(!d){d=document.createElement('dial
    if(b.dataset.co2==='x'){d.close();return}if(b.dataset.co2==='re'){await refresh();d.innerHTML=dlgHtml();return}
    if(b.dataset.co2==='inv'){const em=($$('coIE').value||'').trim(),role=$$('coIR').value,pr=$$('coIP').checked;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say('Type their email address.',true);return}
     const code=rnd(8,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');try{await api('/rest/v1/ps_invite',{m:'POST',b:{code,company_id:c.cid,email:em,role,perms:pr?{prices:true}:{},created_by:uidMe()},h:{Prefer:'return=minimal'}});
-     const txt='You are invited to '+c.name+' in Pullsheet. Sign up or sign in with '+em+' (cloud button at the top, then Account and sync), tap Join with a code, and type: '+code+' . The code works for 7 days.';
+     const txt='You are invited to '+c.name+' in '+PSN+'. Sign up or sign in with '+em+' (cloud button at the top, then Account and sync), tap Join with a code, and type: '+code+' . The code works for 7 days.';
      await refresh();d.innerHTML=dlgHtml();$$('coCode').innerHTML='<div class="coCode"><div class="sub">Send this code to '+e(em)+':</div><b>'+code+'</b><div class="bar" style="padding:6px 0 0;border:0;background:none;gap:8px"><button data-co2="cp" data-t="'+e(txt)+'">Copy message</button>'+(navigator.share?'<button data-co2="sh" data-t="'+e(txt)+'">Share</button>':'')+'</div></div>'}catch(err){say(err.message,true)}return}
    if(b.dataset.co2==='cp'){try{await navigator.clipboard.writeText(b.dataset.t);say('Copied. Paste it in a text or email.')}catch(err){say('Copy did not work here. The code is shown above.',true)}return}
    if(b.dataset.co2==='sh'){try{await navigator.share({text:b.dataset.t})}catch(err){}return}
