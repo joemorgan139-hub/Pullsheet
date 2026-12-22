@@ -17,8 +17,10 @@ window.psPenX=(g,pts,PEN,cyl)=>{const ps=P(),T=ps.V.T,L=pts[pts.length-1],s=sz()
  /* the pipe drawn so far: small round marks on each corner */
  pts.forEach((p,i)=>{if(!i)return;const m=new T.Mesh(new T.CylinderGeometry(s*.22,s*.22,s*.22,16),M(i===pts.length-1?0xe8590c:0xf59f00));m.position.set(...p);m.raycast=()=>{};m.renderOrder=9;g.add(m);if(i<pts.length-1)H.corners.push(i)});
  /* six pull arrows at the end */
- arrowSet(pts).forEach(([k,v,c,nm])=>{if(k==='down'&&L[1]<=-47)return;const a=vA(L,vM(v,s*.35)),b=vA(L,vM(v,s*1.15)),tip=vA(L,vM(v,s*1.6));
-  const sh=cyl(a,b,s*.07,M(c));const cone=new T.Mesh(new T.CylinderGeometry(0,s*.2,s*.45,14),M(c));cone.position.set(...vA(L,vM(v,s*1.37)));cone.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...v));cone.raycast=()=>{};cone.renderOrder=10;g.add(cone);
+ /* the arrow under the finger or mouse (or being pulled) lights up yellow and grows; while pulling, the others fade */
+ const act=DR&&DR.h&&DR.h.t==='pull'?DR.h.a.k:HOV,pulling=!!(DR&&DR.h&&DR.h.t==='pull'),MA=(c,on)=>{const m=M(on?0xffc800:c);if(act&&!on&&pulling)m.opacity=.3;return m};H.act=act;
+ arrowSet(pts).forEach(([k,v,c,nm])=>{if(k==='down'&&L[1]<=-47)return;const on=k===act,z=on?1.35:1,a=vA(L,vM(v,s*.35)),b=vA(L,vM(v,s*1.15*z)),tip=vA(L,vM(v,s*1.6));
+  const sh=cyl(a,b,s*.07*z,MA(c,on));if(on){const mg=M(0xffe066);mg.opacity=.35;cyl(a,b,s*.16*z,mg);if(!pulling){const md=M(0xffc800);md.opacity=.6;cyl(b,vA(L,vM(v,s*6)),s*.025,md)}}const cone=new T.Mesh(new T.CylinderGeometry(0,s*.2*z,s*.45*z,14),MA(c,on));cone.position.set(...vA(L,vM(v,s*(on?1.75:1.37))));cone.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...v));cone.raycast=()=>{};cone.renderOrder=10;g.add(cone);
   H.arrows.push({k,v,tip,nm})});
  /* turn ring around the end of the last level piece */
  const lp=lastPiece(pts);if(lp&&PEN.pts.length&&Math.abs(lp.d[1])<.01*lp.len){const R=s*.95,ring=new T.Mesh(new T.TorusGeometry(R,s*.06,8,48),M(0xe8590c));ring.position.set(...L);ring.rotation.x=Math.PI/2;ring.raycast=()=>{};ring.renderOrder=10;g.add(ring);
@@ -97,10 +99,11 @@ const r2=x=>Math.round(x*2)/2;
 /* how far along the line p + t*v the mouse ray passes closest (exact, works in any view) */
 function onLine(ev,cv,p,v){const V=P().V,T=V.T,b=cv.getBoundingClientRect(),rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1),V.cam);
  const o=rc.ray.origin,w=rc.ray.direction,u=new T.Vector3(...v),r=new T.Vector3(p[0]-o.x,p[1]-o.y,p[2]-o.z),a=u.dot(u),bb=u.dot(w),c=w.dot(w),d=u.dot(r),e=w.dot(r),den=a*c-bb*bb;if(Math.abs(den)<1e-6)return null;return (bb*e-c*d)/den}
-let DR=null;
+let DR=null,HOV=null;
 function cvOf(ev){const t=ev.target;return t&&t.tagName==='CANVAS'&&t.id==='r3c'?t:null}
 addEventListener('pointerdown',ev=>{const ps=P();if(!ps||ps.TOOL!=='pen'||!ps.PEN||DR)return;const cv=cvOf(ev);if(!cv||ev.button>0||ev.shiftKey||ev.altKey)return;const h=hit(ev,cv);if(!h)return;ev.stopPropagation();ev.preventDefault();try{cv.setPointerCapture(ev.pointerId)}catch(x){}
- DR={id:ev.pointerId,cv,h,x:ev.clientX,y:ev.clientY,pts0:ps.PEN.pts.map(p=>p.slice())}},true);
+ DR={id:ev.pointerId,cv,h,x:ev.clientX,y:ev.clientY,pts0:ps.PEN.pts.map(p=>p.slice())};if(h.t==='pull'){const el=$$('penRd');if(el)el.textContent=(h.a.nm||NM[h.a.k])+': pull to lay pipe this way';ps.scene()}},true);
+addEventListener('pointermove',ev=>{if(DR||ev.pointerType==='touch')return;const ps=P();if(!ps||ps.TOOL!=='pen'||!ps.PEN||!H){if(HOV){HOV=null}return}const cv=cvOf(ev);let k=null;if(cv){const h=hit(ev,cv);if(h&&h.t==='pull')k=h.a.k}if(k!==HOV){HOV=k;cv&&(cv.style.cursor=k?'grab':'');const el=$$('penRd');if(el&&k){const a=H.arrows.find(x=>x.k===k);el.textContent=(a&&(a.nm||NM[k])||k)+': press and pull to lay pipe this way'}ps.scene()}},true);
 addEventListener('pointermove',ev=>{if(!DR||ev.pointerId!==DR.id)return;ev.stopPropagation();const ps=P(),PEN=ps.PEN;if(!PEN){DR=null;return}const D=[ev.clientX-DR.x,ev.clientY-DR.y],h=DR.h;if(Math.hypot(D[0],D[1])<3)return;DR.moved=true;if(h.t==='land')return;
  const say=t=>{const el=$$('penRd');if(el)el.textContent=t};
  if(h.t==='pull'){const L=H.L,t0=DR.t0!=null?DR.t0:(DR.t0=onLine({clientX:DR.x,clientY:DR.y},DR.cv,L,h.a.v)),t1=onLine(ev,DR.cv,L,h.a.v),raw=Math.max(0,t1!=null&&t0!=null?t1-t0:along(D,L,h.a.v,DR.cv)),sn=window.psSnapOff?null:snapLen(L,h.a.v,raw,DR.cv);let len=sn?sn.len:Math.max(0,r2(raw));let hit=null;if(window.psNoHit){hit=psNoHit(L,h.a.v,len,target());if(hit){len=hit.len;H.snap=null}}if(len<.5){PEN.cur=null;H.snap=null;ps.scene();return}let c=vA(L,vM(h.a.v,len));c[1]=Math.max(-48,Math.min(ps.room().h-1,c[1]));const angled=Math.max(Math.abs(h.a.v[0]),Math.abs(h.a.v[1]),Math.abs(h.a.v[2]))<.999;if(angled&&!sn){len=Math.round(len*4)/4;c=vA(L,vM(h.a.v,len));c[1]=Math.max(-48,Math.min(ps.room().h-1,c[1]))}PEN.cur=sn||angled?c.map(x=>Math.round(x*1000)/1000):c.map(r2);H.snap=sn&&!hit?{p:PEN.cur.slice(),why:sn.why}:null;const LK=lockNear(PEN.cur);say((h.a.nm||NM[h.a.k])+' '+ps.ftin(len)+' · height '+ps.ftin(PEN.cur[1])+(LK?' · let go to lock on '+LK.k.n:hit?' · stops before '+(window.psTag?psTag(hit.who,ps.room()):'a pipe')+' (would hit it)':sn?' · ✓ '+sn.why:''));ps.scene();return}
@@ -110,7 +113,7 @@ addEventListener('pointermove',ev=>{if(!DR||ev.pointerId!==DR.id)return;ev.stopP
   const P0=DR.pts0,n=P0.length,A=n>1?P0[n-2]:H.pts[0],B=P0[n-1],len=vL(vS(B,A)),pl=new T.Plane(new T.Vector3(0,1,0),-B[1]),q=new T.Vector3();if(!rc.ray.intersectPlane(pl,q))return;
   let ang=Math.atan2(q.z-A[2],q.x-A[0]);const step=PEN.free?Math.PI/12:Math.PI/2;ang=Math.round(ang/step)*step;const nb=[A[0]+Math.cos(ang)*len,B[1],A[2]+Math.sin(ang)*len].map(r2);PEN.pts[n-1]=nb;write();
   say('Turned to '+Math.round(((-ang*180/Math.PI)%360+360)%360)+'°'+(PEN.free?'':' (90s only: tap Any angle for 15° steps)'));ps.scene()}},true);
-function end(ev){if(!DR||ev.pointerId!==DR.id)return;ev.stopPropagation();const ps=P(),PEN=ps.PEN,h=DR.h,moved=DR.moved;DR=null;if(!PEN)return;if(h.t==='land'){if(!moved)land(h.o,h.k);return}
+function end(ev){if(!DR||ev.pointerId!==DR.id)return;ev.stopPropagation();const ps=P(),PEN=ps.PEN,h=DR.h,moved=DR.moved;DR=null;if(ev.pointerType==='touch')HOV=null;if(!PEN)return;if(h.t==='land'){if(!moved)land(h.o,h.k);return}
  if(h.t==='pull'&&PEN.cur){const LK=lockNear(PEN.cur);ps.penAdd(PEN.cur);PEN.cur=null;if(LK){H&&(H.L=PEN.pts[PEN.pts.length-1],H.pts=[H.pts[0]].concat(PEN.pts));land(LK.o,LK.k);ps.tip('Locked on '+LK.k.n+' of '+(LK.o.name||'the box')+'.');setTimeout(()=>ps.tip(''),3000);ps.scene();ps.side();return}}else if(!moved&&h.t==='pull'){const el=$$('penLen'),x=el&&ps.parseIn(ps.ftNum(el.value),null);if(x>0){ps.penAdd(vA(H.L,vM(h.a.v,x)).map(v=>Math.round(v*1000)/1000))}else ps.tip('Press the arrow and pull, or type a length first.')}
  ps.scene();ps.side()}
 addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);

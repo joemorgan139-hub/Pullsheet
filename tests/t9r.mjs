@@ -1,0 +1,42 @@
+// beta09r: the arrow you point at or pull lights up
+import {chromium} from 'playwright-core';
+const F=process.argv[2];const P4='/tmp/pdf4/node_modules/pdfjs-dist/';const SHOT=process.argv[3];
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const c=await b.newContext({viewport:{width:1180,height:820},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office')});
+const js={'Content-Type':'text/javascript','Access-Control-Allow-Origin':'*'};
+await c.route(/^https:\/\/(cdnjs|cdn\.jsdelivr)/,r=>{const u=r.request().url();let m;if((m=u.match(/pdf\.js\/4\.10\.38\/(pdf(?:\.worker)?\.min\.mjs)$/)))return r.fulfill({path:P4+'build/'+m[1],headers:js});return r.abort()});
+await c.route(/^https:\/\/(?!(cdnjs|cdn\.jsdelivr))/,r=>r.abort());
+await c.route('http://localhost:9911/**',r=>r.fulfill({path:F,contentType:'text/html'}));
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:9911/i.html');await p.waitForFunction(()=>window.ps3D&&window.psEasy3D&&window.psKO,null,{timeout:30000});
+let pass=0,fail=0;const ok=(n,v,x)=>{if(v){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,700))}};
+const ev=(f,a)=>p.evaluate(f,a),W=(t=150)=>p.waitForTimeout(t);
+const ids=await ev(()=>{const rm=ps3D.newRoom('Bend room',360,240,120);ps3D.close();ps3D.open(rm.id);rm.objs=[];rm.doors=[];rm.runs=[];
+ const add=(t,o)=>{ps3D.addObj(t);Object.assign(rm.objs[rm.objs.length-1],o);return rm.objs[rm.objs.length-1]};
+ const A=add('panel',{x:60,name:'LP-1'}),B=add('jbox',{x:220,y:84,name:'JB-1'});B.z=A.z;
+ ps3D.view('3d');const V=ps3D.V;V.tgt.set(140,85,30);V.dist=280;V.yaw=-.3;V.pit=.2;ps3D.select(A.id);return{A:A.id,B:B.id}});await W(300);
+const scr=id=>ev(id=>{const V=ps3D.V,T=V.T,o=ps3D.obj(id),cv=document.getElementById('r3c'),bb=cv.getBoundingClientRect(),v=new T.Vector3(o.x,o.y+o.h/2,o.z).project(V.cam);return[(v.x+1)/2*bb.width+bb.left,(1-v.y)/2*bb.height+bb.top]},id);
+const tap=async sel=>{for(let k=0;k<4;k++){try{await W(120);const l=p.locator(sel).first();await l.scrollIntoViewIfNeeded({timeout:3000});const bb=await l.boundingBox();await p.touchscreen.tap(bb.x+bb.width/2,bb.y+bb.height/2);await W(250);return}catch(e){if(k===3)throw new Error('tap '+sel+': '+e.message.split('\n')[0])}}};
+const fill=async(sel,v)=>{await p.locator(sel).first().fill(v);await p.locator(sel).first().dispatchEvent('change');await W(150)};
+await ev(()=>{const r=ps3D.room();ps3D.select(r.objs[0].id)});await W(150);
+await tap('#r3guide [data-easy="ko"]');await tap('#r3p [data-kof="top"]');await tap('#r3p [data-koa="add"]');await W(200);await tap('#r3guide [data-koa^="draw:"]');await W(300);
+await ev(()=>{const L=psHand.H.L;ps3D.penAdd([L[0],L[1]+24,L[2]]);ps3D.scene()});await W(300);
+const tipOf=k=>ev(k=>{const a=psHand.H.arrows.find(a=>a.k===k),V=ps3D.V,cv=document.getElementById('r3c'),bb=cv.getBoundingClientRect(),v=new V.T.Vector3(...a.tip).project(V.cam);return[(v.x+1)/2*bb.width+bb.left,(1-v.y)/2*bb.height+bb.top]},k);
+ok('nothing lit before pointing',await ev(()=>!psHand.H.act));
+let t=await tipOf('right');await p.mouse.move(t[0],t[1]);await W(300);
+ok('mouse over the Right arrow lights it up',await ev(()=>psHand.H.act==='right'));
+ok('readout names the lit arrow',/Right: press and pull/.test(await ev(()=>document.getElementById('penRd').textContent)));
+if(SHOT)await p.screenshot({path:SHOT.replace('.png','_hover.png')});
+await p.mouse.move(t[0]+200,t[1]+200);await W(300);ok('moving away turns it off',await ev(()=>!psHand.H.act));
+// touch: press and hold the Up arrow
+t=await tipOf('up');const cdp=await p.context().newCDPSession(p);
+await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:t[0],y:t[1]}]});await W(300);
+ok('finger on the Up arrow lights it up',await ev(()=>psHand.H.act==='up'));
+for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:t[0],y:t[1]-i*10}]});await W(30)}
+ok('still lit while pulling',await ev(()=>psHand.H.act==='up'));
+if(SHOT)await p.screenshot({path:SHOT});
+await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await W(400);
+ok('let go: pipe laid and light off',await ev(()=>ps3D.PEN.pts.length===2&&!psHand.H.act),await ev(()=>({n:ps3D.PEN.pts.length,a:psHand.H.act})));
+ok('no page errors',errs.length===0,errs);
+console.log('pass',pass,'fail',fail);await b.close();process.exit(fail?1:0);

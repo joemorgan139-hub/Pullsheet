@@ -17,7 +17,7 @@ const ids=await ev(()=>{const rm=ps3D.newRoom('Bend room',360,240,120);ps3D.clos
  const A=add('panel',{x:60,name:'LP-1'}),B=add('jbox',{x:220,y:84,name:'JB-1'});B.z=A.z;
  ps3D.view('3d');const V=ps3D.V;V.tgt.set(140,85,30);V.dist=280;V.yaw=-.3;V.pit=.2;ps3D.select(A.id);return{A:A.id,B:B.id}});await W(300);
 const scr=id=>ev(id=>{const V=ps3D.V,T=V.T,o=ps3D.obj(id),cv=document.getElementById('r3c'),bb=cv.getBoundingClientRect(),v=new T.Vector3(o.x,o.y+o.h/2,o.z).project(V.cam);return[(v.x+1)/2*bb.width+bb.left,(1-v.y)/2*bb.height+bb.top]},id);
-const tap=async sel=>{const l=p.locator(sel).first();await l.scrollIntoViewIfNeeded();const bb=await l.boundingBox();await p.touchscreen.tap(bb.x+bb.width/2,bb.y+bb.height/2);await W(250)};
+const tap=async sel=>{for(let k=0;k<4;k++){try{await W(120);const l=p.locator(sel).first();await l.scrollIntoViewIfNeeded({timeout:3000});const bb=await l.boundingBox();await p.touchscreen.tap(bb.x+bb.width/2,bb.y+bb.height/2);await W(250);return}catch(e){if(k===3)throw new Error('tap '+sel+': '+e.message.split('\n')[0])}}};
 await ev(()=>{const r=ps3D.room(),B=r.objs[1];B.w=12;ps3D.select(B.id)});await W(150);
 await tap('#r3guide [data-easy="ko"]');await tap('#r3p [data-kof="top"]');await tap('#r3p [data-koa="add3"]');
 ok('Add 3 picks all three to run together',await ev(()=>psKO.K.multi.length===3&&/3 knockouts picked/.test(document.getElementById('r3guide').textContent)));

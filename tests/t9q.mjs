@@ -20,7 +20,7 @@ const scr=id=>ev(id=>{const V=ps3D.V,T=V.T,o=ps3D.obj(id),cv=document.getElement
 const tap=async sel=>{for(let k=0;k<4;k++){try{await W(120);const l=p.locator(sel).first();await l.scrollIntoViewIfNeeded({timeout:3000});const bb=await l.boundingBox();await p.touchscreen.tap(bb.x+bb.width/2,bb.y+bb.height/2);await W(250);return}catch(e){if(k===3)throw new Error('tap '+sel+': '+e.message.split('\n')[0])}}};
 await ev(()=>localStorage.removeItem('ps3d:penang'));
 await tap('#r3guide [data-easy="ko"]');await tap('#r3p [data-kof="top"]');await tap('#r3p [data-koa="add"]');await W(200);await tap('#r3guide [data-koa^="draw:"]');await W(300);
-ok('drawing bar has Bend 90 45 30 22.5 15 10',await ev(()=>[...document.querySelectorAll('#r3draw [data-hang]')].map(b=>b.dataset.hang).join()==='90,45,30,22.5,15,10'));
+await p.waitForSelector('#r3draw [data-hang]',{timeout:5000}).catch(()=>{});ok('drawing bar has Bend 90 45 30 22.5 15 10',await ev(()=>[...document.querySelectorAll('#r3draw [data-hang]')].map(b=>b.dataset.hang).join()==='90,45,30,22.5,15,10'));
 ok('90 is the default: six square arrows',await ev(()=>psHand.ang()===90&&psHand.H.arrows.length===6));
 await ev(()=>{const L=psHand.H.L;ps3D.penAdd([L[0],L[1]+12,L[2]]);ps3D.scene();ps3D.side()});await W(300);
 await tap('#r3draw [data-hang="30"]');await W(300);
