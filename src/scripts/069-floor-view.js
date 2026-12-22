@@ -55,7 +55,7 @@ function labels(){const d=document.querySelector('#flv .fllab');if(!d||!F)return
 function pickRoom(id){if(!F)return;F.pick=id;F.L.forEach(q=>{q.fl.material.color.set(q.r.id===id?'#ffd43b':'#dfe6ee')});
  document.querySelectorAll('#flv .fllist button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
  const q=F.L.find(q=>q.r.id===id),pk=document.querySelector('#flv .flpk'),P=r3();
- if(pk)pk.innerHTML=q?'<b>'+esc(q.r.name)+'</b><span class="sub">'+P.ftin(q.r.w)+' × '+P.ftin(q.r.l)+' · '+q.r.objs.length+' item'+(q.r.objs.length===1?'':'s')+' · '+q.r.runs.length+' run'+(q.r.runs.length===1?'':'s')+'</span><button data-fl="open" data-id="'+q.r.id+'" class="on">Open this room</button>':'<span class="sub">Tap a room, or pick one below, to open it by itself.</span>';draw()}
+ if(pk)pk.innerHTML=q?'<b>'+esc(q.r.name)+'</b><span class="sub">'+P.ftin(q.r.w)+' × '+P.ftin(q.r.l)+' · '+q.r.objs.length+' item'+(q.r.objs.length===1?'':'s')+' · '+q.r.runs.length+' run'+(q.r.runs.length===1?'':'s')+'</span><label class="sub">Rename <input id="flNm" value="'+esc(q.r.name)+'" style="min-height:44px;font-size:16px;width:200px"></label><button data-fl="open" data-id="'+q.r.id+'" class="on">Open this room</button>':'<span class="sub">Tap a room, or pick one below, to open it by itself.</span>';draw()}
 function pointer(cv){const pts=new Map();let mode=null,moved=0,last=null,pinch=null;
  cv.addEventListener('contextmenu',e=>e.preventDefault());
  cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(er){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;last={x:e.clientX,y:e.clientY};
@@ -76,6 +76,7 @@ function openRoom(id){const sid=F&&F.id;close();const P=r3();if(!P)return;P.open
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-fl]');if(!b)return;const a=b.dataset.fl;
  if(a==='x')close();else if(a==='v3')fit(false);else if(a==='vt')fit(true);else if(a==='fit')fit();else if(a==='pick')pickRoom(b.dataset.id);else if(a==='open')openRoom(b.dataset.id);
  else if(a==='set'){open(b.dataset.id)}else if(a==='whole'){const P=r3(),r=P&&P.room();if(!r||!r.set)return;const id=r.set.id,rid=r.id;P.close();open(id,rid)}});
+document.addEventListener('change',ev=>{if(!F||!ev.target||ev.target.id!=='flNm')return;const q=F.L.find(q=>q.r.id===F.pick);if(!q)return;const v=ev.target.value.trim().slice(0,60);if(!v)return;q.r.name=v;if(typeof pmSave==='function')pmSave();const b=document.querySelector('#flv .flpk b');if(b)b.textContent=v;const c=document.querySelector('#flv .fllist button[data-id="'+q.r.id+'"]');if(c)c.textContent=v;labels()});
 addEventListener('keydown',ev=>{if(F&&ev.key==='Escape'){close();ev.stopPropagation()}},true);
 /* room list page: a "Whole floor" line for each scan */
 const prevHtml=window.r3Html;if(prevHtml)window.r3Html=function(){let h=prevHtml.apply(this,arguments);const S2=sets().filter(s=>s.n>=1);if(!S2.length)return h;

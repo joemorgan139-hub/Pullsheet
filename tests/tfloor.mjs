@@ -28,6 +28,8 @@ ok('floor view draws something',pix>40,pix);
 const sp=(id)=>ev(id=>{const F=psFloor.F,q=F.L.find(q=>q.r.name===id),P=ps3D.poly(q.r),cx=P.reduce((a,p)=>a+p[0],0)/P.length+q.ox,cz=P.reduce((a,p)=>a+p[1],0)/P.length+q.oz,v=new F.T.Vector3(cx,1,cz).project(F.cam),b=F.ren.domElement.getBoundingClientRect();return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]},id);
 await tap('#flv [data-fl="vt"]');let q=await sp('Office');await p.touchscreen.tap(q[0],q[1]);await W(300);
 ok('tap a room with a finger picks it',await ev(()=>{const F=psFloor.F;return F.L.find(q=>q.r.id===F.pick).r.name==='Office'&&document.querySelector('#flv .flpk [data-fl="open"]')!==null}));
+await p.locator('#flNm').fill('Office 2');await p.locator('#flNm').dispatchEvent('change');await W(200);
+ok('rename a room on the whole floor',await ev(()=>{const F=psFloor.F,q=F.L.find(q=>q.r.id===F.pick);return q.r.name==='Office 2'&&[...document.querySelectorAll('#flv .fllist button')].some(b=>b.textContent==='Office 2')&&[...document.querySelectorAll('#flv .fllab span')].some(b=>b.textContent==='Office 2')}));
 const tch=async(pts)=>{await ev(P=>{const c=document.getElementById('flc'),f=(t,id,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,isPrimary:id===11,button:0,buttons:t==='pointerup'?0:1}));P.forEach(s=>f(...s))},pts)};
 const y0=await ev(()=>psFloor.F.yaw);await tch([['pointerdown',11,500,400],['pointermove',11,540,400],['pointermove',11,600,400],['pointerup',11,600,400]]);await W(100);
 ok('one-finger drag turns the view',await ev(y0=>Math.abs(psFloor.F.yaw-y0)>.3&&!!psFloor.F.pick,y0));

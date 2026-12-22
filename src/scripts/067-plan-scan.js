@@ -9,15 +9,25 @@
 const $$=id=>document.getElementById(id),e=x=>esc(x==null?'':String(x));
 let SC=null;/* {key,page,K,k,busy,box,pick,rooms:[{poly,name,on,doors:[{x,y,w}],gear:[{t,n,x,y}],cols:[{x,y,s}],area}]} */
 const K=()=>ppf()||0;
-const css=document.createElement('style');css.textContent='#scBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:40;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#ccc);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);width:max-content;max-width:min(1040px,94vw);font:14px system-ui}#scBar .sp{flex:1}#scBar label{display:flex;gap:6px;align-items:center}#scBar button{min-height:46px;padding:0 14px;font-size:15px}#scBar button.on{background:#1d6fd6;color:#fff;border-color:#1557a8}#scBar .sub{color:#555;font-size:13px}#scBar input{min-height:42px;font-size:15px}';document.head.appendChild(css);
+const css=document.createElement('style');css.textContent='#scBar .scrow{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#scBar .scmiss{color:#c1121f;font-weight:700}#scBar .scseg{display:flex;gap:4px}#scBar input{min-height:40px;font-size:16px}#scBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:40;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#ccc);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);width:max-content;max-width:min(1040px,94vw);font:14px system-ui}#scBar .sp{flex:1}#scBar label{display:flex;gap:6px;align-items:center}#scBar button{min-height:46px;padding:0 14px;font-size:15px}#scBar button.on{background:#1d6fd6;color:#fff;border-color:#1557a8}#scBar .sub{color:#555;font-size:13px}#scBar input{min-height:42px;font-size:15px}';document.head.appendChild(css);
 function bar(){let b=$$('scBar');if(!SC){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='scBar';document.body.appendChild(b)}let h='';
  if(SC.busy)h='<b>Scanning the plan…</b><span class="sub">'+e(SC.busy)+'</span>';
  else if(!SC.rooms){h='<b>Scan the plan for 3D</b><span class="sub">Finds the walls, rooms and doors'+(S.doc?', room names and gear tags':'')+'.</span><span class="sp"></span><button data-sc="all" class="on">Scan the whole sheet</button><button data-sc="box" class="'+(SC.pick?'on':'')+'">'+(SC.pick?'Tap 2 corners of the area…':'Box an area first')+'</button><button data-sc="x">Cancel</button>'}
- else{const on=SC.rooms.filter(r=>r.on),nd=on.reduce((s,r)=>s+r.doors.length,0),ng=on.reduce((s,r)=>s+r.gear.length,0);
-  h='<b>'+SC.rooms.length+' room'+(SC.rooms.length===1?'':'s')+' found</b><span class="sub">'+on.length+' picked · '+nd+' door'+(nd===1?'':'s')+(ng?' · '+ng+' gear tag'+(ng===1?'':'s'):'')+'. Tap a room on the plan to leave it out or put it back.</span><label class="sub">Ceiling<input id="scH" value="'+e(SC.hgt||"10'")+'" style="width:70px"></label><span class="sp"></span><button data-sc="make" class="on"'+(on.length?'':' disabled')+'>Make '+on.length+' 3D room'+(on.length===1?'':'s')+'</button><button data-sc="again">Scan again</button><button data-sc="x">Cancel</button>'}
+ else if(SC.mode==='wall'||SC.mode==='erase'){const n=(SC.edits||[]).length;h='<b>Fix the walls</b><span class="sub">'+(SC.mode==='wall'?'Draw a wall: tap one end, then the other.':'Rub out furniture or a wrong wall: tap one end of it, then the other.')+(SC.ept?' Now tap the other end.':'')+' Blue = walls the scan sees.</span><span class="sp"></span><span class="scseg"><button data-sc="mwall" class="'+(SC.mode==='wall'?'on':'')+'">Draw a wall</button><button data-sc="merase" class="'+(SC.mode==='erase'?'on':'')+'">Rub out</button></span>'+(n?'<button data-sc="eundo">Undo last fix</button>':'')+'<button data-sc="rescan" class="on">Scan again with '+n+' fix'+(n===1?'':'es')+'</button><button data-sc="mdone">Back</button>'}
+ else if(SC.mode==='add'){h='<b>Add a missed room</b><span class="sub">Tap inside the room on the plan.</span><span class="sp"></span><button data-sc="mdone">Done</button>'}
+ else{const on=SC.rooms.filter(r=>r.on),nd=on.reduce((s,r)=>s+r.doors.length,0),ng=on.reduce((s,r)=>s+r.gear.length,0),ms=missed(),sel=SC.sel&&SC.rooms.includes(SC.sel)?SC.sel:null;
+  h='<b>'+SC.rooms.length+' room'+(SC.rooms.length===1?'':'s')+' found</b><span class="sub">'+on.length+' picked · '+nd+' door'+(nd===1?'':'s')+(ng?' · '+ng+' gear tag'+(ng===1?'':'s'):'')+(SC.tags&&SC.tags.length?' · '+(SC.tags.length-ms.length)+' of '+SC.tags.length+' room numbers have a room':'')+'. Tap a room to rename it, drag its corners, or leave it out.</span><label class="sub">Ceiling<input id="scH" value="'+e(SC.hgt||"10'")+'" style="width:70px"></label><span class="sp"></span><button data-sc="make" class="on"'+(on.length?'':' disabled')+'>Make '+on.length+' 3D room'+(on.length===1?'':'s')+'</button><button data-sc="again">Scan again</button><button data-sc="x">Cancel</button>'+
+   '<div class="scrow">'+(ms.length?'<span class="scmiss">No room found for: '+ms.slice(0,8).map(t=>e(t.s)).join(', ')+(ms.length>8?' and '+(ms.length-8)+' more':'')+'</span>':'')+'<button data-sc="madd">Add a missed room</button><button data-sc="mwall">Fix walls</button><button data-sc="showw" class="'+(SC.showW?'on':'')+'">'+(SC.showW?'Hide walls':'Show walls')+'</button></div>'+
+   (sel?'<div class="scrow"><b>Room '+(SC.rooms.indexOf(sel)+1)+'</b><label class="sub">Name <input id="scNm" value="'+e(sel.name)+'" style="width:220px"></label><button data-sc="tog">'+(sel.on?'Leave it out':'Put it back')+'</button><button data-sc="usel">Close</button></div>':'')}
  b.innerHTML=h}
 function start(){if(!(S.doc||S.img)){msg('Open a drawing first.',true);return}if(!K()){msg('Set the scale for this sheet first, then scan it.',true);return}SC={key:S.key,page:S.page,K:K(),rooms:null,box:null,pick:false};bar();draw()}
 function stop(){SC=null;bar();draw()}
+function wallImg(Wm,W,H,box,k){const f=Math.max(1,Math.ceil(Math.max(W,H)/2400)),w=Math.ceil(W/f),h=Math.ceil(H/f),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),d=im.data;
+ for(let y=0;y<H;y+=f)for(let x=0;x<W;x+=f)if(Wm[y*W+x]){const q=((y/f|0)*w+(x/f|0))*4;d[q]=29;d[q+1]=111;d[q+2]=214;d[q+3]=150}g.putImageData(im,0,0);return{c,x:box.x0,y:box.y0,w:W/k,h:H/k}}
+/* names typed and rooms left out stay put when the sheet is scanned again */
+function keep(r){const pt=r._pt||(()=>{const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]);return[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]})();SC.keep=(SC.keep||[]).filter(k=>!inPoly(k.pt[0],k.pt[1],r.poly));SC.keep.push({pt,name:r.renamed?r.name:null,off:!r.on})}
+function applyKeep(){(SC.keep||[]).forEach(k=>{const r=SC.rooms.find(r=>inPoly(k.pt[0],k.pt[1],r.poly));if(!r)return;if(k.name){r.name=k.name;r.renamed=1}if(k.off)r.on=false})}
+function missed(){return SC&&SC.rooms&&SC.tags?SC.tags.filter((t,i,a)=>!SC.rooms.some(r=>inPoly(t.x,t.y,r.poly))&&a.findIndex(u=>u.s===t.s)===i):[]}
 const tick=()=>new Promise(r=>setTimeout(r,0));
 /* ---- binary morphology (box kernels, separable, by running counts) ---- */
 function pass1(src,W,H,r,horiz,dil){const out=new Uint8Array(W*H),n=2*r+1;if(r<=0){out.set(src);return out}
@@ -74,7 +84,12 @@ function walls(R){const {W,H,D,pxft}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*
  for(let x=0;x<W;x++){let y=0;while(y<H){if(!Hm[y*W+x]){y++;continue}let y2=y;while(y2<H&&Hm[y2*W+x])y2++;const ok=y2-y<=mx;for(let q=y;q<y2;q++)if(Hm[q*W+x]&&ok)Wm[q*W+x]=1;y=y2}}
  for(let y=0;y<H;y++){let x=0;const b=y*W;while(x<W){if(!Vm[b+x]){x++;continue}let x2=x;while(x2<W&&Vm[b+x2])x2++;const ok=x2-x<=mx;for(let q=x;q<x2;q++)if(Vm[b+q]&&ok)Wm[b+q]=1;x=x2}}
  /* short pieces standing alone are words or furniture, not walls */
- {const lb=label(Wm,W,H),drop=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(Math.max(c.x1-c.x0+1,c.y1-c.y0+1)<ri(R.pdf?36:96))drop[c.id]=1});for(let i=0;i<Wm.length;i++)if(Wm[i]&&drop[lb.L[i]])Wm[i]=0}
+ {const lb=label(Wm,W,H),drop=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{const a=c.x1-c.x0+1,b=c.y1-c.y0+1,mx2=Math.max(a,b),mn=Math.min(a,b);if(mx2<ri(R.pdf?36:96))drop[c.id]=1;
+  /* a small blob standing alone in a room (desk, table, bench, bed) is furniture: walls run long or join other walls */
+  else if(R.pdf&&(mx2<ri(72)||mx2<ri(144)&&mn>ri(24)))drop[c.id]=1});for(let i=0;i<Wm.length;i++)if(Wm[i]&&drop[lb.L[i]])Wm[i]=0}
+ /* the person's fixes: walls drawn in, furniture rubbed out */
+ (R.edits||[]).forEach(E=>{const ax=(E.a[0]-R.box.x0)*R.k,ay=(E.a[1]-R.box.y0)*R.k,bx=(E.b[0]-R.box.x0)*R.k,by=(E.b[1]-R.box.y0)*R.k,L=Math.hypot(bx-ax,by-ay),r=E.k==='add'?ri(3):ri(10),v=E.k==='add'?1:0;
+  for(let t=0;t<=L;t+=.5){const cx=Math.round(ax+(bx-ax)*t/(L||1)),cy=Math.round(ay+(by-ay)*t/(L||1));for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)if(x>=0&&y>=0&&x<W&&y<H)Wm[y*W+x]=v}});
  return{Wm,T}}
 /* ---- rooms: closed spaces with door gaps sealed ---- */
 function label(F,W,H){const L=new Int32Array(W*H),Q=new Int32Array(W*H),comps=[];let n=0;
@@ -113,10 +128,33 @@ const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){co
 const GEAR=[[/^(MDP|MSB|SWBD|SB|MDB)([-\s]?[A-Z0-9]{1,4})?$/i,'swbd'],[/^(MCC)([-\s]?[A-Z0-9]{1,4})?$/i,'mcc'],[/^(T|TX|XFMR|TR|XF)[-\s]?\d{1,3}[A-Z]?$/i,'xfmr'],[/^(DS|DISC|FDS|NFDS)[-\s]?[A-Z0-9]{1,4}$/i,'disc'],[/^(LP|PP|RP|HP|DP|LDP|HDP|PNL|EP|ELP|CP|EM|L|H|P)[-\s]?[A-Z0-9]{1,4}$/i,'panel']];
 /* words that can be part of a room name: not circuit tags (2LB-33, LP1-2,4), mounting heights (+60"), notes or device marks */
 function isName(s){s=s.trim();if(!s||s.length>30)return false;if(/^\d*[A-Z]{1,4}\d*-[\d,\s]+[A-Z]?$/i.test(s))return false;if(/^[+\-]?\d+(\s*("|'|AFF|IN))/i.test(s))return false;if(/^[\d\W]+$/.test(s)&&!/^\d{2,4}$/.test(s))return false;if(/^(GFI|GFCI|WP|USB|EX|EM|TYP|NL|IG|AFF|UON|NTS)$/i.test(s))return false;if(s.length<=2&&!/^\d{2}$/.test(s))return false;return true}
+/* room numbers: 101, A224, B-102, A206-A ... A number counts when a room name sits just above it, or when it looks like the named ones (same letters, same size) */
+const TAGRE=/^[A-Z]{0,2}[-.]?\d{2,4}[A-Z]?(-[A-Z0-9]{1,2})?$/i;
+function roomTags(texts){const T2=(texts||[]).map(t=>({s:t.s.trim(),x:(t.x0+t.x1)/2,y:(t.y0+t.y1)/2,h:t.y1-t.y0}));
+ const cand=T2.filter(t=>t.s.length>=3&&TAGRE.test(t.s)&&/\d{2}/.test(t.s)&&!gearOf(t.s)&&!/^\d+[A-Z]$/i.test(t.s)||/^\d{3,4}$/.test(t.s)&&TAGRE.test(t.s));
+ const named=cand.filter(t=>T2.some(u=>u!==t&&/[A-Z]{3,}/i.test(u.s)&&isName(u.s)&&!TAGRE.test(u.s)&&!gearOf(u.s)&&Math.abs(u.x-t.x)<t.h*6&&u.y<t.y-t.h*.4&&u.y>t.y-t.h*3.2&&Math.abs(u.h-t.h)<t.h*.6));
+ const cnt={};cand.forEach(t=>{cnt[t.s.toUpperCase()]=(cnt[t.s.toUpperCase()]||0)+1});/* room numbers are (nearly) unique on a sheet; fixture and device types repeat */
+ const uq=t=>cnt[t.s.toUpperCase()]<=2;if(named.filter(uq).length<2)return named.filter(uq);const shape=s=>s.replace(/\d/g,'9').replace(/[A-Z]/gi,'A').replace(/-AA?$|-9$/,''),sh=new Set(named.map(t=>shape(t.s))),hs=named.map(t=>t.h).sort((a,b)=>a-b),hm=hs[hs.length>>1];
+ return cand.filter(t=>uq(t)&&(named.includes(t)||sh.has(shape(t.s))&&Math.abs(t.h-hm)<hm*.25))}
 function gearOf(s){s=s.trim();if(s.length>9)return null;for(const [re,t] of GEAR)if(re.test(s))return t;return null}
 async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar();await tick();let R;try{R=await render()}catch(er){SC.busy=null;bar();msg('Could not read this sheet: '+er.message,true);return}if(SC!==R0)return;
- SC.busy='Finding walls';bar();await tick();const {W,H,k,pxft,box,texts}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*pi));const {Wm,T}=walls(R);if(window.psScanDbg)psScanDbg.last={W,H,D:R.D,T,Wm};
+ SC.busy='Finding walls';bar();await tick();const {W,H,k,pxft,box,texts}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*pi));R.edits=SC.edits||[];const {Wm,T}=walls(R);SC.wimg=wallImg(Wm,W,H,box,k);if(window.psScanDbg)psScanDbg.last={W,H,D:R.D,T,Wm,texts,k,box};
  SC.busy='Finding rooms';bar();await tick();const rooms=[],claimed=new Uint8Array(W*H),base=(x,y)=>[box.x0+x/k,box.y0+y/k];
+ /* one room from a pixel region (local window): restore it up to the walls, outline it, find its doors */
+ function addRoom(M,w,h,x0,y0,s){const G=s>1?dil(M,w,h,s-1):M.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]&&!claimed[(y+y0)*W+x+x0]?1:0}
+  /* keep the biggest piece (the dilation can poke through a gap) */
+  const lb=label(G,w,h);let big=null;lb.comps.forEach(q=>{if(!big||q.area>big.area)big=q});if(!big)return null;for(let i=0;i<G.length;i++)G[i]=lb.L[i]===big.id?1:0;
+  let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;
+  const area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/(pxft*pxft);if(area<20)return null;
+  const poly=P.map(p=>base(p[0]+x0,p[1]+y0));
+  /* doors: along each wall of the room, spans with no wall just outside it */
+  const doors=[],sg=Math.sign(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0))||1;
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<ri(24))continue;const ux=dx/len,uy=dy/len,nx=uy*sg,ny=-ux*sg;/* outward */
+   let run=null;const runs=[],skip=ri(3);for(let t=skip;t<=len-skip;t++){let wall=false;for(let d=1;d<=ri(16)&&!wall;d++){const X=Math.round(a[0]+ux*t+nx*d)+x0,Y=Math.round(a[1]+uy*t+ny*d)+y0;if(X<0||Y<0||X>=W||Y>=H){wall=true;break}if(Wm[Y*W+X])wall=true}
+    if(!wall){if(!run)run={t0:t,t1:t};else run.t1=t}else if(run){runs.push(run);run=null}}if(run)runs.push(run);
+   runs.forEach(q=>{const wpx=q.t1-q.t0+1,wi=wpx/pi;if(wi<24||wi>66)return;const tm=(q.t0+q.t1)/2,X=a[0]+ux*tm+x0,Y=a[1]+uy*tm+y0;const bp=base(X,Y);doors.push({x:bp[0],y:bp[1],w:Math.max(28,Math.min(72,Math.round(wi/2)*2))})})}
+  const r={poly,area,doors,gear:[],cols:[],name:'',on:true,cx:x0+w/2,cy:y0+h/2,_m:{G,w,h,x0,y0}};rooms.push(r);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(G[y*w+x])claimed[(y+y0)*W+x+x0]=1;return r}
+ function unclaim(m){for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.G[y*m.w+x])claimed[(y+m.y0)*W+x+m.x0]=0}
  /* outside the building: open space reachable from the sheet edge even with 6 ft openings closed */
  const S2=ri(42),sealed2=dil(Wm,W,H,S2),out=new Uint8Array(W*H);{const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);for(let i=0;i<O2.length;i++)out[i]=O2[i]&&!Wm[i]?1:0}
  /* pass 1 seals openings up to ~44" (doors); pass 2 seals up to ~84" (double doors, wide openings) for what is left.
@@ -127,31 +165,49 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
   const pad=s+2,x0=Math.max(0,c.x0-pad),y0=Math.max(0,c.y0-pad),x1=Math.min(W-1,c.x1+pad),y1=Math.min(H-1,c.y1+pad),w=x1-x0+1,h=y1-y0+1,M0=new Uint8Array(w*h);
   for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++)if(L[y*W+x]===c.id)M0[(y-y0)*w+(x-x0)]=1;
   const parts=s===S2?[M0]:split(M0,w,h,x0,y0,sealed2,W,ri(20),(30*144)*pi*pi,minA);
-  for(const M of parts){
-  const G=dil(M,w,h,s-1);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]&&!claimed[(y+y0)*W+x+x0]?1:0}
-  /* keep the biggest piece (the dilation can poke through a gap) */
-  const lb=label(G,w,h);let big=null;lb.comps.forEach(q=>{if(!big||q.area>big.area)big=q});if(!big)continue;for(let i=0;i<G.length;i++)G[i]=lb.L[i]===big.id?1:0;
-  let P=outline(G,w,h);if(!P||P.length<4)continue;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)continue;
-  const area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/(pxft*pxft);if(area<20)continue;
-  const poly=P.map(p=>base(p[0]+x0,p[1]+y0));
-  /* doors: along each wall of the room, spans with no wall just outside it */
-  const doors=[],sg=Math.sign(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0))||1;
-  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<ri(24))continue;const ux=dx/len,uy=dy/len,nx=uy*sg,ny=-ux*sg;/* outward */
-   let run=null;const runs=[],skip=ri(3);for(let t=skip;t<=len-skip;t++){let wall=false;for(let d=1;d<=ri(16)&&!wall;d++){const X=Math.round(a[0]+ux*t+nx*d)+x0,Y=Math.round(a[1]+uy*t+ny*d)+y0;if(X<0||Y<0||X>=W||Y>=H){wall=true;break}if(Wm[Y*W+X])wall=true}
-    if(!wall){if(!run)run={t0:t,t1:t};else run.t1=t}else if(run){runs.push(run);run=null}}if(run)runs.push(run);
-   runs.forEach(q=>{const wpx=q.t1-q.t0+1,wi=wpx/pi;if(wi<24||wi>66)return;const tm=(q.t0+q.t1)/2,X=a[0]+ux*tm+x0,Y=a[1]+uy*tm+y0;const bp=base(X,Y);doors.push({x:bp[0],y:bp[1],w:Math.max(28,Math.min(72,Math.round(wi/2)*2))})})}
-  rooms.push({poly,area,doors,gear:[],cols:[],name:'',on:true,cx:x0+w/2,cy:y0+h/2});for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(G[y*w+x])claimed[(y+y0)*W+x+x0]=1}}}
- /* names and gear tags from the text layer */
+  for(const M of parts)addRoom(M,w,h,x0,y0,s)}}
+/* room tags: every room number on the sheet should end up in a room. A room holding two numbers is split; a number in no room is filled from where it sits */
+ const tags=roomTags(texts).map(t=>Object.assign(t,{px:Math.round((t.x-box.x0)*k),py:Math.round((t.y-box.y0)*k)})).filter(t=>t.px>=0&&t.py>=0&&t.px<W&&t.py<H);
+ if(tags.length){SC.busy='Checking room numbers';bar();await tick();if(SC!==R0)return;
+  for(const r of rooms.slice()){const sd=[];tags.filter(t=>inPoly(t.x,t.y,r.poly)).forEach(t=>{if(!sd.some(u=>Math.hypot(u.px-t.px,u.py-t.py)<ri(72)))sd.push(t)});if(sd.length<2)continue;
+   const m=r._m,parts=splitBy(m,sd);if(!parts||parts.length<2)continue;unclaim(m);rooms.splice(rooms.indexOf(r),1);parts.forEach(G=>addRoom(G,m.w,m.h,m.x0,m.y0,0))}
+  for(const t of tags){if(rooms.some(r=>inPoly(t.x,t.y,r.poly)))continue;growAt(t.px,t.py,t)}}
+ function nearL(L,w,h,x,y,rad){for(let d=0;d<=rad;d++)for(let j=-d;j<=d;j++)for(const [X,Y] of [[x+j,y-d],[x+j,y+d],[x-d,y+j],[x+d,y+j]]){if(X<0||Y<0||X>=w||Y>=h)continue;const v=L[Y*w+X];if(v)return v}return 0}
+ /* grow each seed through the room (8 ways); every pixel goes to the nearest seed by walking distance */
+ function grow(G,w,h,seeds){const own=new Int32Array(w*h),Q=new Int32Array(w*h);let qh=0,qt=0;seeds.forEach((S,i)=>S.forEach(j=>{if(G[j]&&!own[j]){own[j]=i+1;Q[qt++]=j}}));
+  while(qh<qt){const p=Q[qh++],x=p%w;for(const n of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w,x>0?p-w-1:-1,x<w-1?p-w+1:-1,x>0?p+w-1:-1,x<w-1?p+w+1:-1]){if(n<0||n>=w*h||!G[n]||own[n])continue;own[n]=own[p];Q[qt++]=n}}
+  return seeds.map((_,i)=>{const R2=new Uint8Array(w*h);for(let j=0;j<R2.length;j++)if(own[j]===i+1)R2[j]=1;return R2})}
+ function splitBy(m,sd){const {G,w,h,x0,y0}=m,Wl=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)Wl[y*w+x]=Wm[(y+y0)*W+x+x0];const loc=sd.map(t=>[t.px-x0,t.py-y0]);
+  for(const s of [ri(30),ri(42),ri(60),ri(84)]){const D=dil(Wl,w,h,s),B=new Uint8Array(w*h);for(let i=0;i<B.length;i++)B[i]=G[i]&&!D[i]?1:0;const lb=label(B,w,h);
+   const ids=loc.map(([x,y])=>nearL(lb.L,w,h,x,y,s+ri(24)));if(ids.some(v=>!v)||new Set(ids).size<ids.length)continue;
+   const S=ids.map(()=>[]);for(let i=0;i<B.length;i++){const k2=ids.indexOf(lb.L[i]);if(k2>=0&&lb.L[i])S[k2].push(i)}return grow(G,w,h,S)}
+  /* no wall between the numbers: split the open space halfway */
+  const L1=new Int32Array(w*h);for(let i=0;i<L1.length;i++)L1[i]=G[i]?i+1:0;return grow(G,w,h,loc.map(([x,y])=>{const v=nearL(L1,w,h,x,y,ri(36));return v?[v-1]:[]}))}
+ /* fill a missed room from a point: the smallest closed space around it that holds no other room number */
+ function growAt(px,py,t){const Rw=ri(1200),x0=Math.max(0,px-Rw),y0=Math.max(0,py-Rw),x1=Math.min(W-1,px+Rw),y1=Math.min(H-1,py+Rw),w=x1-x0+1,h=y1-y0+1,Wl=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=(y+y0)*W+x+x0;Wl[y*w+x]=Wm[q]||claimed[q]?1:0}
+  for(const s of [ri(22),ri(10),ri(42),ri(60)]){const D=dil(Wl,w,h,s),F2=new Uint8Array(w*h);for(let i=0;i<F2.length;i++)F2[i]=D[i]?0:1;const lb=label(F2,w,h),id=nearL(lb.L,w,h,px-x0,py-y0,s+ri(24));if(!id)continue;const c=lb.comps[id-1];
+   if(c.edge)continue;/* not closed within 100 ft */
+   if(c.area<(4*144)*pi*pi)continue;const M=new Uint8Array(w*h);for(let i=0;i<M.length;i++)if(lb.L[i]===id)M[i]=1;
+   if(tags.some(u=>u!==t&&u.s!==(t&&t.s)&&Math.hypot(u.px-px,u.py-py)>ri(72)&&u.px>=x0&&u.py>=y0&&u.px<=x1&&u.py<=y1&&M[(u.py-y0)*w+(u.px-x0)]))continue;
+   const r=addRoom(M,w,h,x0,y0,s);if(r)return r}return null}
+ SC.px={remove:r=>{const i=rooms.indexOf(r);if(i<0)return;if(r._m)unclaim(r._m);rooms.splice(i,1)},add:(x,y)=>{const r=growAt(Math.round((x-box.x0)*k),Math.round((y-box.y0)*k),null);if(r){nameRoom(r);r.added=1}return r}};
+/* names and gear tags from the text layer */
  const tin=texts.map(t=>({s:t.s,x:(t.x0+t.x1)/2,y:(t.y0+t.y1)/2,h:t.y1-t.y0}));
- rooms.forEach((r,i)=>{const T2=tin.filter(t=>inPoly(t.x,t.y,r.poly));const nm=[];T2.forEach(t=>{const g=gearOf(t.s);if(g)r.gear.push({t:g,n:t.s.toUpperCase().replace(/\s+/,'-'),x:t.x,y:t.y});else if(isName(t.s))nm.push(t)});
+ function nameRoom(r,i){const T2=tin.filter(t=>inPoly(t.x,t.y,r.poly));r.gear=[];
+  /* a room number inside: the name is the lines of words right above it */
+  const tg=tags.filter(t=>inPoly(t.x,t.y,r.poly));if(tg.length){const t=tg[0],L=[];let cur=t;for(let n=0;n<4;n++){const u=tin.filter(u=>u!==cur&&Math.abs(u.x-t.x)<t.h*6&&u.y<cur.y-cur.h*.4&&u.y>cur.y-cur.h*2.2&&isName(u.s)&&!TAGRE.test(u.s)&&!gearOf(u.s)&&/[A-Z]{2,}/i.test(u.s)).sort((a,b)=>Math.abs(a.x-t.x)-Math.abs(b.x-t.x))[0];if(!u)break;L.unshift(u.s);cur=u}
+   T2.forEach(q=>{const g=gearOf(q.s);if(g)r.gear.push({t:g,n:q.s.toUpperCase().replace(/\s+/,'-'),x:q.x,y:q.y})});r.name=(L.join(' ')+' '+t.s).replace(/\s+/g,' ').trim().slice(0,40);r.tag=t.s;return}const nm=[];T2.forEach(t=>{const g=gearOf(t.s);if(g)r.gear.push({t:g,n:t.s.toUpperCase().replace(/\s+/,'-'),x:t.x,y:t.y});else if(isName(t.s))nm.push(t)});
   /* the room tag: words first (biggest text), then its number */nm.sort((a,b)=>b.h-a.h||a.y-b.y);const wd=nm.filter(t=>/[A-Z]{2,}/i.test(t.s)&&!/^[A-Z]?\d+[A-Z]?$/i.test(t.s)),num=nm.filter(t=>/^[A-Z]?\d{2,4}[A-Z]?$/i.test(t.s));const top=wd[0];
   const near=top?wd.filter(t=>Math.abs(t.y-top.y)<top.h*2.6&&Math.abs(t.x-top.x)<top.h*14&&Math.abs(t.h-top.h)<top.h*.35).sort((a,b)=>a.y-b.y||a.x-b.x):[];const nn=top?num.filter(t=>Math.hypot(t.x-top.x,t.y-top.y)<top.h*6).sort((a,b)=>Math.hypot(a.x-top.x,a.y-top.y)-Math.hypot(b.x-top.x,b.y-top.y))[0]:null;
-  const parts=[];near.forEach(t=>{if(!parts.includes(t.s))parts.push(t.s)});if(nn)parts.push(nn.s);r.name=parts.join(' ').replace(/\s+/g,' ').trim().slice(0,40)||('Room '+(i+1))});
+  const parts=[];near.forEach(t=>{if(!parts.includes(t.s))parts.push(t.s)});if(nn)parts.push(nn.s);r.name=parts.join(' ').replace(/\s+/g,' ').trim().slice(0,40)||('Room '+((i==null?rooms.indexOf(r):i)+1))}
+ rooms.forEach(nameRoom);
  /* columns: small solid square blobs inside rooms */
  {const lb=label(T,W,H);lb.comps.forEach(c=>{const w=c.x1-c.x0+1,h=c.y1-c.y0+1;if(w<ri(8)||h<ri(8)||w>ri(30)||h>ri(30)||Math.abs(w-h)>Math.max(w,h)*.35||c.area<w*h*.7)return;let onWall=0,ink=0;for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++){if(Wm[y*W+x])onWall++;if(R.D[y*W+x])ink++}if(onWall>c.area*.3||ink<w*h*.7)return;/* solid ink, not lines closed up */
   const bp=base((c.x0+c.x1+1)/2,(c.y0+c.y1+1)/2),r=rooms.find(q=>inPoly(bp[0],bp[1],q.poly));if(r)r.cols.push({x:bp[0],y:bp[1],s:Math.round(Math.max(w,h)/pi)})})}
  rooms.sort((a,b)=>a.cy-b.cy||a.cx-b.cx);
- if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;bar();draw();msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
+ SC.tags=tags.map(t=>({s:t.s,x:t.x,y:t.y}));SC.sel=null;SC.mode=null;
+ if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;applyKeep();bar();draw();msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
 function make(){const r3=window.ps3D;if(!r3){msg('3D is not available here.',true);return}const Kp=SC.K,I=12/Kp;
  const hIn=(()=>{const v=String(($$('scH')||{}).value||"10'").trim();const f=parseLen(/^\d+(\.\d+)?$/.test(v)?v+"'":v);return f>0?f*12:120})();
  const made=[],bad=[],sheet=(()=>{try{return (S.pages&&S.pages[S.page-1]&&S.pages[S.page-1].name)||('Sheet '+S.page)}catch(er){return 'Sheet '+S.page}})(),setId=uid();
@@ -166,19 +222,39 @@ function make(){const r3=window.ps3D;if(!r3){msg('3D is not available here.',tru
 /* plan overlay + taps */
 const prevClick=window.rfiClick;window.rfiClick=function(ev){if(!SC||S.page!==SC.page||S.key!==SC.key||SC.busy)return prevClick?prevClick(ev):false;const q=ptr(ev);
  if(SC.pick){SC.box=(SC.box&&SC.box.length===1)?[SC.box[0],[q.x,q.y]]:[[q.x,q.y]];if(SC.box.length===2){SC.pick=false;draw();scan()}else{bar();draw()}return true}
- if(SC.rooms){const r=SC.rooms.slice().reverse().find(r=>inPoly(q.x,q.y,r.poly));if(r){r.on=!r.on;bar();draw()}return true}return prevClick?prevClick(ev):false};
+ if(SC.rooms&&(SC.mode==='wall'||SC.mode==='erase')){if(!SC.ept)SC.ept=[q.x,q.y];else{(SC.edits=SC.edits||[]).push({k:SC.mode==='wall'?'add':'del',a:SC.ept,b:[q.x,q.y]});SC.ept=null}bar();draw();return true}
+ if(SC.rooms&&SC.mode==='add'){if(SC.rooms.some(r=>inPoly(q.x,q.y,r.poly))){msg('That spot is already in a room.',true);return true}const r=SC.px&&SC.px.add(q.x,q.y);if(r){SC.sel=r;SC.mode=null;msg('Added '+r.name+'. Check its outline.')}else msg('No closed room there. Use Fix walls to draw the missing wall, then scan again.',true);bar();draw();return true}
+ if(SC.noTap&&Date.now()-SC.noTap<400)return true;
+ if(SC.rooms){const r=SC.rooms.slice().reverse().find(r=>inPoly(q.x,q.y,r.poly));SC.sel=r||null;if(r)r._pt=[q.x,q.y];bar();draw();return true}return prevClick?prevClick(ev):false};
 const prevDraw=window.acDraw;window.acDraw=function(c){if(prevDraw)prevDraw(c);if(!SC||S.page!==SC.page||S.key!==SC.key)return;const z=S.zoom;c.save();
  if(SC.box&&SC.box.length){const [a,b]=SC.box.length===2?SC.box:[SC.box[0],SC.box[0]];c.strokeStyle='#1d6fd6';c.lineWidth=2/z;c.setLineDash([8/z,5/z]);c.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));c.setLineDash([]);if(SC.box.length===1){c.fillStyle='#1d6fd6';c.beginPath();c.arc(a[0],a[1],5/z,0,7);c.fill()}}
- (SC.rooms||[]).forEach((r,i)=>{c.beginPath();r.poly.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=r.on?'rgba(43,138,62,.16)':'rgba(120,120,120,.10)';c.fill();c.strokeStyle=r.on?'#2b8a3e':'#9aa0a6';c.lineWidth=(r.on?3:2)/z;if(!r.on)c.setLineDash([6/z,5/z]);c.stroke();c.setLineDash([]);
+ if(SC.showW&&SC.wimg){c.globalAlpha=.8;c.drawImage(SC.wimg.c,SC.wimg.x,SC.wimg.y,SC.wimg.w,SC.wimg.h);c.globalAlpha=1}
+ (SC.edits||[]).forEach(E=>{c.strokeStyle=E.k==='add'?'#1d6fd6':'#c1121f';c.lineWidth=(E.k==='add'?5:9)/z;c.setLineDash(E.k==='add'?[]:[6/z,4/z]);c.beginPath();c.moveTo(E.a[0],E.a[1]);c.lineTo(E.b[0],E.b[1]);c.stroke();c.setLineDash([])});
+ if(SC.ept){c.fillStyle=SC.mode==='wall'?'#1d6fd6':'#c1121f';c.beginPath();c.arc(SC.ept[0],SC.ept[1],6/z,0,7);c.fill()}
+ if(SC.sel&&!SC.mode){SC.sel.poly.forEach((p,i)=>{c.fillStyle='#fff';c.strokeStyle='#b08900';c.lineWidth=3/z;c.beginPath();c.arc(p[0],p[1],9/z,0,7);c.fill();c.stroke();const n=SC.sel.poly[(i+1)%SC.sel.poly.length];c.fillStyle='#b08900';c.beginPath();c.arc((p[0]+n[0])/2,(p[1]+n[1])/2,4/z,0,7);c.fill()})}
+ missed().forEach(t=>{c.strokeStyle='#c1121f';c.lineWidth=3/z;c.beginPath();c.arc(t.x,t.y,18/z,0,7);c.stroke()});
+ (SC.rooms||[]).forEach((r,i)=>{c.beginPath();r.poly.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=r===SC.sel?'rgba(255,212,59,.35)':r.on?'rgba(43,138,62,.16)':'rgba(120,120,120,.10)';c.fill();c.strokeStyle=r===SC.sel?'#b08900':r.on?'#2b8a3e':'#9aa0a6';c.lineWidth=(r===SC.sel?5:r.on?3:2)/z;if(!r.on)c.setLineDash([6/z,5/z]);c.stroke();c.setLineDash([]);
   r.doors.forEach(d=>{c.fillStyle=r.on?'#e8590c':'#adb5bd';c.beginPath();c.arc(d.x,d.y,5/z,0,7);c.fill()});
   r.gear.forEach(g=>{c.fillStyle=r.on?'#1d6fd6':'#adb5bd';c.fillRect(g.x-6/z,g.y-6/z,12/z,12/z)});
   const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,t=(i+1)+'. '+r.name+(r.on?'':' (left out)');c.font='800 '+(13/z)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.lineWidth=4/z;c.strokeStyle='#fff';c.strokeText(t,cx,cy);c.fillStyle=r.on?'#1e6b30':'#6c757d';c.fillText(t,cx,cy)});
  c.restore()};
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#scBar [data-sc]');if(!b||!SC)return;const a=b.dataset.sc;
  if(a==='x'){stop();msg('');return}if(a==='all'){SC.box=null;SC.pick=false;scan();return}if(a==='box'){SC.pick=!SC.pick;SC.box=null;bar();draw();if(SC.pick)msg('Tap two opposite corners around the floor plan.');return}
- if(a==='again'){SC.rooms=null;SC.box=null;bar();draw();return}if(a==='make'){SC.hgt=($$('scH')||{}).value;make()}});
+ if(a==='again'){SC.rooms=null;SC.box=null;SC.edits=[];SC.keep=[];SC.mode=null;bar();draw();return}
+ if(a==='madd'){SC.mode='add';SC.sel=null;bar();draw();return}if(a==='mwall'||a==='merase'){SC.mode=a==='mwall'?'wall':'erase';SC.ept=null;SC.showW=true;bar();draw();return}if(a==='mdone'){SC.mode=null;SC.ept=null;bar();draw();return}
+ if(a==='eundo'){(SC.edits||[]).pop();bar();draw();return}if(a==='rescan'){SC.mode=null;SC.ept=null;scan();return}if(a==='showw'){SC.showW=!SC.showW;bar();draw();return}
+ if(a==='tog'&&SC.sel){SC.sel.on=!SC.sel.on;keep(SC.sel);bar();draw();return}if(a==='usel'){SC.sel=null;bar();draw();return}if(a==='make'){SC.hgt=($$('scH')||{}).value;make()}});
+/* drag a picked room's corners on the plan (mouse or finger) */
+let CD=null;const onPlan=ev=>SC&&SC.rooms&&!SC.busy&&SC.sel&&!SC.mode&&S.page===SC.page&&S.key===SC.key&&typeof ov!=='undefined'&&ev.target&&ev.target.closest&&!ev.target.closest('#scBar')&&(()=>{const b=ov.getBoundingClientRect();return ev.clientX>=b.left&&ev.clientX<=b.right&&ev.clientY>=b.top&&ev.clientY<=b.bottom})();
+addEventListener('pointerdown',ev=>{if(!onPlan(ev))return;const q=ptr(ev),P=SC.sel.poly,tol=(ev.pointerType==='touch'?26:14)/S.zoom;let bi=-1,bd=tol;P.forEach((p,i)=>{const d=Math.hypot(p[0]-q.x,p[1]-q.y);if(d<bd){bd=d;bi=i}});
+ if(bi<0){/* a tap on an edge's middle adds a corner there */P.forEach((p,i)=>{const n=P[(i+1)%P.length],m=[(p[0]+n[0])/2,(p[1]+n[1])/2],d=Math.hypot(m[0]-q.x,m[1]-q.y);if(d<bd){bd=d;bi=-2-i}});if(bi===-1)return;const i=-2-bi,n=P[(i+1)%P.length];P.splice(i+1,0,[(P[i][0]+n[0])/2,(P[i][1]+n[1])/2]);bi=i+1}
+ CD={i:bi,id:ev.pointerId,moved:0};ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();draw()},true);
+addEventListener('pointermove',ev=>{if(!CD||ev.pointerId!==CD.id)return;const q=ptr(ev),P=SC.sel.poly;let x=q.x,y=q.y;const pv=P[(CD.i+P.length-1)%P.length],nx=P[(CD.i+1)%P.length],sn=8/S.zoom;
+ /* snap square to the neighbours */[pv,nx].forEach(o=>{if(Math.abs(o[0]-x)<sn)x=o[0];if(Math.abs(o[1]-y)<sn)y=o[1]});P[CD.i]=[x,y];CD.moved++;SC.sel.dragged=1;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();draw()},true);
+addEventListener('pointerup',ev=>{if(!CD||ev.pointerId!==CD.id)return;const P=SC.sel.poly;SC.sel.area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/Math.pow(12/SC.K,2)/144;CD=null;SC.noTap=Date.now();ev.stopPropagation();ev.stopImmediatePropagation();bar();draw()},true);
+document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='scNm'&&SC&&SC.sel){SC.sel.name=ev.target.value.slice(0,60);SC.sel.renamed=1;keep(SC.sel);draw()}});
 addEventListener('keydown',ev=>{if(SC&&ev.key==='Escape'&&!(ev.target.closest&&ev.target.closest('input'))){stop();msg('')}});
 function btn(){const t=$$('tr3B');if(!t||$$('scB'))return;const b=document.createElement('button');b.id='scB';b.textContent='Scan the plan for 3D';b.style.cssText=t.style.cssText;t.after(b);b.onclick=start}
 btn();addEventListener('load',btn);
-window.psScan3D={start,stop,scan,make,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf}};
+window.psScan3D={start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf}};
 })();

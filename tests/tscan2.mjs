@@ -1,0 +1,70 @@
+// 22h: scan fixes: room numbers check, rename, drag corners, draw/rub out walls, add a missed room (mouse)
+import {chromium} from 'playwright-core';import fs from 'fs';
+const F=process.argv[2];const P4='/tmp/pdf4/node_modules/pdfjs-dist/';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const c=await b.newContext({viewport:{width:1280,height:860}});
+await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office');localStorage.setItem('pslay:tools','1')});
+const js={'Content-Type':'text/javascript','Access-Control-Allow-Origin':'*'};
+await c.route(/^https:\/\/(cdnjs|cdn\.jsdelivr)/,r=>{const u=r.request().url();let m;if((m=u.match(/pdf\.js\/4\.10\.38\/(pdf(?:\.worker)?\.min\.mjs)$/)))return r.fulfill({path:P4+'build/'+m[1],headers:js});if((m=u.match(/standard_fonts\/(.*)$/)))return r.fulfill({path:P4+'standard_fonts/'+m[1],headers:{'Access-Control-Allow-Origin':'*'}});return r.abort()});
+await c.route(/^https:\/\/(?!(cdnjs|cdn\.jsdelivr))/,r=>r.abort());
+await c.route('http://localhost:9911/**',r=>r.fulfill({path:F,contentType:'text/html'}));
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:9911/i.html');await p.waitForFunction(()=>window.pdfjsLib&&pdfjsLib.getDocument,null,{timeout:30000});
+let pass=0,fail=0;const ok=(n,v,x)=>{if(v){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,JSON.stringify(x))}};
+const {execSync}=await import('child_process');fs.mkdirSync('/tmp/pdfperf',{recursive:true});if(!fs.existsSync('/tmp/pdfperf/plan.pdf'))execSync('python3 '+new URL('./mk_plan.py',import.meta.url).pathname+' /tmp/pdfperf/plan.pdf');if(!fs.existsSync('/tmp/pdfperf/plan_img.png'))execSync('pdftoppm -r 150 -png -singlefile /tmp/pdfperf/plan.pdf /tmp/pdfperf/plan_img');
+const data=fs.readFileSync('/tmp/pdfperf/plan.pdf').toString('base64');
+await p.evaluate(async d=>{const bin=Uint8Array.from(atob(d),c=>c.charCodeAt(0));await openDrawing(new File([bin],'plan.pdf',{type:'application/pdf'}))},data);await p.waitForTimeout(1500);
+await p.evaluate(()=>{S.scales[S.page]=9;save()});
+ok('Scan button next to Trace',await p.locator('#scB').count()===1);
+await p.click('#scB');await p.waitForTimeout(200);
+const t0=Date.now();await p.click('#scBar [data-sc="all"]');await p.waitForFunction(()=>psScan3D.SC&&psScan3D.SC.rooms,null,{timeout:60000});const dt=Date.now()-t0;
+const R=await p.evaluate(()=>psScan3D.SC.rooms.map(r=>({n:r.name,a:Math.round(r.area),c:r.poly.length,d:r.doors.length,dw:r.doors.map(d=>d.w),g:r.gear.map(g=>g.t+':'+g.n),cols:r.cols.map(c=>[Math.round(c.x/9-30),Math.round(c.y/9-30),c.s]),poly:r.poly.map(p=>[Math.round(p[0]/9-30),Math.round(p[1]/9-30)])})));
+await p.click('#scB');await p.waitForTimeout(200);await p.click('#scBar [data-sc="all"]');await p.waitForFunction(()=>psScan3D.SC&&psScan3D.SC.rooms,null,{timeout:60000});
+const bar=()=>p.evaluate(()=>document.getElementById('scBar').textContent);
+ok('room number check: 5 of 5 have a room',/5 of 5 room numbers have a room/.test(await bar()),await bar());
+const scr=(x,y)=>p.evaluate(([x,y])=>{const o=ov.getBoundingClientRect();return[o.left+x*S.zoom,o.top+y*S.zoom]},[x,y]);
+const B=f=>(f+30)*9;/* plan feet -> sheet units */
+await p.evaluate(()=>{view.scrollLeft=0;view.scrollTop=0});await p.waitForTimeout(500);
+const rc=n=>p.evaluate(n=>{const r=psScan3D.SC.rooms.find(r=>r.name===n),xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]);return[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]},n);
+let q=await rc('OFFICE 103');let s=await scr(q[0],q[1]);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(200);
+ok('tap a room shows its name box',await p.locator('#scNm').count()===1&&await p.inputValue('#scNm')==='OFFICE 103');
+await p.fill('#scNm','OFFICE A');ok('rename it on the scan',await p.evaluate(()=>psScan3D.SC.sel.name==='OFFICE A'));
+const c0=await p.evaluate(()=>psScan3D.SC.sel.poly[0].slice());s=await scr(c0[0],c0[1]);
+await p.mouse.move(s[0],s[1]);await p.mouse.down();await p.mouse.move(s[0]+10,s[1]+10,{steps:3});await p.mouse.move(s[0]+20,s[1]+25,{steps:3});await p.mouse.up();await p.waitForTimeout(300);
+const c1=await p.evaluate(()=>psScan3D.SC.sel.poly[0].slice());const zz=await p.evaluate(()=>S.zoom);
+ok('drag a corner moves it with the mouse',Math.abs(c1[0]-c0[0]-20/zz)<2&&Math.abs(c1[1]-c0[1]-25/zz)<2,[c0,c1,zz]);
+ok('still the same room picked after the drag',await p.evaluate(()=>psScan3D.SC.sel&&psScan3D.SC.sel.name==='OFFICE A'));
+await p.click('#scBar [data-sc="usel"]');
+// split the corridor with a drawn wall
+const cor=await p.evaluate(()=>{const r=psScan3D.SC.rooms.find(r=>r.name==='CORRIDOR'),xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]);return{x:(Math.min(...xs)+Math.max(...xs))/2,y0:Math.min(...ys),y1:Math.max(...ys)}});
+await p.click('#scBar [data-sc="mwall"]');ok('Fix walls shows the walls in blue',await p.evaluate(()=>psScan3D.SC.showW&&!!psScan3D.SC.wimg&&psScan3D.SC.mode==='wall'));
+s=await scr(cor.x+20,cor.y0-6);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(150);s=await scr(cor.x+20,cor.y1+6);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(150);
+ok('a wall fix is kept',await p.evaluate(()=>psScan3D.SC.edits.length===1&&psScan3D.SC.edits[0].k==='add'));
+await p.click('#scBar [data-sc="rescan"]');await p.waitForFunction(()=>psScan3D.SC.rooms&&!psScan3D.SC.busy,null,{timeout:60000});await p.waitForTimeout(200);
+ok('the drawn wall splits the corridor in two',await p.evaluate(()=>psScan3D.SC.rooms.length===7),await p.evaluate(()=>psScan3D.SC.rooms.map(r=>r.name)));
+// rub out Electrical's outer wall: its number has no room, and "Add a missed room" says why
+const el=await p.evaluate(()=>{const r=psScan3D.SC.rooms.find(r=>/ELECTRICAL/.test(r.name)),xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]);return{x:Math.min(...xs),y0:Math.min(...ys),y1:Math.max(...ys),cx:(Math.min(...xs)+Math.max(...xs))/2,cy:(Math.min(...ys)+Math.max(...ys))/2}});
+await p.click('#scBar [data-sc="mwall"]');await p.click('#scBar [data-sc="merase"]');
+s=await scr(el.x,el.y0-3);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(150);s=await scr(el.x,el.y1+3);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(150);
+await p.click('#scBar [data-sc="rescan"]');await p.waitForFunction(()=>psScan3D.SC.rooms&&!psScan3D.SC.busy,null,{timeout:60000});await p.waitForTimeout(200);
+ok('rubbing out a wall opens the room to outside: listed as missed',/No room found for: 101/.test(await bar())&&await p.evaluate(()=>!psScan3D.SC.rooms.some(r=>/ELECTRICAL/.test(r.name))),await bar());
+await p.screenshot({path:'/tmp/shots/tscan2_missed.png'});
+await p.click('#scBar [data-sc="madd"]');s=await scr(el.cx,el.cy);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(300);
+ok('Add a missed room in an open space says to draw the wall',await p.evaluate(()=>/No closed room there/.test(document.body.textContent)));
+await p.click('#scBar [data-sc="eundo"]').catch(()=>{});
+await p.click('#scBar [data-sc="mdone"]').catch(()=>{});await p.click('#scBar [data-sc="mwall"]');await p.click('#scBar [data-sc="eundo"]');
+ok('undo last fix drops the rub-out',await p.evaluate(()=>psScan3D.SC.edits.length===1));
+await p.click('#scBar [data-sc="rescan"]');await p.waitForFunction(()=>psScan3D.SC.rooms&&!psScan3D.SC.busy,null,{timeout:60000});await p.waitForTimeout(200);
+ok('scan again: Electrical is back, 7 rooms, my rename kept',await p.evaluate(()=>psScan3D.SC.rooms.length===7&&psScan3D.SC.rooms.some(r=>r.name==='ELECTRICAL 101')&&psScan3D.SC.rooms.some(r=>r.name==='OFFICE A')));
+// add a missed room by tapping inside it: leave nothing claimed there first
+const a0=await p.evaluate(()=>psScan3D.SC.rooms.find(r=>r.name==='STORAGE 102').area);
+await p.evaluate(()=>{const SC=psScan3D.SC;SC.px.remove(SC.rooms.find(r=>r.name==='STORAGE 102'));SC.sel=null;psScan3D.bar();psScan3D.draw()});
+ok('a room taken off is listed as missed',/No room found for: 102/.test(await bar()),await bar());
+q=await p.evaluate(()=>{const t=psScan3D.SC.tags.find(t=>t.s==='102');return[t.x,t.y-20]});
+await p.click('#scBar [data-sc="madd"]');s=await scr(q[0],q[1]);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(400);
+ok('Add a missed room fills it from a tap',await p.evaluate(a0=>{const r=psScan3D.SC.rooms.find(r=>r.name==='STORAGE 102');return !!r&&Math.abs(r.area-a0)<a0*.15},a0),await p.evaluate(()=>psScan3D.SC.rooms.map(r=>r.name+':'+Math.round(r.area))));
+// make: the new name goes to 3D
+const n0=await p.evaluate(()=>ps3D.rooms().length);await p.click('#scBar [data-sc="make"]');await p.waitForTimeout(1500);
+ok('renamed room keeps its name in 3D',await p.evaluate(n0=>ps3D.rooms().slice(n0).some(r=>r.name==='OFFICE A'),n0));
+ok('no page errors',!errs.length,errs);
+console.log('pass',pass,'fail',fail);await b.close();

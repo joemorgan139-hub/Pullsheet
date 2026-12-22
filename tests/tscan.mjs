@@ -30,7 +30,7 @@ ok('scan under 10 s',dt<10000,dt);
 await p.screenshot({path:'/tmp/shots/tscan.png'});
 // leave out the break room by tapping it
 const bc=await p.evaluate(()=>{const r=psScan3D.SC.rooms.find(r=>r.name==='BREAK 105'),xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2;view.scrollLeft=0;view.scrollTop=0;const o=ov.getBoundingClientRect();return[o.left+x*S.zoom,o.top+y*S.zoom]});
-await p.mouse.click(bc[0],bc[1]);await p.waitForTimeout(200);
+await p.mouse.click(bc[0],bc[1]);await p.waitForTimeout(200);await p.click('#scBar [data-sc="tog"]');await p.waitForTimeout(200);
 ok('tap a room to leave it out',await p.evaluate(()=>!psScan3D.SC.rooms.find(r=>r.name==='BREAK 105').on&&/Make 5 3D rooms/.test(document.getElementById('scBar').textContent)));
 const n0=await p.evaluate(()=>ps3D.rooms().length);
 await p.fill('#scH','12');await p.click('#scBar [data-sc="make"]');await p.waitForTimeout(1200);
