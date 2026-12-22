@@ -62,5 +62,17 @@ if len(sys.argv)>2 and sys.argv[2]=='plugs':
     px,py=P(78.8,28.6);c.setFont('Helvetica-Bold',4);c.drawCentredString(px,py,'GFI')
     px,py=P(15,32);r=.9*F;c.circle(px,py,r);c.line(px-.7*r,py-.7*r,px+.7*r,py+.7*r);c.line(px-.7*r,py+.7*r,px+.7*r,py-.7*r)
     px,py=P(55,30);c.circle(px,py,.5*F);c.setFont('Helvetica-Bold',5);c.drawCentredString(px,py-2,'J')
+if len(sys.argv)>2 and sys.argv[2]=='squares':
+    # another drawing style: receptacles are small squares with two bars inside; a legend on the right says so
+    def sq(px,py):
+        h=.45*F;c.setLineWidth(.6);c.rect(px-h,py-h,2*h,2*h,stroke=1,fill=0);c.setLineWidth(.9);c.line(px-.35*h,py-.55*h,px-.35*h,py+.55*h);c.line(px+.35*h,py-.55*h,px+.35*h,py+.55*h)
+    def tri(px,py):
+        h=.5*F;c.setLineWidth(.6);p=c.beginPath();p.moveTo(px-h,py-h*.8);p.lineTo(px+h,py-h*.8);p.lineTo(px,py+h);p.close();c.drawPath(p,stroke=1,fill=0)
+    for x,y in [(1.4,32),(20,46.6),(40,17.2),(50,46.6),(78.6,30)]: sq(*P(x,y))
+    for x,y in [(10,46.6),(60,17.2)]: tri(*P(x,y))
+    LX,LY=1700,H-300;c.setFont('Helvetica-Bold',10);c.drawString(LX,LY+30,'ELECTRICAL LEGEND');c.setFont('Helvetica',8)
+    sq(LX+10,LY);c.drawString(LX+30,LY-3,'DUPLEX RECEPTACLE, 18" AFF')
+    tri(LX+10,LY-30);c.drawString(LX+30,LY-33,'DATA OUTLET')
+    c.circle(LX+10,LY-60,.5*F);c.drawString(LX+30,LY-63,'JUNCTION BOX')
 c.setFont('Helvetica-Bold',12);c.drawString(W-300,60,'FIRST FLOOR ELECTRICAL PLAN  1/8" = 1\'-0"')
 c.showPage();c.save();print(out)

@@ -39,6 +39,13 @@ ok('plugs drawn as a picture are read too: 5 found, 1 quad',Q.length===5&&Q.ever
 ok('picture: the light and J-box are not plugs',!Q.some(q=>Math.abs(q.x-15)<2&&Math.abs(q.y-32)<2)&&!Q.some(q=>Math.abs(q.x-55)<2&&Math.abs(q.y-30)<2),Q);
 ok('picture plugs sit where the plain-drawn ones do',P.every(a=>Q.some(q=>Math.abs(q.x-a.x)<=1&&Math.abs(q.y-a.y)<=1)),[P,Q]);
 await p.evaluate(()=>{psFloor.close&&psFloor.close();ps3D.close&&ps3D.close()});
+// another drawing style: square plug symbols, learned from the sheet's own legend
+execSync('python3 '+new URL('./mk_plan.py',import.meta.url).pathname+' /tmp/pdfperf/plan_sq.pdf squares');
+await open('/tmp/pdfperf/plan_sq.pdf');await scan();
+const L=await p.evaluate(()=>psScan3D.SC.plugs.map(q=>({k:q.kind,s:q.src,x:Math.round(q.x/9-30),y:Math.round(q.y/9-30)})));
+ok('square plugs found from the legend (4+ of 5)',L.filter(q=>q.s==='legend').length>=4,L);
+ok('data outlets (triangles), the J-box and the legend itself are not plugs',L.every(q=>[[20,47],[40,17],[50,47],[79,30],[1,32]].some(([x,y])=>Math.abs(q.x-x)<=1&&Math.abs(q.y-y)<=1)),L);
+await p.evaluate(()=>{psFloor.close&&psFloor.close();ps3D.close&&ps3D.close()});
 // a sheet where plugs were counted with the Count tool instead
 await open('/tmp/pdfperf/plan.pdf');
 await p.evaluate(()=>{const it={id:'itR',name:'Duplex receptacle',type:'count'};S.items.push(it);S.meas.push({id:'m1',item:'itR',page:S.page,type:'count',pts:[{x:(30+15)*9,y:(30+47.2)*9}],qty:1});save()});
