@@ -983,7 +983,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script type="text/x-ps-defer">
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-22j');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-22k');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -14210,6 +14210,9 @@ function isName(s){s=s.trim();if(!s||s.length>30)return false;if(/^\d*[A-Z]{1,4}
 const TAGRE=/^[A-Z]{0,2}[-.]?\d{2,4}[A-Z]?(-[A-Z0-9]{1,2})?$/i;
 function roomTags(texts){const T2=(texts||[]).map(t=>({s:t.s.trim(),x:(t.x0+t.x1)/2,y:(t.y0+t.y1)/2,h:t.y1-t.y0}));
  const cand=T2.filter(t=>t.s.length>=3&&TAGRE.test(t.s)&&/\d{2}/.test(t.s)&&!gearOf(t.s)&&!/^\d+[A-Z]$/i.test(t.s)||/^\d{3,4}$/.test(t.s)&&TAGRE.test(t.s));
+ /* not room numbers: sheet and project numbers in the title block (near words like SHEET, PROJECT, ASSET) */
+ const TB=T2.filter(u=>/^(sheet|project|proj\.?|asset|site|drawing|dwg|job|comm\.?|file)\b|sheet (number|no)|project (number|no|#)/i.test(u.s));
+ for(let i=cand.length-1;i>=0;i--){const t=cand[i];if(TB.some(u=>Math.abs(u.y-t.y)<Math.max(u.h,t.h)*4&&t.x>u.x-u.h*2&&t.x-u.x<u.h*30||u.y<t.y&&t.y-u.y<Math.max(u.h,t.h)*5&&Math.abs(u.x-t.x)<u.h*25))cand.splice(i,1)}
  const named=cand.filter(t=>T2.some(u=>u!==t&&/[A-Z]{3,}/i.test(u.s)&&isName(u.s)&&!TAGRE.test(u.s)&&!gearOf(u.s)&&Math.abs(u.x-t.x)<t.h*6&&u.y<t.y-t.h*.4&&u.y>t.y-t.h*3.2&&Math.abs(u.h-t.h)<t.h*.6));
  const cnt={};cand.forEach(t=>{cnt[t.s.toUpperCase()]=(cnt[t.s.toUpperCase()]||0)+1});/* room numbers are (nearly) unique on a sheet; fixture and device types repeat */
  const uq=t=>cnt[t.s.toUpperCase()]<=2;if(named.filter(uq).length<2)return named.filter(uq);const shape=s=>s.replace(/\d/g,'9').replace(/[A-Z]/gi,'A').replace(/-AA?$|-9$/,''),sh=new Set(named.map(t=>shape(t.s))),hs=named.map(t=>t.h).sort((a,b)=>a-b),hm=hs[hs.length>>1];
@@ -14251,6 +14254,39 @@ async function rasterPlugs(box,Kp,onTick){const s=2.5,k3=s*12/Kp,W=Math.round((b
   found.forEach(f=>{const X=f.x+tx,Y=f.y+ty;if(!out.some(o=>Math.hypot(o.X-X,o.Y-Y)<f.r))out.push({X,Y,x:box.x0+X/k3,y:box.y0+Y/k3,kind:f.kind,an:f.an,r:f.r/s})});
   if(onTick)await onTick()}
  return out}
+/* plugs in any drawing style: find the receptacle rows of the sheet's own legend, take the symbol left of each name,
+   and look for that same picture on the plan (the Auto-count matcher, turned both ways) */
+let LGU=[];
+async function legendPlugs(texts,box,Kp){if(!window.psRead||!psRead.legendSymbols||!window.psAuto||!psAuto.core)return[];
+ const bad=/^(provide|connect|install|all|each|verify|see|refer|mount|where|notes?|contractor)\b/i;
+ const NOTREC=/\b(data|tele|phone|comm|tv|catv|cable|speaker|fire|smoke|light|fixture|switch|j-?box|junction|floor box|microphone|av)\b/i,isRec=t=>RECRE.test(t.s)&&!NOTREC.test(t.s);
+ let rows=texts.filter(t=>isRec(t)&&t.s.trim().length>=6&&t.s.trim().length<=60&&!bad.test(t.s.trim())&&!/^["'(*]|=/.test(t.s.trim())&&!/\b(shall|must|be|is|are|per|existing to remain)\b/i.test(t.s));if(window.psScanDbg)psScanDbg.rows=rows.map(t=>[t.s,Math.round(t.x0),Math.round(t.y0)]);/* only rows under a real legend heading; numbered keyed-note lists are not legends */
+ const heads=texts.filter(t=>/legend|symbol(s)?\b/i.test(t.s)&&t.s.trim().length<=60);
+ rows=rows.filter(t=>t.s.trim().length<=45&&!/coordinate|provide|install|contractor|architect|verify/i.test(t.s)&&heads.some(H=>{const h=Math.max(2,H.y1-H.y0);return t.y0>H.y0&&t.y0-H.y0<h*60&&t.x0>H.x0-h*25&&t.x0-H.x0<h*40}));
+ LGU=[];if(!rows.length)return[];
+ const cache={},defs=[],seenB=[];
+ const symLeft=async t=>{const h=Math.max(2,t.y1-t.y0),sz=Math.max(h*6,Kp*4.5),W0=Math.max(h*9,Kp*3),bx={x:t.x0-W0,y:(t.y0+t.y1)/2-sz/2,w:W0-.5,h:sz};let syms=[];try{syms=await psRead.legendSymbols(bx)}catch(er){return null}
+  const yc=(t.y0+t.y1)/2,sm=syms.filter(q=>q.b.x+q.b.w<=t.x0+1&&Math.abs(q.b.y+q.b.h/2-yc)<Math.max(h*.9,q.b.h*.5)).sort((a,b)=>Math.abs(a.b.y+a.b.h/2-yc)-Math.abs(b.b.y+b.b.h/2-yc))[0];if(!sm)return null;const inch=Math.max(sm.b.w,sm.b.h)/Kp*12;const thin=Math.min(sm.b.w,sm.b.h)/Kp*12;return inch>=3&&inch<=30&&thin>=2?sm:null};
+ const t0=Date.now();for(const t of rows.slice(0,8)){if(Date.now()-t0>20000)break;const sm=await symLeft(t);if(!sm||seenB.some(b=>Math.abs(b.x-sm.b.x)<1&&Math.abs(b.y-sm.b.y)<1))continue;seenB.push(sm.b);const nm=t.s;
+  defs.push({rec:true,t,sm,kind:/quad|four|4-?plex/i.test(nm)?'quad':/single/i.test(nm)?'single':'duplex',note:/gfci|gfi|ground.?fault/i.test(nm)?'GFI':/\bwp\b|weather/i.test(nm)?'WP':/usb/i.test(nm)?'USB':''});
+  /* the other rows of the same legend column, so look-alike symbols (data, phone, J-box) can claim their own spots */
+  const h=Math.max(2,t.y1-t.y0);const col=texts.filter(u=>u!==t&&Math.abs(u.x0-t.x0)<h*2&&Math.abs(u.y0-t.y0)<h*30&&!isRec(u)&&u.s.trim().length>=3&&u.s.trim().length<=45).slice(0,8);
+  for(const u of col){const so=await symLeft(u);if(so&&!seenB.some(b=>Math.abs(b.x-so.b.x)<1&&Math.abs(b.y-so.b.y)<1)){seenB.push(so.b);defs.push({rec:false,t:u,sm:so})}}}
+ if(!defs.some(d=>d.rec))return[];
+ /* check each find against the legend picture itself, closer up (any of 4 turns), so wall hatching and look-alikes drop out */
+ const bw=box.x1-box.x0,bh=box.y1-box.y0,kv=Math.min(3,Math.sqrt(12e6/Math.max(1,bw*bh)));let BIG=null;try{BIG=await psRead.renderCrop({x:box.x0,y:box.y0,w:bw,h:bh},kv)}catch(er){BIG=null}
+ const rot=(a,W,H)=>{const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)o[x*H+(H-1-y)]=a[y*W+x];return o};
+ for(const d of defs){try{const T=await psRead.renderCrop(d.sm.b,kv);const R4=[{a:T.a,W:T.W,H:T.H}];for(let i=1;i<4;i++){const p=R4[i-1];R4.push({a:rot(p.a,p.W,p.H),W:p.H,H:p.W})}
+   R4.forEach(t=>{let m=0;for(const v of t.a)m+=v;t.m=m/t.a.length;let q=0;for(const v of t.a)q+=(v-t.m)*(v-t.m);t.q=Math.sqrt(q)});d.T=R4}catch(er){d.T=null}}
+ const verify=(d,f)=>{if(!BIG||!d.T)return 0;let best=0;const cx=(f.x-box.x0)*kv,cy=(f.y-box.y0)*kv;for(const t of d.T){if(t.q<1)continue;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x0=Math.round(cx-t.W/2)+dx,y0=Math.round(cy-t.H/2)+dy;if(x0<0||y0<0||x0+t.W>BIG.W||y0+t.H>BIG.H)continue;
+   let sb=0;for(let y=0;y<t.H;y++){const r=(y0+y)*BIG.W+x0;for(let x=0;x<t.W;x++)sb+=BIG.a[r+x]}const mb=sb/(t.W*t.H);let ab=0,bb=0;for(let y=0;y<t.H;y++){const r=(y0+y)*BIG.W+x0,rt=y*t.W;for(let x=0;x<t.W;x++){const b=BIG.a[r+x]-mb,a=t.a[rt+x]-t.m;ab+=a*b;bb+=b*b}}const v=bb>1?ab/(t.q*Math.sqrt(bb)):0;if(v>best)best=v}}return best};
+ const all=[],used=LGU=defs.map(d=>({x0:d.sm.b.x-Kp,y0:d.sm.b.y-Kp,x1:d.t.x1+Kp,y1:d.sm.b.y+d.sm.b.h+Kp}));
+ for(const d of defs.slice(0,14)){if(Date.now()-t0>90000)break;let m=null;try{m=await psAuto.core(d.sm.b,{quiet:1,rot:true,cache})}catch(er){m=null}if(!m)continue;const hits=m.filter(f=>f.s>=.74&&f.x>=box.x0&&f.x<=box.x1&&f.y>=box.y0&&f.y<=box.y1);if(d.rec&&hits.length>400)continue;hits.sort((a,b)=>b.s-a.s).slice(0,300).forEach(f=>{const v=verify(d,f);if(v>=.6)all.push({f:Object.assign({},f,{s:v}),d})})}
+ if(window.psScanDbg)psScanDbg.lg=defs.map(d=>({n:d.t.s,rec:d.rec,b:d.sm.b,hits:all.filter(a=>a.d===d).length}));
+ /* a plug is never drawn on top of words */const onText=f=>texts.some(t=>f.x>=t.x0&&f.x<=t.x1&&f.y>=t.y0&&f.y<=t.y1);
+ const out=[];all.sort((a,b)=>b.f.s-a.f.s).forEach(({f,d})=>{if(used.some(L=>f.x>=L.x0&&f.x<=L.x1&&f.y>=L.y0&&f.y<=L.y1))return;if(onText(f))return;if(out.some(o=>Math.hypot(o.x-f.x,o.y-f.y)<Math.max(o.r,f.r)*1.2))return;
+  out.push({x:f.x,y:f.y,r:f.r,s:f.s,rec:d.rec,kind:d.kind,note:d.note,an:f.w>f.h*1.15?0:f.h>f.w*1.15?90:0})});
+ return out.filter(o=>o.rec&&o.s>=.72)}
 function findPlugs(cap,pi,tin){const out=[],L=cap.l,cell=Math.max(8,Math.round(24*pi)),G=new Map(),key=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
  L.forEach((g,i)=>{const mx=(g[0][0]+g[1][0])/2,my=(g[0][1]+g[1][1])/2,k=key(mx,my);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(i)});
  const seen=[];for(const [cx,cy,r,filled] of cap.c){if(r<2*pi||r>10*pi)continue;if(seen.some(q=>Math.hypot(q[0]-cx,q[1]-cy)<r*.5))continue;
@@ -14335,7 +14371,9 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
   const bp=base((c.x0+c.x1+1)/2,(c.y0+c.y1+1)/2),r=rooms.find(q=>inPoly(bp[0],bp[1],q.poly));if(r)r.cols.push({x:bp[0],y:bp[1],s:Math.round(Math.max(w,h)/pi)})})}
  rooms.sort((a,b)=>a.cy-b.cy||a.cx-b.cx);
  SC.plugs=(R.cap?findPlugs(R.cap,pi).map(q=>{const bp=base(q.x,q.y);const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-bp[0],t.y-bp[1])<SC.K*2.5);return Object.assign(q,{x:bp[0],y:bp[1],on:true,note:w?w.s.toUpperCase():''})}):[]);
- if(!SC.plugs.length){SC.busy='Looking for plug symbols';bar();await tick();if(SC!==R0)return;try{const rp=await rasterPlugs(box,SC.K,tick);if(SC!==R0)return;rp.forEach(q=>{const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:w?w.s.toUpperCase():'',src:'pic'})})}catch(er){console.warn('plug pictures',er)}}
+ {SC.busy='Reading the legend';bar();await tick();if(SC!==R0)return;try{const lp=await legendPlugs(texts,box,SC.K);if(SC!==R0)return;lp.forEach(q=>{if(SC.plugs.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<SC.K*1.5))return;const w=q.note?null:tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:q.note||(w?w.s.toUpperCase():''),src:'legend'})})}catch(er){console.warn('legend plugs',er)}}
+ /* the legend's own symbols are not plugs in a room */SC.plugs=SC.plugs.filter(q=>!LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1));
+ if(!SC.plugs.length){SC.busy='Looking for plug symbols';bar();await tick();if(SC!==R0)return;try{const rp=await rasterPlugs(box,SC.K,tick);if(SC!==R0)return;rp.forEach(q=>{if(LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1))return;const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:w?w.s.toUpperCase():'',src:'pic'})})}catch(er){console.warn('plug pictures',er)}}
  addCounted();
  SC.tags=tags.map(t=>({s:t.s,x:t.x,y:t.y}));SC.sel=null;SC.mode=null;
  if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;applyKeep();bar();draw();msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
