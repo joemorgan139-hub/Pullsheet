@@ -958,7 +958,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script type="text/x-ps-defer">
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-22a');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-22b');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -9928,7 +9928,7 @@ function facePt(o,face,off,dn,bk){const X=axes(o),c=[o.x,o.y,o.z];off=+off||0;fa
  if(SIDEF(face)){const s=face==='right'?1:-1;return{p:vA(vA([o.x,o.y+o.h-(dn!=null?+dn:6),o.z],vM(X.Rt,s*o.w/2)),vM(X.F,off)),d:vM(X.Rt,s)}}
  return{p:vA(vA([o.x,o.y+o.h,o.z],vM(X.Rt,off)),fb),d:[0,1,0]}}
 /* the corner points of a run before bends are rounded (also used for the middle line of a group) */
-function routePts(run,r){const A=r.objs.find(o=>o.id===run.a),B=run.b?r.objs.find(o=>o.id===run.b):null;if(!A)return null;if(!run._vf&&window.psConnVF){const vf=psConnVF(run,r,A,B);if(vf)return routePts(Object.assign({},run,vf),r)}const hasP=Array.isArray(run.pts)&&run.pts.length;if(!B&&!hasP&&!run.stub)return null;
+function routePts(run,r){if(run.fol&&window.psFollowPts)try{psFollowPts(run,r)}catch(e){console.warn(e)}const A=r.objs.find(o=>o.id===run.a),B=run.b?r.objs.find(o=>o.id===run.b):null;if(!A)return null;if(!run._vf&&window.psConnVF){const vf=psConnVF(run,r,A,B);if(vf)return routePts(Object.assign({},run,vf),r)}const hasP=Array.isArray(run.pts)&&run.pts.length;if(!B&&!hasP&&!run.stub)return null;
  let sa=facePt(A,run.af,run.ao,run.adn,run.ad),sb=B?facePt(B,run.bf,run.bo,run.bdn,run.bd):null;if(run._vf){if(run._vf.a)sa=run._vf.a;if(run._vf.b&&sb)sb=run._vf.b}
  const S=sa.p,S2=OUTF(run.af)?vA(S,vM(sa.d,6)):S,Bp=sb?sb.p:null,B2=sb?(OUTF(run.bf)?vA(Bp,vM(sb.d,6)):Bp):null;
  const ta=S2[1],tb=B2?B2[1]:ta,under=run.af==='bottom'&&(!B||run.bf==='bottom');
@@ -10029,7 +10029,7 @@ function penMove(ev){if(!PEN||!PEN.d0)return;const L=penLast();if(!L)return;cons
  const nm=len>0?(dirName(vN(d))||(Math.abs(d[1])>.5?(d[1]>0?'Up ':'Down ')+Math.round(Math.asin(Math.min(1,Math.abs(d[1])/len))*180/Math.PI)+'°':'Across at an angle')):'';
  penRead(nm+' '+ftin(len)+' · height '+ftin(cand[1]));if(!PEN.raf)PEN.raf=requestAnimationFrame(()=>{if(PEN)PEN.raf=0;scene()})}
 function penRead(t){const el=$$('penRd');if(el)el.textContent=t}
-function penAdd(p){p=p.slice();p[1]=Math.max(-48,Math.min(room().h-1,p[1]));const L=penLast();if(!L||vL(vS(p,L))<1.5)return false;PEN.pts.push(p.map(x=>Math.round(x*2)/2));PEN.cur=null;penWrite();return true}
+function penAdd(p){p=p.slice();p[1]=Math.max(-48,Math.min(room().h-1,p[1]));const L=penLast();if(!L||vL(vS(p,L))<1.5)return false;{const d=vS(p,L),m=Math.max(Math.abs(d[0]),Math.abs(d[1]),Math.abs(d[2])),ang=m<vL(d)*.999;if(ang)PEN.pts.push(p.map(x=>Math.round(x*1000)/1000));else{/* straight along one axis: keep the other two exactly in line with the last point */const ax=[0,1,2].find(k=>Math.abs(d[k])===m),q=L.slice();q[ax]=Math.round(p[ax]*2)/2;PEN.pts.push(q)}}PEN.cur=null;penWrite();return true}
 function penUp(){if(!PEN)return;const c=PEN.cur;PEN.d0=null;if(c)penAdd(c);PEN.cur=null;scene();side()}
 function penType(dk){const el=$$('penLen');const x=parseIn(ftNum(el&&el.value),null);if(x==null||x<=0){msg('Type a length, like 4 or 3\'-6".',true);return}const L=penLast();let d=DIRS[dk];
  if(dk==='on'){if(!PEN.pts.length){d=penTarget()&&facePt(obj(penTarget().a),PEN.kind==='bank'?penTarget().face:penTarget().af).d}else d=vN(vS(L,PEN.pts.length>1?PEN.pts[PEN.pts.length-2]:penStartPt()))}
@@ -10270,10 +10270,11 @@ function labels(){const lb=$$('r3lb');if(!lb||!V)return;const r=room(),c=$$('r3c
 function pointer(cv){const P=new Map();let mode=null,st=null,drag=null,moved=false,pinch=null;const T=V.T,rc=new T.Raycaster(),ndc=new T.Vector2();
  const at=ev=>{const b=cv.getBoundingClientRect();ndc.set((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1);rc.setFromCamera(ndc,V.cam);return rc};
  const floorAt=(ev,y)=>{const ray=at(ev).ray,pl=new T.Plane(new T.Vector3(0,1,0),-(y||0)),p=new T.Vector3();return ray.intersectPlane(pl,p)?p:null};
+ cv.addEventListener('mousedown',ev=>{if(ev.button===1)ev.preventDefault()});
  cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture(ev.pointerId);P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});moved=false;
   if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:V.dist,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};drag=null;mode='pinch';return}
-  st={x:ev.clientX,y:ev.clientY,yaw:V.yaw,pit:V.pit};const rot=TOOL==='pen'&&(ev.button===2||ev.altKey);mode=rot?'orbit':(ev.button===2||ev.shiftKey||ev.button===1)?'pan':'orbit';if(TOOL==='pen'&&mode==='orbit'&&!rot){mode='pen';penDown(ev)}
-  if(mode==='orbit'&&!TOOL){const hits=at(ev).intersectObjects(V.meshes,false);const h=hits.find(x=>x.object.userData.id);if(h){const o=obj(h.object.userData.id);if(o&&o.id===SEL){const p=floorAt(ev,0);if(p){drag={o,dx:o.x-p.x,dz:o.z-p.z,snapped:false};mode='drag'}}}}});
+  st={x:ev.clientX,y:ev.clientY,yaw:V.yaw,pit:V.pit};/* Shift + middle drag always turns the camera; while drawing, right-drag or Alt-drag too */const rot=(ev.button===1&&ev.shiftKey)||(TOOL==='pen'&&(ev.button===2||ev.altKey));mode=rot?'orbit':(ev.button===2||ev.shiftKey||ev.button===1)?'pan':'orbit';if(TOOL==='pen'&&mode==='orbit'&&!rot){mode='pen';penDown(ev)}
+  if(mode==='orbit'&&!TOOL&&!rot){const hits=at(ev).intersectObjects(V.meshes,false);const h=hits.find(x=>x.object.userData.id);if(h){const o=obj(h.object.userData.id);if(o&&o.id===SEL){const p=floorAt(ev,0);if(p){drag={o,dx:o.x-p.x,dz:o.z-p.z,snapped:false};mode='drag'}}}}});
  cv.addEventListener('pointermove',ev=>{if(!P.has(ev.pointerId))return;const pv=P.get(ev.pointerId);P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   if(mode==='pinch'&&P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);V.dist=Math.max(24,Math.min(V.dmax||8000,pinch.dist*pinch.d/Math.max(d,1)));const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;moved=true;draw3();return}
   if(!st)return;const dx=ev.clientX-st.x,dy=ev.clientY-st.y;if(Math.hypot(dx,dy)>4)moved=true;if(!moved)return;
@@ -13524,7 +13525,7 @@ addEventListener('pointerup',ev=>{const T0=TP;TP=null;if(!T0||ev.pointerId!==T0.
 function hook(){const C=window.psCAD;if(!C||C._ko)return false;C._ko=1;const a0=C.after;C.after=function(g,r){const x=a0.apply(this,arguments);try{after(g,r)}catch(e){console.warn(e)}return x};
  const s0=C.side;C.side=function(sd,r,h){let x=s0.apply(this,arguments);try{const ps=P(),o=sd==='sel'&&ps.SEL&&ps.obj(ps.SEL);if(o&&K.o===o.id)x=card(o,r)+x}catch(e){console.warn(e)}return x};return true}
 if(!hook())addEventListener('load',hook);
-window.psKO={fixStack,landOnKOs,runAll,togMulti,get KOM(){return KOM},CONS,conName,fakeRun,zoomOpen,zoomClose,get ZM(){return ZM},faceOfHit,K,HOLE,STRUT,wallGap,strutD,strutPlace,strutOff,addKO,find,toRun,freeSpot,taken,kPt,get KD(){return KD},get KOP(){return KOP}};
+window.psKO={fixStack,landOnKOs,runAll,togMulti,get KOM(){return KOM},clearKOM(){KOM=null},CONS,conName,fakeRun,zoomOpen,zoomClose,get ZM(){return ZM},faceOfHit,K,HOLE,STRUT,wallGap,strutD,strutPlace,strutOff,addKO,find,toRun,freeSpot,taken,kPt,get KD(){return KD},get KOP(){return KOP}};
 })();
 </script>
 <script type="text/x-ps-defer">/* ===== True-size connectors and couplings for the 3D room (beta09j, test copy).
@@ -13644,9 +13645,9 @@ window.psPenX=(g,pts,PEN,cyl)=>{const ps=P(),T=ps.V.T,L=pts[pts.length-1],s=sz()
  /* the pipe drawn so far: small round marks on each corner */
  pts.forEach((p,i)=>{if(!i)return;const m=new T.Mesh(new T.CylinderGeometry(s*.22,s*.22,s*.22,16),M(i===pts.length-1?0xe8590c:0xf59f00));m.position.set(...p);m.raycast=()=>{};m.renderOrder=9;g.add(m);if(i<pts.length-1)H.corners.push(i)});
  /* six pull arrows at the end */
- AX.forEach(([k,v,c])=>{if(k==='down'&&L[1]<=-47)return;const a=vA(L,vM(v,s*.35)),b=vA(L,vM(v,s*1.15)),tip=vA(L,vM(v,s*1.6));
+ arrowSet(pts).forEach(([k,v,c,nm])=>{if(k==='down'&&L[1]<=-47)return;const a=vA(L,vM(v,s*.35)),b=vA(L,vM(v,s*1.15)),tip=vA(L,vM(v,s*1.6));
   const sh=cyl(a,b,s*.07,M(c));const cone=new T.Mesh(new T.CylinderGeometry(0,s*.2,s*.45,14),M(c));cone.position.set(...vA(L,vM(v,s*1.37)));cone.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...v));cone.raycast=()=>{};cone.renderOrder=10;g.add(cone);
-  H.arrows.push({k,v,tip})});
+  H.arrows.push({k,v,tip,nm})});
  /* turn ring around the end of the last level piece */
  const lp=lastPiece(pts);if(lp&&PEN.pts.length&&Math.abs(lp.d[1])<.01*lp.len){const R=s*.95,ring=new T.Mesh(new T.TorusGeometry(R,s*.06,8,48),M(0xe8590c));ring.position.set(...L);ring.rotation.x=Math.PI/2;ring.raycast=()=>{};ring.renderOrder=10;g.add(ring);
   [0,Math.PI].forEach(t=>{const p=vA(L,[Math.cos(t)*R,0,Math.sin(t)*R]),c=new T.Mesh(new T.CylinderGeometry(0,s*.16,s*.34,12),M(0xe8590c));c.position.set(...p);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-Math.sin(t),0,Math.cos(t)));c.raycast=()=>{};c.renderOrder=10;g.add(c)});H.ring={c:L,R}}
@@ -13658,6 +13659,14 @@ window.psPenX=(g,pts,PEN,cyl)=>{const ps=P(),T=ps.V.T,L=pts[pts.length-1],s=sz()
 function landList(){const ps=P(),rd=$$('penRd');if(!rd||ps.TOOL!=='pen')return;const t=target(),h=t?psLandBtns(t,ps.room()):'';let d=rd.parentNode.querySelector('.pnlandw');if(!d){d=document.createElement('div');d.className='pnlandw';rd.parentNode.insertBefore(d,rd)}if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h}}
 /* labels on the green targets */
 const pl0=window.psLabX;window.psLabX=function(lb,r,V){if(pl0)try{pl0(lb,r,V)}catch(e){}const ps=P();if(!H||!H.tg||ps.TOOL!=='pen'||!ps.PEN)return;const c=$$('r3c');if(!c)return;let h='';H.tg.forEach(x=>{const v=new V.T.Vector3(...x.at).project(V.cam);if(v.z>1)return;h+='<span class="lnlab" style="left:'+((v.x+1)/2*c.clientWidth)+'px;top:'+((1-v.y)/2*c.clientHeight-26)+'px">Land on '+ps.esc(x.k.n)+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
+/* bend angle while drawing: 90 = square arrows; 45/30/22.5/15/10 = arrows bent that much off the last piece */
+const ANGS=[90,45,30,22.5,15,10];
+function ang(){const a=+localStorage.getItem('ps3d:penang');return ANGS.includes(a)?a:90}
+const vX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function arrowSet(pts){const A=ang();if(A===90||pts.length<2)return AX.map(([k,v,c])=>[k,v,c,null]);const L=pts[pts.length-1],h=vN(vS(L,pts[pts.length-2]));
+ let up=Math.abs(h[1])>.9?[0,0,-1]:[0,1,0];up=vN(vS(up,vM(h,dot3(up,h))));const rt=Math.abs(h[1])>.9?[1,0,0]:vN(vX(h,up)),t=A*Math.PI/180,c=Math.cos(t),sn=Math.sin(t),mk=u=>vN(vA(vM(h,c),vM(u,sn)));const ud=Math.abs(h[1])>.9;
+ return [['ahead',h,0xe8590c,'Straight on'],['up',mk(up),0x2b8a3e,(ud?'Back ':'Up ')+A+'°'],['down',mk(vM(up,-1)),0x2b8a3e,(ud?'Front ':'Down ')+A+'°'],['right',mk(rt),0xd6336c,'Right '+A+'°'],['left',mk(vM(rt,-1)),0xd6336c,'Left '+A+'°']]}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 /* screen position of a room point */
 function scr(p,cv){const V=P().V,b=cv.getBoundingClientRect(),v=new V.T.Vector3(...p).project(V.cam);return v.z>1?null:[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]}
 function hit(ev,cv){if(!H)return null;let best=null;const take=(d,o)=>{if(d<=26&&(!best||d<best.d))best=Object.assign({d},o)};
@@ -13667,6 +13676,9 @@ function hit(ev,cv){if(!H)return null;let best=null;const take=(d,o)=>{if(d<=26&
  if(!best){const ps=P(),r=ps.room(),t=target();if(r&&t&&window.psKO)r.objs.forEach(o=>(o.kos||[]).forEach(k=>{if(t.ako===k.id)return;const E=landPt(o,k,t);if(!E)return;const q=scr(E.at,cv);if(q){const d=Math.hypot(q[0]-ev.clientX,q[1]-ev.clientY);if(d<=24&&(!best||d<best.d))best={d,t:'land',o,k}}}))}
  return best}
 /* where a run being drawn lands on a knockout: the connector's outlet (flex 45/90 on a flex run) or the knockout */
+/* auto lock-in: a pull that ends within 12" of an open knockout or connector lines up and lands on it */
+function lockOn(){return localStorage.getItem('ps3d:autolock')!=='0'}
+function lockNear(p){if(!lockOn()||!p)return null;const t=target();if(!t||P().PEN.kind==='bank')return null;let best=null;cands(t).forEach(c=>{const E=landPt(c.o,c.k,t);if(!E)return;const w=vS(p,E.p),al=w[0]*E.d[0]+w[1]*E.d[1]+w[2]*E.d[2],lat=vL(vS(w,vM(E.d,al))),d=Math.min(vL(w),al>=0&&al<=120&&lat<=3?lat:1e9);if(d<=12&&(!best||d<best.d))best={o:c.o,k:c.k,d}});return best}
 function landPt(o,k,t){const ps=P(),r=ps.room(),fx=t.t==='FMC'||t.t==='LFMC';
  if(k.con&&(k.con.k==='90'||k.con.k==='45')&&window.psFit){const G=psFit.geo(psKO.fakeRun(o,k),r,'a');if(G&&G.out){if(fx)return{p:G.out,d:G.od,at:G.out,con:1};return{p:G.E.q.p,d:G.E.q.d,at:G.out,flexOnly:1}}}
  const q=psKO.kPt(o,k);return{p:q.p,d:q.d,at:q.p}}
@@ -13695,7 +13707,7 @@ function write(){const ps=P(),PEN=ps.PEN,t=target();if(!t)return;t.pts=PEN.pts.m
 /* snap points along the pull: walls (pipe on 1-5/8" strut), ceiling, tops and sides of gear and strut,
    and lining up with a green target so the next bend comes in square */
 function odOf(t){const ps=P(),size=(t&&t.size)||'3/4"';return (window.psCE&&psCE.od)?psCE.od(size,(t&&t.t)||'EMT'):((ps.OD||{})[size]||1)}
-function snapLen(L,v,raw,cv){const ps=P(),r=ps.room(),t=target();if(!r)return null;const od=odOf(t),ax=Math.abs(v[0])>.5?0:Math.abs(v[1])>.5?1:2,sg=v[ax]>0?1:-1,C=[];
+function snapLen(L,v,raw,cv){const ps=P(),r=ps.room(),t=target();if(!r)return null;if(Math.max(Math.abs(v[0]),Math.abs(v[1]),Math.abs(v[2]))<.999)return null;const od=odOf(t),ax=Math.abs(v[0])>.5?0:Math.abs(v[1])>.5?1:2,sg=v[ax]>0?1:-1,C=[];
  const add=(coord,why)=>{const l=(coord-L[ax])*sg;if(l>1)C.push({len:l,why})};
  if(ax===1){add(r.h-1.625-od/2,'on strut at the ceiling');add(r.h-od/2-.5,'at the ceiling')}
  else{const poly=Array.isArray(r.pts)&&r.pts.length>=3?r.pts:[[0,0],[r.w,0],[r.w,r.l],[0,r.l]];const dx=ax===0?sg:0,dz=ax===2?sg:0;let best=null;
@@ -13719,7 +13731,7 @@ addEventListener('pointerdown',ev=>{const ps=P();if(!ps||ps.TOOL!=='pen'||!ps.PE
  DR={id:ev.pointerId,cv,h,x:ev.clientX,y:ev.clientY,pts0:ps.PEN.pts.map(p=>p.slice())}},true);
 addEventListener('pointermove',ev=>{if(!DR||ev.pointerId!==DR.id)return;ev.stopPropagation();const ps=P(),PEN=ps.PEN;if(!PEN){DR=null;return}const D=[ev.clientX-DR.x,ev.clientY-DR.y],h=DR.h;if(Math.hypot(D[0],D[1])<3)return;DR.moved=true;if(h.t==='land')return;
  const say=t=>{const el=$$('penRd');if(el)el.textContent=t};
- if(h.t==='pull'){const L=H.L,t0=DR.t0!=null?DR.t0:(DR.t0=onLine({clientX:DR.x,clientY:DR.y},DR.cv,L,h.a.v)),t1=onLine(ev,DR.cv,L,h.a.v),raw=Math.max(0,t1!=null&&t0!=null?t1-t0:along(D,L,h.a.v,DR.cv)),sn=window.psSnapOff?null:snapLen(L,h.a.v,raw,DR.cv);let len=sn?sn.len:Math.max(0,r2(raw));let hit=null;if(window.psNoHit){hit=psNoHit(L,h.a.v,len,target());if(hit){len=hit.len;H.snap=null}}if(len<.5){PEN.cur=null;H.snap=null;ps.scene();return}let c=vA(L,vM(h.a.v,len));c[1]=Math.max(-48,Math.min(ps.room().h-1,c[1]));PEN.cur=sn?c.map(x=>Math.round(x*1000)/1000):c.map(r2);H.snap=sn&&!hit?{p:PEN.cur.slice(),why:sn.why}:null;say(NM[h.a.k]+' '+ps.ftin(len)+' · height '+ps.ftin(PEN.cur[1])+(hit?' · stops before '+(window.psTag?psTag(hit.who,ps.room()):'a pipe')+' (would hit it)':sn?' · ✓ '+sn.why:''));ps.scene();return}
+ if(h.t==='pull'){const L=H.L,t0=DR.t0!=null?DR.t0:(DR.t0=onLine({clientX:DR.x,clientY:DR.y},DR.cv,L,h.a.v)),t1=onLine(ev,DR.cv,L,h.a.v),raw=Math.max(0,t1!=null&&t0!=null?t1-t0:along(D,L,h.a.v,DR.cv)),sn=window.psSnapOff?null:snapLen(L,h.a.v,raw,DR.cv);let len=sn?sn.len:Math.max(0,r2(raw));let hit=null;if(window.psNoHit){hit=psNoHit(L,h.a.v,len,target());if(hit){len=hit.len;H.snap=null}}if(len<.5){PEN.cur=null;H.snap=null;ps.scene();return}let c=vA(L,vM(h.a.v,len));c[1]=Math.max(-48,Math.min(ps.room().h-1,c[1]));const angled=Math.max(Math.abs(h.a.v[0]),Math.abs(h.a.v[1]),Math.abs(h.a.v[2]))<.999;if(angled&&!sn){len=Math.round(len*4)/4;c=vA(L,vM(h.a.v,len));c[1]=Math.max(-48,Math.min(ps.room().h-1,c[1]))}PEN.cur=sn||angled?c.map(x=>Math.round(x*1000)/1000):c.map(r2);H.snap=sn&&!hit?{p:PEN.cur.slice(),why:sn.why}:null;const LK=lockNear(PEN.cur);say((h.a.nm||NM[h.a.k])+' '+ps.ftin(len)+' · height '+ps.ftin(PEN.cur[1])+(LK?' · let go to lock on '+LK.k.n:hit?' · stops before '+(window.psTag?psTag(hit.who,ps.room()):'a pipe')+' (would hit it)':sn?' · ✓ '+sn.why:''));ps.scene();return}
  if(h.t==='corner'){const i=h.i,P0=DR.pts0,prev=i>1?P0[i-2]:H.pts[0],u=vN(vS(P0[i-1],prev)),len0=vL(vS(P0[i-1],prev)),c0=DR.t0!=null?DR.t0:(DR.t0=onLine({clientX:DR.x,clientY:DR.y},DR.cv,P0[i-1],u)),c1=onLine(ev,DR.cv,P0[i-1],u),dl=r2(c1!=null&&c0!=null?c1-c0:along(D,P0[i-1],u,DR.cv)),nl=Math.max(1,len0+dl),sh=vM(u,nl-len0);
   for(let j=i-1;j<P0.length;j++)PEN.pts[j]=vA(P0[j],sh).map(r2);write();say('That piece is now '+ps.ftin(nl)+' long');ps.scene();return}
  if(h.t==='turn'){const V=ps.V,T=V.T,b=DR.cv.getBoundingClientRect(),rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1),V.cam);
@@ -13727,7 +13739,7 @@ addEventListener('pointermove',ev=>{if(!DR||ev.pointerId!==DR.id)return;ev.stopP
   let ang=Math.atan2(q.z-A[2],q.x-A[0]);const step=PEN.free?Math.PI/12:Math.PI/2;ang=Math.round(ang/step)*step;const nb=[A[0]+Math.cos(ang)*len,B[1],A[2]+Math.sin(ang)*len].map(r2);PEN.pts[n-1]=nb;write();
   say('Turned to '+Math.round(((-ang*180/Math.PI)%360+360)%360)+'°'+(PEN.free?'':' (90s only: tap Any angle for 15° steps)'));ps.scene()}},true);
 function end(ev){if(!DR||ev.pointerId!==DR.id)return;ev.stopPropagation();const ps=P(),PEN=ps.PEN,h=DR.h,moved=DR.moved;DR=null;if(!PEN)return;if(h.t==='land'){if(!moved)land(h.o,h.k);return}
- if(h.t==='pull'&&PEN.cur){ps.penAdd(PEN.cur);PEN.cur=null}else if(!moved&&h.t==='pull'){const el=$$('penLen'),x=el&&ps.parseIn(ps.ftNum(el.value),null);if(x>0){ps.penAdd(vA(H.L,vM(h.a.v,x)).map(r2))}else ps.tip('Press the arrow and pull, or type a length first.')}
+ if(h.t==='pull'&&PEN.cur){const LK=lockNear(PEN.cur);ps.penAdd(PEN.cur);PEN.cur=null;if(LK){H&&(H.L=PEN.pts[PEN.pts.length-1],H.pts=[H.pts[0]].concat(PEN.pts));land(LK.o,LK.k);ps.tip('Locked on '+LK.k.n+' of '+(LK.o.name||'the box')+'.');setTimeout(()=>ps.tip(''),3000);ps.scene();ps.side();return}}else if(!moved&&h.t==='pull'){const el=$$('penLen'),x=el&&ps.parseIn(ps.ftNum(el.value),null);if(x>0){ps.penAdd(vA(H.L,vM(h.a.v,x)).map(v=>Math.round(v*1000)/1000))}else ps.tip('Press the arrow and pull, or type a length first.')}
  ps.scene();ps.side()}
 addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
 /* the drawing card: say what the arrows do */
@@ -13748,11 +13760,15 @@ const dcss=document.createElement('style');dcss.textContent='#r3draw{position:ab
 function drawBar(){const cv=$$('r3c');if(!cv||!cv.parentNode)return null;let d=$$('r3draw');if(!d||d.parentNode!==cv.parentNode){if(d&&d.parentNode)d.parentNode.removeChild(d);d=document.createElement('div');d.id='r3draw';cv.parentNode.appendChild(d)}return d}
 setInterval(()=>{const ps=P();if(!ps||!$$('r3c'))return;const d=drawBar();if(!d)return;const on=ps.TOOL==='pen'&&!!ps.PEN;d.style.display=on?'flex':'none';const v=$$('r3v');if(v)v.classList.toggle('r3drawing',on);if(!on){d.dataset.h='';d.dataset.tc='';return}if(!d.dataset.tc){d.dataset.tc=1;ps.tip('')}
  const t=target(),C=cands(t),n=ps.PEN.pts.length,hint=n?'Pull another arrow, or land on a green target.':'Pull an arrow at the end of the pipe.';
- const h='<button data-hd="undo"'+(n?'':' disabled')+'>↶ Undo last</button>'+(C.length===1?'<button class="ok" data-hland="'+C[0].o.id+':'+C[0].k.id+'">⊕ Land on '+P().esc(C[0].k.n)+'</button>':C.length>1?'<button class="ok" data-hd="landlist">⊕ Land on…</button>':'')+'<button class="dn" data-hd="done">Done</button>';
+ const AG='<span class="angb"><span class="al">Bend</span>'+ANGS.map(a=>'<button data-hang="'+a+'"'+(ang()===a?' class="on"':'')+'>'+a+'°</button>').join('')+'</span>';
+ const h=AG+'<button data-hd="undo"'+(n?'':' disabled')+'>↶ Undo last</button>'+(C.length===1?'<button class="ok" data-hland="'+C[0].o.id+':'+C[0].k.id+'">⊕ Land on '+P().esc(C[0].k.n)+'</button>':C.length>1?'<button class="ok" data-hd="landlist">⊕ Land on…</button>':'')+'<button data-hlock class="'+(lockOn()?'on':'')+'" title="Lands by itself when you let go within 12 inches of an open knockout, or right in line over it">'+(lockOn()?'🔒 Auto lock: on':'Auto lock: off')+'</button><button class="dn" data-hd="done">Done</button>';
  if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h}},250);
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-hd]');if(!b)return;ev.preventDefault();ev.stopPropagation();const ps=P(),v=$$('r3v'),cl=sel=>{const x=v&&v.querySelector(sel);if(x)x.click()};const a=b.dataset.hd;
  if(a==='undo')cl('[data-r3a="pundo"]');else if(a==='done')cl('[data-r3a="pend"]');else if(a==='landlist'){const x=v&&v.querySelector('.pnland');if(x){x.scrollIntoView({block:'center'});x.style.outline='3px solid #2b8a3e';setTimeout(()=>x.style.outline='',1200)}}},true);
-window.psHand={snapLen,get H(){return H},hit,land,landPt,landRun,cands,sqPath};
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-hlock]');if(!b)return;ev.preventDefault();ev.stopPropagation();localStorage.setItem('ps3d:autolock',lockOn()?'0':'1');P().tip(lockOn()?'Auto lock on: pull near a knockout and let go, it lines up and lands.':'Auto lock off: use Land on to finish.');setTimeout(()=>P().tip(''),2500)},true);
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-hang]');if(!b)return;ev.preventDefault();ev.stopPropagation();localStorage.setItem('ps3d:penang',b.dataset.hang);const ps=P();ps.tip(+b.dataset.hang===90?'Square bends: arrows go straight up, down and across.':'Arrows now bend '+b.dataset.hang+'° off the last piece. Pull one.');setTimeout(()=>ps.tip(''),2500);ps.scene()},true);
+const acss=document.createElement('style');acss.textContent='#r3draw{flex-wrap:wrap;max-width:calc(100% - 200px)}#r3draw .angb{display:flex;gap:4px;align-items:center;flex-basis:100%}#r3draw .angb .al{font:700 13px system-ui;color:#495057;margin-right:4px}#r3draw .angb button{min-height:48px;padding:0 10px;font-size:15px}#r3draw [data-hlock].on{background:#e6f4ea;border-color:#2b8a3e;color:#1e6b30}#r3draw .angb button.on{background:#e8590c;color:#fff;border-color:#b54708}';document.head.appendChild(acss);
+window.psHand={ang,arrowSet,snapLen,get H(){return H},hit,land,landPt,landRun,cands,sqPath};
 })();
 </script>
 <script type="text/x-ps-defer">/* ===== Bend list for each run (beta09m, test copy).
@@ -13940,6 +13956,45 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 document.addEventListener('pointerdown',ev=>{if(ev.target&&ev.target.id==='r3c')CQ.open=false},true);
 const cqcss=document.createElement('style');cqcss.textContent='#r3v .ckq{margin-top:8px}#r3v .ckq button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #c9ced4;background:#fff;font:700 15px system-ui;cursor:pointer}#r3v .ckq button.on{background:#1d6fd6;color:#fff;border-color:#1557a8}#r3v .ckchip{display:inline-block;background:#e7f0fb;border:1px solid #1d6fd6;color:#1557a8;border-radius:8px;padding:2px 8px;font-weight:700;margin-right:4px}';document.head.appendChild(cqcss);
 window.psJog={apply1,group,F,straights,DIRS};
+})();
+</script>
+<script type="text/x-ps-defer">/* 066 group hand drawing (beta09q): with several knockouts picked, "Draw the path myself" draws all of them.
+   The first pipe is drawn with the arrows; the others (run.fol = lead id) follow it side by side,
+   offset at the knockout spacing through every bend. Landing the lead lands the others on the
+   nearest open knockouts of the same face. Drawing one of them by itself frees it from the lead. */
+(function(){
+const P=()=>window.ps3D;
+const vN=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]},vS=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vA=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],vM=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],vL=a=>Math.hypot(a[0],a[1],a[2]);
+const rd=p=>p.map(x=>Math.round(x*1000)/1000);
+function startPt(ps,A,t){const f=ps.facePt(A,t.af,t.ao,t.adn,t.ad);return ps.OUTF(t.af)?vA(f.p,vM(f.d,6)):f.p}
+let busy=false;
+function pre(run,lead,src,ps,A){const SL=startPt(ps,A,lead),SR=startPt(ps,A,run);return src.length?ps.offsetPath([SL].concat(src),vS(SR,SL)).pts.slice(1).map(rd):[]}
+window.psFollowPts=function(run,r){const ps=P();if(!ps||busy)return;const PEN=ps.PEN;if(PEN&&PEN.id===run.id){delete run.fol;return}
+ const lead=r.runs.find(x=>x.id===run.fol);if(!lead||lead.a!==run.a){delete run.fol;return}const A=r.objs.find(o=>o.id===run.a);if(!A)return;
+ const landed=lead.bko&&lead.b;if(!landed)lead._lp=(lead.pts||[]).length;const src=landed&&lead._lp!=null?lead.pts.slice(0,lead._lp):(lead.pts||[]);
+ run.rt='direct';run.pts=pre(run,lead,src,ps,A);if(landed&&!lead._gl){lead._gl=1;setTimeout(()=>finish(lead),0)}};
+function tie(t,o,k){t.rt='direct';t.b=o.id;t.bf=k.f;t.bo=k.o;if(k.f==='top'||k.f==='bottom'){t.bd=k.d;delete t.bdn}else{t.bdn=k.dn;delete t.bd}t.bko=k.id;if(k.con){t.cb=k.con.k;if(k.con.w)t.cbw=k.con.w;else delete t.cbw}}
+function perms(a){if(a.length<2)return[a];const o=[];a.forEach((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).forEach(q=>o.push([x].concat(q))));return o}
+/* the lead landed: land the whole group on the nearest open knockouts of that face, in the order that keeps the pipes from crossing */
+function finish(lead){const ps=P(),r=ps.room();delete lead._gl;if(!r||!window.psHand)return;const B=ps.obj(lead.b),k0=B&&(B.kos||[]).find(k=>k.id===lead.bko),A=ps.obj(lead.a);if(!k0||!A)return;
+ const F=r.runs.filter(x=>x.fol===lead.id);if(!F.length)return;const G=[lead].concat(F),src=lead.pts.slice(0,lead._lp!=null?lead._lp:lead.pts.length);
+ const P0=G.map(t=>t===lead?src.map(p=>p.slice()):pre(t,lead,src,ps,A));
+ const used=k=>r.runs.some(x=>!G.includes(x)&&(x.ako===k.id||x.bko===k.id));
+ const ks=[k0].concat((B.kos||[]).filter(k=>k!==k0&&k.f===k0.f&&!used(k)).sort((a,b)=>Math.abs((+a.o||0)-(+k0.o||0))-Math.abs((+b.o||0)-(+k0.o||0)))).slice(0,G.length);
+ const n=Math.min(G.length,ks.length);busy=true;let best=null;
+ try{const save=G.map(t=>JSON.stringify(t));const set=(asg)=>{G.forEach((t,i)=>{Object.assign(t,JSON.parse(save[i]));delete t.fol;const k=asg[i];let pts=P0[i].map(p=>p.slice());if(k){const E=psHand.landPt(B,k,t);if(E){const L=pts.length?pts[pts.length-1]:startPt(ps,A,t),pd=pts.length>1?vN(vS(L,pts[pts.length-2])):null;pts=pts.concat(psHand.sqPath(L,pd,E));tie(t,B,k)}}else{delete t.b;delete t.bko}t.pts=pts;t.rt='direct'})};
+  const idx=G.map((_,i)=>i);perms(idx).slice(0,120).forEach(pm=>{const asg=G.map((_,i)=>pm[i]<n?ks[pm[i]]:null);set(asg);let sc=0;try{sc=window.psOfs?psOfs.overlaps(r).filter(o=>G.some(t=>t.id===o.a)&&G.some(t=>t.id===o.b)).length:0}catch(e){}
+   G.forEach(t=>{try{sc+=((ps.route(t,r)||{degs:[]}).degs.length)*.01}catch(e){}});if(asg[0]!==k0)sc+=.001;if(!best||sc<best.sc)best={sc,asg}});
+  set(best.asg)}catch(e){console.warn(e)}finally{busy=false}
+ G.forEach(t=>{delete t._lp});ps.save();ps.scene();ps.side();const left=G.filter(t=>!t.bko).length;
+ ps.tip(left?left+' pipe'+(left>1?'s':'')+' had no open knockout on '+(B.name||'that box')+' and end next to the others.':'All '+G.length+' pipes lined up and landed on '+(B.name||'the box')+'.');setTimeout(()=>ps.tip(''),4000)}
+/* start: the pen run made while several knockouts are picked becomes the lead, the rest follow it */
+const nr0=window.psNewRun;window.psNewRun=function(run,r,pen){const M=window.psKO&&psKO.KOM;const x=nr0?nr0.apply(this,arguments):undefined;
+ if(pen&&M&&!run.b&&run.a===M.o&&run.ako===M.ids[0]){const ps=P(),gid='g'+ps.uid();run.grp=gid;let n=1;
+  M.ids.slice(1).forEach(id=>{const F=psKO.find(r,id);if(!F||r.runs.some(q=>q.ako===id||q.bko===id))return;const r2={id:ps.uid(),a:run.a,b:null,size:F.k.size,t:run.t,wires:[],rt:'direct',pts:[],fol:run.id,grp:gid};psKO.toRun(r2,F.k);r.runs.push(r2);n++});
+  psKO.K.multi=[];if(psKO.clearKOM)psKO.clearKOM();ps.tip('Drawing '+n+' pipes together: pull the arrows for the first, the others follow side by side.');setTimeout(()=>ps.tip(''),4000)}
+ return x};
+window.psGDraw={finish};
 })();
 </script>
 </body>
