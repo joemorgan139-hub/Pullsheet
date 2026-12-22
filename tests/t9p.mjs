@@ -1,0 +1,63 @@
+// beta09p: offsets added to a whole group of runs stay parallel (touch, iPad size)
+import {chromium} from 'playwright-core';
+const F=process.argv[2];const P4='/tmp/pdf4/node_modules/pdfjs-dist/';const SHOT=process.argv[3];
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const c=await b.newContext({viewport:{width:1180,height:820},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office')});
+const js={'Content-Type':'text/javascript','Access-Control-Allow-Origin':'*'};
+await c.route(/^https:\/\/(cdnjs|cdn\.jsdelivr)/,r=>{const u=r.request().url();let m;if((m=u.match(/pdf\.js\/4\.10\.38\/(pdf(?:\.worker)?\.min\.mjs)$/)))return r.fulfill({path:P4+'build/'+m[1],headers:js});return r.abort()});
+await c.route(/^https:\/\/(?!(cdnjs|cdn\.jsdelivr))/,r=>r.abort());
+await c.route('http://localhost:9911/**',r=>r.fulfill({path:F,contentType:'text/html'}));
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:9911/i.html');await p.waitForFunction(()=>window.ps3D&&window.psEasy3D&&window.psKO,null,{timeout:30000});
+let pass=0,fail=0;const ok=(n,v,x)=>{if(v){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,700))}};
+const ev=(f,a)=>p.evaluate(f,a),W=(t=150)=>p.waitForTimeout(t);
+const ids=await ev(()=>{const rm=ps3D.newRoom('Bend room',360,240,120);ps3D.close();ps3D.open(rm.id);rm.objs=[];rm.doors=[];rm.runs=[];
+ const add=(t,o)=>{ps3D.addObj(t);Object.assign(rm.objs[rm.objs.length-1],o);return rm.objs[rm.objs.length-1]};
+ const A=add('panel',{x:60,name:'LP-1'}),B=add('jbox',{x:220,y:84,name:'JB-1'});B.z=A.z;
+ ps3D.view('3d');const V=ps3D.V;V.tgt.set(140,85,30);V.dist=280;V.yaw=-.3;V.pit=.2;ps3D.select(A.id);return{A:A.id,B:B.id}});await W(300);
+const scr=id=>ev(id=>{const V=ps3D.V,T=V.T,o=ps3D.obj(id),cv=document.getElementById('r3c'),bb=cv.getBoundingClientRect(),v=new T.Vector3(o.x,o.y+o.h/2,o.z).project(V.cam);return[(v.x+1)/2*bb.width+bb.left,(1-v.y)/2*bb.height+bb.top]},id);
+const tap=async sel=>{for(let k=0;k<4;k++){try{await W(120);const l=p.locator(sel).first();await l.scrollIntoViewIfNeeded({timeout:3000});const bb=await l.boundingBox();await p.touchscreen.tap(bb.x+bb.width/2,bb.y+bb.height/2);await W(250);return}catch(e){if(k===3)throw new Error('tap '+sel+': '+e.message.split('\n')[0])}}};
+const fill=async(sel,v)=>{await p.locator(sel).first().fill(v);await p.locator(sel).first().dispatchEvent('change');await W(150)};
+await ev(()=>{const r=ps3D.room(),B=r.objs[1];B.w=12;ps3D.select(B.id)});await W(150);
+await tap('#r3guide [data-easy="ko"]');await tap('#r3p [data-kof="top"]');await tap('#r3p [data-koa="add3"]');await tap('#r3p [data-koa="mclear"]');
+await ev(()=>{const r=ps3D.room();psKO.K.o=null;ps3D.select(r.objs[0].id)});await W(150);
+await tap('#r3guide [data-easy="ko"]');await tap('#r3p [data-kof="top"]');await tap('#r3p [data-koa="add3"]');
+await tap('#r3guide [data-koa="runall"]');let q=await scr(ids.B);await p.touchscreen.tap(q[0],q[1]);await W(800);
+let u=await ev(()=>{const r=ps3D.room();return{n:r.runs.length,g:new Set(r.runs.map(x=>x.grp)).size,grp:!!r.runs[0].grp}});ok('group of 3 made and tagged as one group',u.n===3&&u.g===1&&u.grp,u);
+await ev(()=>ps3D.select(ps3D.room().runs[1].id));await W(300);
+ok('bend list offers "Add an offset to all 3 in this group"',await ev(()=>/Add an offset to all 3/.test(document.getElementById('r3p').textContent)));
+await tap('#r3p [data-jog="open"]');
+u=await ev(()=>({dirs:[...document.querySelectorAll('#r3p [data-jog^="dir:"]')].map(b=>b.textContent),all:!!document.querySelector('#r3p [data-jog="all:1"].on')}));ok('form: way buttons for that straight, all in the group picked',u.dirs.includes('Up')&&u.dirs.includes('Down')&&!u.dirs.includes('Right')&&u.all,u);
+await fill('#r3p [data-jogf="h"]','6"');await tap('#r3p [data-jog="dir:up"]');await tap('#r3p [data-jog="add"]');await W(300);
+u=await ev(()=>{const r=ps3D.room();return r.runs.map(x=>{const g=ps3D.route(x,r);return{j:(x.jogs||[]).length,bad:x._jogBad,d:g.degs.map(Math.round)}})});
+ok('every run in the group gets the offset, bent with two 30s',u.every(x=>x.j===1&&!x.bad&&x.d.filter(d=>d===30).length===2),u);
+ok('the group still does not touch (stays parallel)',await ev(()=>psOfs.overlaps(ps3D.room()).length===0),await ev(()=>psOfs.overlaps(ps3D.room())));
+u=await ev(()=>{const r=ps3D.room();return r.runs.map(x=>psBendList.list(x,r).rows.filter(w=>w.k==='offset').map(w=>Math.round(w.h*10)/10))});ok('each pipe\'s bend list has the 6" offset with its own marks',u.every(x=>x.length===1&&Math.abs(x[0]-6)<.2),u);
+u=await ev(()=>{const r=ps3D.room();return r.runs.map(x=>psBendList.list(x,r).rows.find(w=>w.k==='offset').at)});ok('marks differ by pipe (each its own)',new Set(u.map(x=>Math.round(x*16))).size>=2,u);
+// go around toward the front on all three
+await tap('#r3p [data-jog="open"]');await fill('#r3p [data-jogf="h"]','8"');await tap('#r3p [data-jog="dir:front"]');await tap('#r3p [data-jog="kind:around"]');await fill('#r3p [data-jogf="back"]','24"');await tap('#r3p [data-jog="ang:45"]');await tap('#r3p [data-jog="add"]');await W(300);
+u=await ev(()=>{const r=ps3D.room();return r.runs.map(x=>{const g=ps3D.route(x,r);return{j:(x.jogs||[]).length,bad:x._jogBad,n45:g.degs.map(Math.round).filter(d=>d===45).length}})});
+ok('go around (out and back) with 45s on all three',u.every(x=>x.j===2&&!x.bad&&x.n45===4),u);
+ok('still no pipes touching',await ev(()=>psOfs.overlaps(ps3D.room()).length===0));
+// a one-way sideways offset can't keep the end on the box: told so
+await tap('#r3p [data-jog="open"]');await tap('#r3p [data-jog="dir:back"]');await tap('#r3p [data-jog="kind:off"]');await tap('#r3p [data-jog="all:0"]');await tap('#r3p [data-jog="add"]');await W(300);
+ok('one-way offset sideways: says it does not fit and to use Go around',await ev(()=>/doesn't fit/.test(document.getElementById('r3p').textContent)&&/Go around/.test(document.getElementById('r3p').textContent)));
+if(SHOT){await ev(()=>{const V=ps3D.V;V.tgt.set(140,95,20);V.dist=210;V.yaw=-.5;V.pit=.35;ps3D.scene()});await W(400);await p.screenshot({path:SHOT})}
+await tap('#r3p [data-jog="del:2"]');ok('Remove takes it off',await ev(()=>{const r=ps3D.room(),x=r.runs.find(x=>x.id===ps3D.SEL);return x.jogs.length===2}));
+// circuit per pipe: tap one pipe of the group on the drawing
+await ev(()=>{const V=ps3D.V;V.tgt.set(140,95,20);V.dist=230;V.yaw=-.35;V.pit=.3;ps3D.select(null);ps3D.scene()});await W(300);
+const pipeAt=i=>ev(i=>{const r=ps3D.room(),x=r.runs[i],g=ps3D.route(x,r),s=g.pl.reduce((m,q)=>{const L=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1],q[1][2]-q[0][2]);return L>m.L?{L,q}:m},{L:0}).q,m=[(s[0][0]+s[1][0])/2,(s[0][1]+s[1][1])/2,(s[0][2]+s[1][2])/2],V=ps3D.V,cv=document.getElementById('r3c'),bb=cv.getBoundingClientRect(),v=new V.T.Vector3(...m).project(V.cam);return[(v.x+1)/2*bb.width+bb.left,(1-v.y)/2*bb.height+bb.top,x.id]},i);
+let pp=await pipeAt(0);await p.touchscreen.tap(pp[0],pp[1]);await W(400);
+ok('tapping one pipe of the group picks just that pipe',await ev(id=>ps3D.SEL===id,pp[2]),await ev(()=>ps3D.SEL));
+ok('run card shows "Pipe n of 3" and Assign circuit',await ev(()=>/Pipe \d of 3/.test(document.getElementById('r3p').textContent)&&!!document.querySelector('#r3p [data-ckq="open"]')));
+await tap('#r3p [data-ckq="open"]');await p.locator('#r3p [data-ckqn]').fill('LP1-1,3');await tap('#r3p [data-ckq="new"]');
+const sel0=await ev(()=>ps3D.SEL);
+await ev(id=>ps3D.select(ps3D.room().runs.find(x=>x.id!==id).id),sel0);await W(250);
+await tap('#r3p [data-ckq="open"]');await p.locator('#r3p [data-ckqn]').fill('LP1-5,7');await tap('#r3p [data-ckq="new"]');
+u=await ev(()=>{const r=ps3D.room();return{c:r.runs.map(x=>(x.ckts||[]).map(id=>PM.circuits.find(c=>c.id===id).name).join('|')),w:r.runs.map(x=>(x.wires||[]).map(w=>w.n+'#'+w.s).join()),g:new Set(r.runs.map(x=>x.grp)).size}});
+ok('each pipe has its own circuit, the group stays together, wires follow',u.c.filter(x=>x==='LP1-1,3').length===1&&u.c.filter(x=>x==='LP1-5,7').length===1&&u.g===1&&u.w.filter(x=>x).length===2,u);
+await ev(id=>ps3D.select(id),sel0);await W(250);await tap('#r3p [data-ckq="open"]');
+ok('existing circuits show as buttons to tick',await ev(()=>document.querySelectorAll('#r3p [data-ckq^="t:"]').length===2&&document.querySelectorAll('#r3p [data-ckq^="t:"].on').length===1));
+ok('no page errors',errs.length===0,errs);
+console.log('pass',pass,'fail',fail);await b.close();process.exit(fail?1:0);

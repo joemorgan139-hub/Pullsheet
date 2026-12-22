@@ -96,12 +96,18 @@ const nr0=window.psNewRun;window.psNewRun=function(run,r){const M=KOM;const x=nr
  if(M&&run.a===M.o&&run.ako===M.ids[0]&&run.b){KOM=null;const ps=P(),key=run.plan&&(run.plan.k||run.plan),made=[run];
   M.ids.slice(1).forEach(id=>{const F=find(r,id);if(!F||usedBy(r,F.k))return;const r2={id:ps.uid(),a:run.a,b:run.b,size:F.k.size,t:run.t,wires:[]};toRun(r2,F.k);r.runs.push(r2);try{nr0&&nr0(r2,r)}catch(e){console.warn(e)}
    if(key&&window.psEasy3D&&psEasy3D.plans)try{const c=psEasy3D.plans(r2,r).find(q=>q.k===key);if(c)psEasy3D.usePlan(r2,r,c)}catch(e){console.warn(e)}made.push(r2)});
-  const onKO=landOnKOs(made,r);made.forEach((x2,i)=>{if(!x2.tag&&window.psTag)try{psTag(x2,r)}catch(e){}});K.multi=[];ps.tip(made.length+' runs made, side by side'+(onKO?', landed on '+onKO:'')+'.');if(ZM)zoomClose();setTimeout(()=>ps.tip(''),3000)}else if(M&&run.a!==M.o)KOM=null;return x};
+  {const gid='g'+ps.uid();made.forEach(x2=>x2.grp=gid)}const onKO=landOnKOs(made,r);try{fixStack(made,r)}catch(e){console.warn(e)}made.forEach((x2,i)=>{if(!x2.tag&&window.psTag)try{psTag(x2,r)}catch(e){}});K.multi=[];ps.tip(made.length+' runs made, side by side'+(onKO?', landed on '+onKO:'')+'.');if(ZM)zoomClose();setTimeout(()=>ps.tip(''),3000)}else if(M&&run.a!==M.o)KOM=null;return x};
 /* tie each run of a group to an open knockout on the far gear (same side, left to right) */
 function landOnKOs(made,r){const ps=P(),B=made[0]&&ps.obj(made[0].b);if(!B||!kos(B).length)return '';const free=kos(B).filter(k=>!usedBy(r,k)&&!r.runs.some(x=>x.bko===k.id));const by={};free.forEach(k=>(by[k.f]=by[k.f]||[]).push(k));
  const fs=Object.keys(by).filter(f=>by[f].length>=made.length).sort((a,b)=>(b===made[0].bf)-(a===made[0].bf));if(!fs.length)return '';const L=by[fs[0]].sort((a,b)=>(+a.o||0)-(+b.o||0));
  made.forEach((run,i)=>{const k=L[i];run.bf=k.f;run.bo=k.o;if(tb(k.f)){run.bd=k.d;delete run.bdn}else{run.bdn=k.dn;delete run.bd}run.bko=k.id;if(k.con){run.cb=k.con.k;if(k.con.w)run.cbw=k.con.w;else delete run.cbw}delete run.plan});
  ps.save();return made.map((x,i)=>L[i].n).join(', ')+' on '+(B.name||'it')}
+/* a group must not cross itself: the pipe nearest the far box runs lowest and drops into the nearest spot there */
+function fixStack(made,r){const ps=P(),A=ps.obj(made[0].a),B=ps.obj(made[0].b);if(!A||!B||made.length<2||!made.every(x=>typeof x.e==='number'))return;
+ const d2=(p,o)=>Math.hypot(p[0]-o.x,p[2]-o.z),aP=x=>{const F=x.ako&&find(r,x.ako);return F?kPt(F.o,F.k).p:[A.x,0,A.z]},bP=x=>ps.facePt(B,x.bf||'top',x.bo||0,x.bdn,x.bd).p;
+ const S=made.slice().sort((x,y)=>d2(aP(x),B)-d2(aP(y),B)),E=made.map(x=>x.e).sort((a,b)=>a-b);
+ const spots=made.map(x=>({bf:x.bf,bo:x.bo,bd:x.bd,bdn:x.bdn,bko:x.bko,cb:x.cb,cbw:x.cbw,p:bP(x)})).sort((u,v)=>d2(u.p,A)-d2(v.p,A));
+ S.forEach((x,i)=>{x.e=E[i];const t=spots[i];['bf','bo','bd','bdn','bko','cb','cbw'].forEach(k=>{if(t[k]==null)delete x[k];else x[k]=t[k]})});ps.save()}
 function startRun(o,k,r,pc){const ps=P();if(usedBy(r,k))return;K.k=k.id;
  if(pc){ps.snap();const run={id:ps.uid(),a:o.id,b:null,size:k.size,t:'EMT',wires:[],rt:'direct',pts:[],pc:1,pcs:[],stub:0};KOP={o:o.id,k:k.id};r.runs.push(run);try{psNewRun(run,r,1)}catch(x){console.warn(x)}toRun(run,k);try{psEasy3D.pcApply(run,r)}catch(x){}K.o=null;ps.SEL=run.id;ps.SIDE='sel';redraw();return}
  KOP={o:o.id,k:k.id};ps.TOOL='run';ps.PICK=o.id;ps.tip('');ps.scene();ps.side()}
@@ -248,5 +254,5 @@ addEventListener('pointerup',ev=>{const T0=TP;TP=null;if(!T0||ev.pointerId!==T0.
 function hook(){const C=window.psCAD;if(!C||C._ko)return false;C._ko=1;const a0=C.after;C.after=function(g,r){const x=a0.apply(this,arguments);try{after(g,r)}catch(e){console.warn(e)}return x};
  const s0=C.side;C.side=function(sd,r,h){let x=s0.apply(this,arguments);try{const ps=P(),o=sd==='sel'&&ps.SEL&&ps.obj(ps.SEL);if(o&&K.o===o.id)x=card(o,r)+x}catch(e){console.warn(e)}return x};return true}
 if(!hook())addEventListener('load',hook);
-window.psKO={landOnKOs,runAll,togMulti,get KOM(){return KOM},CONS,conName,fakeRun,zoomOpen,zoomClose,get ZM(){return ZM},faceOfHit,K,HOLE,STRUT,wallGap,strutD,strutPlace,strutOff,addKO,find,toRun,freeSpot,taken,kPt,get KD(){return KD},get KOP(){return KOP}};
+window.psKO={fixStack,landOnKOs,runAll,togMulti,get KOM(){return KOM},CONS,conName,fakeRun,zoomOpen,zoomClose,get ZM(){return ZM},faceOfHit,K,HOLE,STRUT,wallGap,strutD,strutPlace,strutOff,addKO,find,toRun,freeSpot,taken,kPt,get KD(){return KD},get KOP(){return KOP}};
 })();

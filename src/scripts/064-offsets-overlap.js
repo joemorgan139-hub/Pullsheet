@@ -27,7 +27,7 @@ function segsOf(run,r){const ps=P();try{const g=ps.route(run,r);if(!g||!g.pl)ret
 function rad(run){const s=run.size||'3/4"';return ((window.psCE&&psCE.od)?psCE.od(s,run.t||'EMT'):1)/2}
 /* pipe-to-pipe touches (hard only), cached per scene */
 let CACHE=null;
-function overlaps(r){const ps=P(),key=JSON.stringify(r.runs.map(x=>[x.id,x.a,x.b,x.af,x.bf,x.ao,x.bo,x.ad,x.bd,x.adn,x.bdn,x.e,x.pts,x.rt,x.size,x.t,x.plan&&(x.plan.k||x.plan),x.ofs,x.pcs]))+JSON.stringify(r.objs.map(o=>[o.id,o.x,o.y,o.z,o.w,o.h,o.d,o.rot,o.kos]));
+function overlaps(r){const ps=P(),key=JSON.stringify(r.runs.map(x=>[x.id,x.a,x.b,x.af,x.bf,x.ao,x.bo,x.ad,x.bd,x.adn,x.bdn,x.e,x.pts,x.rt,x.size,x.t,x.plan&&(x.plan.k||x.plan),x.ofs,x.pcs,x.jogs]))+JSON.stringify(r.objs.map(o=>[o.id,o.x,o.y,o.z,o.w,o.h,o.d,o.rot,o.kos]));
  if(CACHE&&CACHE.key===key)return CACHE.out;const G=r.runs.map(run=>({run,S:segsOf(run,r)||[],R:rad(run)})),out=[];
  for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const A=G[i],B=G[j];if(A.run.bk&&A.run.bk===B.run.bk)continue;let best=null;A.S.forEach(s=>B.S.forEach(q=>{const d=psCE.segDist(s[0],s[1],q[0],q[1]);if(!best||d.d<best.d)best={d:d.d,p:d.a}}));if(best&&best.d<A.R+B.R-.05)out.push({a:A.run.id,b:B.run.id,p:best.p,d:best.d-A.R-B.R})}
  CACHE={key,out};return out}
