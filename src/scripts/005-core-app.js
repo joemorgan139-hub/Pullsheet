@@ -424,7 +424,7 @@ const MU_SYMG=[['Receptacles',[['duplex','Duplex receptacle'],['single','Single 
  ['Conduit and wiring',[['homerun','Home run'],['cup','Conduit turns up'],['cdn','Conduit turns down'],['stub','Stub-out / capped']]]];
 const MU_SYMS=[].concat(...MU_SYMG.map(g=>g[1]));
 const MU={t:'select',c:'#e03131',hc:'#f2b705',w:4,fill:false,sz:20,stamp:'APPROVED',ls:'',op:1,sym:'duplex',show:true,sel:null,d:null,pend:null,mv:false,conf:false};
-try{const o=JSON.parse(localStorage.getItem('takeoff:mu')||'null');if(o)['c','hc','w','fill','sz','stamp','show','ls','op','sym'].forEach(k=>{if(o[k]!==undefined)MU[k]=o[k]})}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('takeoff:mu')||'null');if(o)['c','hc','w','fill','sz','stamp','show','ls','op','sym','ssz','srot'].forEach(k=>{if(o[k]!==undefined)MU[k]=o[k]})}catch(e){}
 const muSaveP=()=>{try{localStorage.setItem('takeoff:mu',JSON.stringify({c:MU.c,hc:MU.hc,w:MU.w,fill:MU.fill,sz:MU.sz,stamp:MU.stamp,show:MU.show,ls:MU.ls,op:MU.op,sym:MU.sym}))}catch(e){}};
 S.marks=S.marks||[];
 const muCK=t=>t==='hl'||t==='hr'?'hc':'c';
@@ -439,7 +439,8 @@ function muBuild(){const b=$('#mubar');
  '<select id="muSzS" aria-label="Size"><option value="14">Small</option><option value="20">Medium</option><option value="32">Large</option></select>'+
  '<select id="muStamp" class="hide" aria-label="Stamp">'+MU_STAMPS.map(s=>'<option>'+s+'</option>').join('')+'</select>'+
  '<select id="muSym" class="hide" aria-label="Symbol">'+MU_SYMS.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select><button id="muSymB" class="hide symb"><canvas width="56" height="56"></canvas><span></span> ▾</button>'+
- '<span class="vsep"></span><button id="muEdit" class="hide">Edit text</button><button id="muRot" class="hide">Rotate</button><button id="muMove" class="hide">Move</button><button id="muDup" class="hide">Duplicate</button>'+
+ '<span id="muSSz" class="hide" style="display:inline-flex;gap:6px;align-items:center"><span class="sub">Symbol size</span><button data-ssz="-" aria-label="Smaller symbol" style="min-width:44px">−</button><b id="muSSzV" style="min-width:34px;text-align:center"></b><button data-ssz="+" aria-label="Bigger symbol" style="min-width:44px">+</button><button data-ssz="all" class="hide">Use this size for all on this page</button></span>'+
+ '<span class="vsep"></span><button id="muEdit" class="hide">Edit text</button><button id="muRot" class="hide">⟳ Rotate 90°</button><button id="muMove" class="hide">Move</button><button id="muDup" class="hide">Duplicate</button>'+
  '<select id="muCopy" class="hide" aria-label="Copy to"><option value="">Copy to…</option><option value="next">Next page</option><option value="all">All pages</option></select><button id="muFront" class="hide">To front</button><button id="muDelB" class="hide danger">Delete</button><button id="muDone" class="hide on">Finish</button><span class="vsep"></span><button id="muPng" class="hide">Save image</button><button id="muUndo">Undo</button><button id="muClose">Close</button></div>'}
 muBuild();
 function muSync(){const take=$('#asm').classList.contains('hide')&&$('#pm').classList.contains('hide');$('#mubar').classList.toggle('hide',!(S.tool==='mu'&&take));$('#tMu').classList.toggle('on',S.tool==='mu');if(S.tool!=='mu')return;
@@ -447,7 +448,8 @@ function muSync(){const take=$('#asm').classList.contains('hide')&&$('#pm').clas
  const col=m?m.color:MU[ck];document.querySelectorAll('#mubar .sw').forEach(x=>x.classList.toggle('on',x.dataset.mc.toLowerCase()===String(col).toLowerCase()));$('#muCol').value=/^#[0-9a-f]{6}$/i.test(col)?col:'#e03131';
  $('#muW').value=String(m&&m.w||MU.w);$('#muLs').value=m?(m.ls||''):MU.ls;$('#muOp').value=String(m&&m.op||MU.op);$('#muFill').checked=m?!!m.fill:MU.fill;$('#muSzS').value=String(m?(m.type==='stamp'?m.sz-8:m.sz)||MU.sz:MU.sz);$('#muStamp').value=m&&m.type==='stamp'?m.text:MU.stamp;$('#muSym').value=m&&m.type==='sym'?m.sym:MU.sym;
  $('#muStamp').classList.toggle('hide',!(MU.t==='stamp'||(m&&m.type==='stamp')));$('#muSym').classList.add('hide');$('#muSymB').classList.toggle('hide',!(MU.t==='sym'||(m&&m.type==='sym')));symBtn(m&&m.type==='sym'?m.sym:MU.sym);
- $('#muEdit').classList.toggle('hide',!(m&&['text','call','num','delta'].includes(m.type)));$('#muRot').classList.toggle('hide',!(m&&['sym','stamp','arrow'].includes(m.type)&&m.type!=='arrow'));
+ $('#muEdit').classList.toggle('hide',!(m&&['text','call','num','delta'].includes(m.type)));$('#muRot').classList.toggle('hide',!(m&&['sym','stamp'].includes(m.type)||!m&&MU.t==='sym'));$('#muRot').textContent=m?'⟳ Rotate 90°':'⟳ Turn next symbol 90° (now '+(MU.srot||0)+'°)';
+ {const sy=m?m.type==='sym':MU.t==='sym';$('#muSSz').classList.toggle('hide',!sy);$('#muSzS').classList.toggle('hide',sy);if(sy){$('#muSSzV').textContent=String(Math.round(m?(m.dsz||m.sz||20):(MU.ssz||16)));$('#muSSz [data-ssz="all"]').classList.toggle('hide',!m)}}
  ['muMove','muDup','muFront'].forEach(i=>$('#'+i).classList.toggle('hide',!m));$('#muCopy').classList.toggle('hide',!m||S.pages<2);$('#muMove').classList.toggle('on',MU.mv);$('#muDelB').classList.toggle('hide',!m);
  $('#muDelB').textContent=MU.conf?'Tap again':'Delete';$('#muDone').classList.toggle('hide',!((MU_MULTI.includes(MU.t)||MU_FREE.includes(MU.t))&&S.pts.length>=2))}
 const muSel=()=>MU.sel?S.marks.find(m=>m.id===MU.sel&&m.page===S.page)||null:null;
@@ -470,10 +472,10 @@ function muHit(p0){const tol=12/S.zoom,l=S.marks.filter(m=>m.page===S.page);for(
 function muBox(m){if(m._bb&&['text','stamp','check','xmark','num','delta','sym'].includes(m.type))return m._bb;let xs=m.pts.map(q=>q.x),ys=m.pts.map(q=>q.y);if(m._bb&&m.type==='call'){xs=xs.concat([m._bb.x,m._bb.x+m._bb.w]);ys=ys.concat([m._bb.y,m._bb.y+m._bb.h])}const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}}
 /* drawing */
 const rotP=(p,o,deg)=>{const a=-deg*Math.PI/180,dx=p.x-o.x,dy=p.y-o.y;return{x:o.x+dx*Math.cos(a)-dy*Math.sin(a),y:o.y+dx*Math.sin(a)+dy*Math.cos(a)}};
-function muSym(c,k,r){const T=(s,y,f)=>{c.font='800 '+(r*(f||1.1))+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,y||0)},circ=(rr)=>{c.beginPath();c.arc(0,0,rr||r,0,7)},ln=(a,b,d,e)=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()},rc=(n,x)=>{x=x||0;c.beginPath();c.arc(x,0,r*.8,0,7);c.stroke();const o=n===1?[0]:[-r*.3,r*.3];o.forEach(y=>ln(x-r*1.3,y,x+r*1.3,y))},sub=(a,b)=>{c.textBaseline='middle';c.font='800 '+(r*1.45)+'px system-ui';c.textAlign='right';c.fillText(a,r*.15,0);c.font='800 '+(r*.8)+'px system-ui';c.textAlign='left';c.fillText(b,r*.2,r*.5)};
+function muSym(c,k,r){const T=(s,y,f)=>{c.font='800 '+(r*(f||1.1))+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,y||0)},circ=(rr)=>{c.beginPath();c.arc(0,0,rr||r,0,7)},ln=(a,b,d,e)=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()},rc=(n,x)=>{x=x||0;c.beginPath();c.arc(x,0,r*.8,0,7);c.stroke();const o=n===1?[0]:[-r*.3,r*.3];o.forEach(y=>ln(x-r*1.3,y,x+r*1.3,y))},tag=s=>{c.font='800 '+(r*.72)+'px system-ui';c.textAlign='left';c.textBaseline='alphabetic';c.fillText(s,r*.72,-r*.72)},sub=(a,b)=>{c.textBaseline='middle';c.font='800 '+(r*1.45)+'px system-ui';c.textAlign='right';c.fillText(a,r*.15,0);c.font='800 '+(r*.8)+'px system-ui';c.textAlign='left';c.fillText(b,r*.2,r*.5)};
  switch(k){
  case 'duplex':rc(2);break;
- case 'gfci':rc(2);T('GFI',r*1.5,.62);break;
+ case 'gfci':rc(2);tag('GFI');break;
  case 'switch':T('S',0,1.5);break;case 'sw3':sub('S','3');break;case 'dimmer':sub('S','D');break;
  case 'light':circ();c.stroke();ln(-r*.71,-r*.71,r*.71,r*.71);ln(r*.71,-r*.71,-r*.71,r*.71);break;
  case 'can':circ();c.stroke();circ(r*.5);c.stroke();break;
@@ -489,9 +491,9 @@ function muSym(c,k,r){const T=(s,y,f)=>{c.font='800 '+(r*(f||1.1))+'px system-ui
  case 'ground':ln(0,-r,0,0);ln(-r*.9,0,r*.9,0);ln(-r*.6,r*.38,r*.6,r*.38);ln(-r*.3,r*.76,r*.3,r*.76);break;
  case 'homerun':ln(-r*1.5,0,r*1.2,0);c.beginPath();c.moveTo(r*1.5,0);c.lineTo(r*.8,-r*.45);c.lineTo(r*.8,r*.45);c.closePath();c.fill();ln(-r*1.0,-r*.5,-r*.6,r*.5);ln(-r*.6,-r*.5,-r*.2,r*.5);break;
  case 'single':rc(1);break;
- case 'quad':rc(2,-r*.75);rc(2,r*.75);break;
- case 'wp':rc(2);T('WP',r*1.5,.62);break;
- case 'usb':rc(2);T('USB',r*1.5,.62);break;
+ case 'quad':c.beginPath();c.arc(0,0,r*.85,0,7);c.stroke();[-r*.3,r*.3].forEach(y=>ln(-r*1.35,y,r*1.35,y));[-r*.3,r*.3].forEach(x=>ln(x,-r*1.15,x,r*1.15));break;
+ case 'wp':rc(2);tag('WP');break;
+ case 'usb':rc(2);tag('USB');break;
  case 'half':rc(2);c.beginPath();c.arc(0,0,r*.8,Math.PI/2,Math.PI*1.5);c.closePath();c.fill();break;
  case 'emdup':c.beginPath();c.arc(0,0,r*.8,0,7);c.fill();[-r*.3,r*.3].forEach(y=>ln(-r*1.3,y,r*1.3,y));break;
  case 'r240':c.beginPath();c.arc(0,0,r*.85,0,7);c.stroke();[-r*.38,0,r*.38].forEach(y=>ln(-r*1.3,y,r*1.3,y));break;
@@ -539,12 +541,12 @@ function muShape(c,m,live){const t=m.type,P=m.pts,k=1/(muZ||S.zoom),W=m.w*k,SZ=(
    cs.forEach((a,i)=>{const e=cs[(i+1)%4],len=Math.hypot(e.x-a.x,e.y-a.y),n=Math.max(1,Math.round(len/bump));for(let k=0;k<n;k++){const p0={x:a.x+(e.x-a.x)*k/n,y:a.y+(e.y-a.y)*k/n},p1={x:a.x+(e.x-a.x)*(k+1)/n,y:a.y+(e.y-a.y)*(k+1)/n},mx=(p0.x+p1.x)/2,my=(p0.y+p1.y)/2,r=Math.hypot(p1.x-p0.x,p1.y-p0.y)/2,th=Math.atan2(p0.y-my,p0.x-mx);if(first){c.moveTo(p0.x,p0.y);first=false}c.arc(mx,my,r,th,th+Math.PI,false)}});c.closePath();if(m.fill){c.globalAlpha=.15*ga;c.fill();c.globalAlpha=ga}c.stroke()}}
  else if(t==='dim'){if(P.length>1){const a=P[0],b=P[1],d=dist(a,b),k=ppf(),an=Math.atan2(b.y-a.y,b.x-a.x),nx=-Math.sin(an)*10*k,ny=Math.cos(an)*10*k;poly([a,b]);c.stroke();c.beginPath();c.moveTo(a.x-nx,a.y-ny);c.lineTo(a.x+nx,a.y+ny);c.moveTo(b.x-nx,b.y-ny);c.lineTo(b.x+nx,b.y+ny);c.stroke();
    if(d>2){let txt=k?fmtLen(d/k):Math.round(d)+' px';if(/^\d+(\.\d+)?$/.test(txt))txt+="'";c.font='700 '+Math.max(12*k,SZ*.8)+'px system-ui';const tw=c.measureText(txt).width;c.save();c.translate((a.x+b.x)/2,(a.y+b.y)/2);let ra=an;if(ra>Math.PI/2||ra<-Math.PI/2)ra+=Math.PI;c.rotate(ra);c.lineWidth=5*k;c.strokeStyle='#fff';c.strokeText(txt,-tw/2,-6*k);c.fillText(txt,-tw/2,-6*k);c.restore()}}}
- else if(t==='check'||t==='xmark'||t==='num'||t==='delta'||t==='sym'){c.setLineDash([]);const r=SZ*.7,x=P[0].x,y=P[0].y;m._bb={x:x-r*1.5,y:y-r*1.5,w:r*3,h:r*3};c.translate(x,y);if(m.rot)c.rotate(m.rot*Math.PI/180);c.lineWidth=Math.max(2*k,W);c.lineJoin='round';
+ else if(t==='check'||t==='xmark'||t==='num'||t==='delta'||t==='sym'){c.setLineDash([]);/* symbols keep their size on the drawing (dsz, sheet units); other marks stay the same on screen */const r=t==='sym'?(m.dsz||m.sz||20)*.7:SZ*.7,x=P[0].x,y=P[0].y;m._bb={x:x-r*1.5,y:y-r*1.5,w:r*3,h:r*3};c.translate(x,y);if(m.rot)c.rotate(m.rot*Math.PI/180);c.lineWidth=Math.max(2*k,W);c.lineJoin='round';
   if(t==='check'){c.lineWidth=Math.max(3*k,W*1.3);c.beginPath();c.moveTo(-r,0);c.lineTo(-r*.3,r*.75);c.lineTo(r,-r*.8);c.stroke()}
   else if(t==='xmark'){c.lineWidth=Math.max(3*k,W*1.3);c.beginPath();c.moveTo(-r*.8,-r*.8);c.lineTo(r*.8,r*.8);c.moveTo(r*.8,-r*.8);c.lineTo(-r*.8,r*.8);c.stroke()}
   else if(t==='num'){c.beginPath();c.arc(0,0,r,0,7);c.fill();c.fillStyle='#fff';c.font='800 '+r*1.05+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(m.text||'',0,r*.06)}
   else if(t==='delta'){c.beginPath();c.moveTo(0,-r*1.1);c.lineTo(r*1.05,r*.8);c.lineTo(-r*1.05,r*.8);c.closePath();c.stroke();c.font='800 '+r*.9+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(m.text||'',0,r*.22)}
-  else muSym(c,m.sym||'duplex',r)}
+  else{c.lineWidth=Math.max(r*.11,.5/(muZ||S.zoom));muSym(c,m.sym||'duplex',r)}}
  else if(t==='text'||t==='call'||t==='stamp'){c.setLineDash([]);if(t==='stamp'&&m.rot){c.translate(P[0].x,P[0].y);c.rotate(m.rot*Math.PI/180);c.translate(-P[0].x,-P[0].y)}const txt=m.text||'';const lines=txt.split('\n');let fs=SZ||20;c.font=(t==='stamp'?'900 ':'600 ')+fs+'px system-ui';const tw=Math.max(8,...lines.map(s=>c.measureText(s).width)),lh=fs*1.2,pad=fs*.45;
   if(t==='text'){const x=P[0].x,y=P[0].y,h=lines.length*lh;m._bb={x:x-pad/2,y:y-pad/2,w:tw+pad,h:h+pad};if(m.fill){c.fillStyle='#fff';c.globalAlpha=.9*ga;c.fillRect(m._bb.x,m._bb.y,m._bb.w,m._bb.h);c.globalAlpha=ga;c.lineWidth=Math.max(1.5*k,W/2);c.strokeRect(m._bb.x,m._bb.y,m._bb.w,m._bb.h);c.fillStyle=m.color}
    c.textBaseline='top';lines.forEach((s,i)=>{if(!m.fill){c.lineWidth=fs/5;c.strokeStyle='#fff';c.strokeText(s,x,y+i*lh)}c.fillText(s,x,y+i*lh)})}
@@ -577,7 +579,7 @@ function muClick(p){const t=MU.t;
  if(t==='erase'){const h=muHit(p);if(h){S.marks=S.marks.filter(x=>x!==h);save();draw();panel()}return}
  if(t==='text'){muText({id:uid(),page:S.page,type:'text',pts:[p],color:MU.c,w:MU.w,fill:false,sz:MU.sz,text:''},true);return}
  if(t==='stamp'){if(MU.stamp==='Custom text…'){muText({id:uid(),page:S.page,type:'stamp',pts:[p],color:MU.c,w:MU.w,fill:false,sz:MU.sz+8,text:''},true);return}muAdd({type:'stamp',pts:[p],text:MU.stamp,sz:MU.sz+8});return}
- if(t==='check'||t==='xmark'||t==='sym'){muAdd(t==='sym'?{type:t,pts:[p],sym:MU.sym}:{type:t,pts:[p]});return}
+ if(t==='check'||t==='xmark'||t==='sym'){muAdd(t==='sym'?{type:t,pts:[p],sym:MU.sym,dsz:MU.ssz||16,rot:MU.srot||0}:{type:t,pts:[p]});return}
  if(t==='num'||t==='delta'){const n=1+Math.max(0,...S.marks.filter(x=>x.type===t).map(x=>+x.text||0));muAdd({type:t,pts:[p],text:String(n)});return}
  if(t==='call'){S.pts.push(p);if(S.pts.length===2){muText({id:uid(),page:S.page,type:'call',pts:S.pts.slice(),color:MU.c,w:MU.w,fill:false,sz:MU.sz,text:''},true)}else{draw();msg('Now tap where the note goes.')}return}
  if(MU_TWO.includes(t)){S.pts.push(p);if(S.pts.length===2)muAdd({type:t,pts:S.pts.slice()});else{S.hover=null;draw();msg('Tap the second point.')}return}
@@ -608,7 +610,7 @@ $('#muSzS').onchange=e=>{const m=muSel();if(m){m.sz=+e.target.value+(m.type==='s
 $('#muStamp').onchange=e=>{const m=muSel();if(m&&m.type==='stamp'&&e.target.value!=='Custom text…'){m.text=e.target.value;save()}MU.stamp=e.target.value;muSaveP();draw()};
 $('#muLs').onchange=e=>{const m=muSel();if(m){m.ls=e.target.value;save()}MU.ls=e.target.value;muSaveP();draw()};
 $('#muOp').onchange=e=>{const m=muSel();if(m){m.op=+e.target.value;save()}MU.op=+e.target.value;muSaveP();draw()};
-function symPrev(cv,k,col){const c=cv.getContext('2d'),W=cv.width;c.clearRect(0,0,W,W);c.save();c.translate(W/2,W/2-(['gfci','wp','usb'].includes(k)?W*.1:0));c.strokeStyle=c.fillStyle=col||getComputedStyle(document.body).color;c.lineWidth=W/22;c.lineCap='round';c.lineJoin='round';muSym(c,k,W*.26);c.restore()}
+function symPrev(cv,k,col){const c=cv.getContext('2d'),W=cv.width;c.clearRect(0,0,W,W);c.save();c.translate(W/2-(['gfci','wp','usb'].includes(k)?W*.1:0),W/2+(['gfci','wp','usb'].includes(k)?W*.06:0));c.strokeStyle=c.fillStyle=col||getComputedStyle(document.body).color;c.lineWidth=W/22;c.lineCap='round';c.lineJoin='round';muSym(c,k,W*.26);c.restore()}
 function symBtn(k){const b=$('#muSymB');if(!b)return;symPrev(b.querySelector('canvas'),k);b.querySelector('span').textContent=(MU_SYMS.find(x=>x[0]===k)||[0,'Symbol'])[1]}
 function symPick(){const d=$('#symDlg'),cur=(muSel()&&muSel().type==='sym')?muSel().sym:MU.sym;
  d.querySelector('.symBody').innerHTML=MU_SYMG.map(([g,L])=>'<h3>'+g+'</h3><div class="symGrid">'+L.map(([k,n])=>'<button data-sk="'+k+'" class="'+(k===cur?'on':'')+'"><canvas width="96" height="96"></canvas><span>'+n+'</span></button>').join('')+'</div>').join('');
@@ -616,7 +618,10 @@ function symPick(){const d=$('#symDlg'),cur=(muSel()&&muSel().type==='sym')?muSe
 $('#muSymB').onclick=symPick;
 $('#symDlg').addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(b){const s=$('#muSym');s.value=b.dataset.sk;s.onchange({target:s});$('#symDlg').close();muSync()}if(e.target.closest('#symClose'))$('#symDlg').close()});
 $('#muSym').onchange=e=>{const m=muSel();if(m&&m.type==='sym'){m.sym=e.target.value;save()}MU.sym=e.target.value;muSaveP();draw()};
-$('#muRot').onclick=()=>{const m=muSel();if(m){m.rot=((m.rot||0)+45)%360;save();draw()}};
+$('#muRot').onclick=()=>{const m=muSel();if(m){m.rot=((m.rot||0)+90)%360;save();draw()}else{MU.srot=((MU.srot||0)+90)%360;muSaveP()}muSync()};
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#muSSz [data-ssz]');if(!b)return;const m=muSel(),a=b.dataset.ssz,cur=m&&m.type==='sym'?(m.dsz||m.sz||20):(MU.ssz||16),st=v=>Math.max(3,Math.min(400,Math.round(v*10)/10));
+ if(a==='all'&&m){S.marks.forEach(x=>{if(x.type==='sym'&&x.page===m.page)x.dsz=cur});save();draw();if(typeof toast==='function')toast('All symbols on this page set to '+cur);return}
+ const v=st(a==='+'?cur*1.2:cur/1.2);if(m&&m.type==='sym'){m.dsz=v;save()}MU.ssz=v;muSaveP();draw();muSync()});
 $('#muDup').onclick=()=>{const m=muSel();if(!m)return;const c=JSON.parse(JSON.stringify(m));delete c._bb;c.id=uid();c.pts.forEach(q=>{q.x+=24;q.y+=24});S.marks.push(c);MU.sel=c.id;save();draw();panel();muSync()};
 $('#muFront').onclick=()=>{const m=muSel();if(!m)return;S.marks=S.marks.filter(x=>x!==m);S.marks.push(m);save();draw();panel()};
 $('#muCopy').onchange=e=>{const m=muSel(),v=e.target.value;e.target.value='';if(!m||!v)return;const pgs=v==='next'?(S.page<S.pages?[S.page+1]:[]):Array.from({length:S.pages},(_,i)=>i+1).filter(x=>x!==S.page);pgs.forEach(pg=>{const c=JSON.parse(JSON.stringify(m));delete c._bb;c.id=uid();c.page=pg;S.marks.push(c)});save();panel();msg(pgs.length?'Copied to '+pgs.length+' page'+(pgs.length>1?'s':'')+'.':'There is no next page.',!pgs.length)};

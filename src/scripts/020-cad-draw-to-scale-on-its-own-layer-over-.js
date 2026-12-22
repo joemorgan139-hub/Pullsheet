@@ -10,7 +10,7 @@ function txW(x){MC.font='600 '+(x.sz||16)+'px system-ui';return Math.max(...Stri
 function dimG(x){if(x.ax==='h'||x.ax==='v'){const h=x.ax==='h',L=(h?Math.abs(x.b.x-x.a.x):Math.abs(x.b.y-x.a.y))||1,ux=h?(Math.sign(x.b.x-x.a.x)||1):0,uy=h?0:(Math.sign(x.b.y-x.a.y)||1),nx=-uy,ny=ux,o=x.o||0,a2={x:x.a.x+nx*o,y:x.a.y+ny*o};return{L,ux,uy,nx,ny,a2,b2:{x:a2.x+ux*L,y:a2.y+uy*L}}}const L=dst(x.a,x.b)||1,ux=(x.b.x-x.a.x)/L,uy=(x.b.y-x.a.y)/L,nx=-uy,ny=ux,o=x.o||0;return{L,ux,uy,nx,ny,a2:{x:x.a.x+nx*o,y:x.a.y+ny*o},b2:{x:x.b.x+nx*o,y:x.b.y+ny*o}}}
 const SYS={power:'Power',light:'Lighting',lv:'Low voltage',fa:'Fire alarm'};
 const symName=k=>{if(window.psDraft&&String(k).startsWith('u:'))return psDraft.symName(k);const f=(typeof MU_SYMS!=='undefined'?MU_SYMS:[]).find(x=>x[0]===k);return f?f[1]:k};
-const symR=()=>10/S.zoom;
+const symR=x=>((x&&x.sz)||(!x&&C.ssz)||14)*.7;/* size on the drawing, sheet units */
 function D(){if(!S.cad||typeof S.cad!=='object')S.cad={};const d=S.cad;if(!Array.isArray(d.ents))d.ents=[];if(!Array.isArray(d.ly)||!d.ly.length)d.ly=LY0.map(([id,n,c])=>({id,n,c,on:true}));if(!d.cur||!d.ly.some(l=>l.id===d.cur))d.cur=d.ly[0].id;if(!(+d.grid>0))d.grid=1;if(!d.sn)d.sn={end:1,mid:1,int:1,grid:0,ortho:1};return d}
 const lyr=id=>D().ly.find(l=>l.id===id)||D().ly[0];
 const vis=x=>{const l=lyr(x.ly);return !l||l.on!==false};
@@ -52,7 +52,7 @@ function distTo(x,q){if(x.k==='line'||x.k==='rect'||x.k==='hr'||x.k==='pl')retur
  if(x.k==='circ')return Math.abs(dst(q,x.c)-x.r);
  if(x.k==='arc'){const g=arcG(x.a,x.b,x.m);if(!g)return segD(q,x.a,x.b);if(onArc(g,Math.atan2(q.y-g.cy,q.x-g.cx)))return Math.abs(Math.hypot(q.x-g.cx,q.y-g.cy)-g.r);return Math.min(dst(q,x.a),dst(q,x.b))}
  if(window.psKinds&&psKinds[x.k])return psKinds[x.k].dist(x,q);
- if(x.k==='sym')return Math.max(0,dst(q,x.p)-symR());
+ if(x.k==='sym')return Math.max(0,dst(q,x.p)-symR(x));
  if(x.k==='dim'){const g=dimG(x);return segD(q,g.a2,g.b2)}
  if(x.k==='text'){const h=(x.sz||16)*1.25/S.zoom,n=String(x.s||'').split('\n').length,w=txW(x);const inX=q.x>=x.p.x-2/S.zoom&&q.x<=x.p.x+w,inY=q.y>=x.p.y-h*.9&&q.y<=x.p.y+h*(n-1)+h*.3;return inX&&inY?0:1e9}
  return 1e9}
@@ -106,7 +106,7 @@ function place(q){if(C.op){opClick(q);return}const t=C.t,last=C.p[C.p.length-1];
  if(t==='line'){if(!last){C.p=[P(q)];info();bar();draw();return}if(dst(last,q)<3/S.zoom){stop();return}addEnt({k:'line',a:P(last),b:P(q)});C.p=[P(q)];info();bar();draw();return}
  if(t==='rect'){if(!last){C.p=[P(q)];info();bar();draw();return}if(Math.abs(q.x-last.x)<1e-6||Math.abs(q.y-last.y)<1e-6){msg('Pick the opposite corner.',true);return}addEnt({k:'rect',a:P(last),b:P(q)});C.p=[];info();bar();draw();return}
  if(t==='circ'){if(!last){C.p=[P(q)];info();bar();draw();return}const r=dst(last,q);if(r<1e-6)return;addEnt({k:'circ',c:P(last),r});C.p=[];info();bar();draw();return}
- if(t==='sym'){addEnt({k:'sym',p:P(q),s:C.sym,rot:C.rot,item:symItemFor()});const it=S.items.find(i=>i.id===(D().ents[D().ents.length-1].item));const n=it?S.meas.filter(m=>m.item===it.id).length:0;msg(it?'<b>'+e(it.name)+'</b>: '+n+' counted.':'Placed (not counted).');draw();return}
+ if(t==='sym'){addEnt({k:'sym',p:P(q),s:C.sym,rot:C.rot,sz:C.ssz||14,item:symItemFor()});const it=S.items.find(i=>i.id===(D().ents[D().ents.length-1].item));const n=it?S.meas.filter(m=>m.item===it.id).length:0;msg(it?'<b>'+e(it.name)+'</b>: '+n+' counted.':'Placed (not counted).');draw();return}
  if(t==='dim'){if(C.p.length<2){if(C.p.length===1&&dst(last,q)<3/S.zoom)return;C.p.push(P(q));info();bar();draw();return}const [a,b]=C.p,g=dimG({a,b,o:0}),o=(q.x-a.x)*g.nx+(q.y-a.y)*g.ny;addEnt({k:'dim',a,b,o});C.p=[];info();bar();draw();return}
  if(t==='text'){const v=($$('cdTx')?$$('cdTx').value:C.tx).trim();if(!v){msg('Type the text in the box below first, then tap where it goes.',true);const f=$$('cdTx');if(f)f.focus();return}addEnt({k:'text',p:P(q),s:v,sz:+C.tsz||16});C.tx='';bar();draw();msg('Text placed. Type more and tap to place again.');return}
  if(t==='hr'){if(last&&dst(last,q)<3/S.zoom){hrFinish();return}C.p.push(P(q));info();bar();draw();return}
@@ -155,7 +155,7 @@ function drawEnt(c,x,col,z,lbl){if(x.col)col=x.col;if(window.psKinds&&psKinds[x.
  if(x.k==='dim'){const g=dimG(x),k=ppf(),sg=(x.o||0)>=0?1:-1,gap=3/z,ov=5/z;c.save();c.lineWidth=1.3/z;c.beginPath();
   [[x.a,g.a2],[x.b,g.b2]].forEach(([p,q])=>{const d=dst(p,q);if(d>gap){c.moveTo(p.x+g.nx*sg*gap,p.y+g.ny*sg*gap);c.lineTo(q.x+g.nx*sg*ov,q.y+g.ny*sg*ov)}});
   c.moveTo(g.a2.x,g.a2.y);c.lineTo(g.b2.x,g.b2.y);c.stroke();c.lineWidth=2/z;const t=5/z;c.beginPath();[g.a2,g.b2].forEach(p=>{c.moveTo(p.x-(g.ux+g.nx)*t,p.y-(g.uy+g.ny)*t);c.lineTo(p.x+(g.ux+g.nx)*t,p.y+(g.uy+g.ny)*t)});c.stroke();
-  const txt=k?cfi(g.L/k):'set scale';label(c,g.a2,g.b2,txt,z);c.restore();return}if(x.k==='sym'){c.save();c.translate(x.p.x,x.p.y);c.rotate(x.rot||0);c.lineWidth=1.8/z;if(typeof muSym==='function')muSym(c,x.s,symR());c.restore();return}path(c,x);c.stroke();
+  const txt=k?cfi(g.L/k):'set scale';label(c,g.a2,g.b2,txt,z);c.restore();return}if(x.k==='sym'){c.save();c.translate(x.p.x,x.p.y);c.rotate(x.rot||0);c.lineWidth=Math.max(symR(x)*.11,.5/z);if(typeof muSym==='function')muSym(c,x.s,symR(x));c.restore();return}path(c,x);c.stroke();
  if(x.k==='hr')hrDeco(c,x,col,z);
  const k=ppf();if(lbl&&k&&!x.imp){if(x.k==='line'&&dst(x.a,x.b)*z>40)label(c,x.a,x.b,cfi(dst(x.a,x.b)/k),z)}}
 function hrDeco(c,x,col,z){const P2=x.pts;if(P2.length<2)return;const a=P2[P2.length-2],b=P2[P2.length-1],an=Math.atan2(b.y-a.y,b.x-a.x),L=12/z;
@@ -304,7 +304,7 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
    if(x.dataset.crq){if(C.op&&C.op.base){opRot(C.op.base,+x.dataset.crq);C.op=null;bar();draw();msg('Turned.')}return}
    if(a==='opx'){C.op=null;info();bar();draw();return}
    if(a==='all'){ents().filter(x=>vis(x)&&!lk(x)).forEach(x=>C.sel.add(x.id));msg(C.sel.size+' picked.');bar();draw();return}
-   if(a==='sympick'){symDlg();return}if(a==='symrot'){C.rot=((C.rot||0)+Math.PI/2)%T2;bar();draw();return}
+   if(a==='sympick'){symDlg();return}if(a==='symsm'||a==='symbg'){C.ssz=Math.max(3,Math.min(400,Math.round((C.ssz||14)*(a==='symbg'?1.2:1/1.2)*10)/10));bar();draw();return}if(a==='symrot'){C.rot=((C.rot||0)+Math.PI/2)%T2;bar();draw();return}
    if(window.cadAct&&cadAct(a,x))return});
   b.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cl!==undefined){D().cur=t.value;save();bar();draw()}if(t.dataset.cg!==undefined){D().grid=+t.value;D().sn.grid=1;save();bar();draw()}if(t.dataset.cpa!==undefined){D().sn.pa=+t.value;D().sn.ortho=1;save();bar();draw()}if(t.dataset.csi!==undefined){C.symItem=t.value}
    if(t.dataset.cmv!==undefined&&t.value){snapshot();D().ents.forEach(x=>{if(C.sel.has(x.id))x.ly=t.value});const l=lyr(t.value);if(l.on===false)l.on=true;save();C.lsig='';msg('Moved '+C.sel.size+' to '+e(l.n)+'.');bar();draw();return}
@@ -313,7 +313,7 @@ function bar(){let b=$$('cadBar');const btn=document.getElementById('cadB');if(b
   b.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='cdA'||ev.target.id==='cdB')){ev.preventDefault();typed()}});}
  const d=D(),last=C.p[C.p.length-1],keep=id=>{const el=$$(id);return el?e(el.value):''};
  const typ=last&&['line','rect','circ'].includes(C.t)?'<span class="cdty">'+(C.t==='line'?'<label>Length<input id="cdA" inputmode="decimal" placeholder="12\' 6&quot;" value="'+keep('cdA')+'"></label><label>Angle<input id="cdB" inputmode="decimal" placeholder="°" style="width:64px" value="'+keep('cdB')+'"></label>':C.t==='rect'?'<label>Width<input id="cdA" inputmode="decimal" placeholder="10\'" value="'+keep('cdA')+'"></label><label>Height<input id="cdB" inputmode="decimal" placeholder="8\'" value="'+keep('cdB')+'"></label>':'<label>Radius<input id="cdA" inputmode="decimal" placeholder="3\'" value="'+keep('cdA')+'"></label>')+'<button data-cd="go" class="on">Place</button></span>':'';
- const cnt=S.items.filter(i=>i.type==='count');const symUI=C.t==='sym'?'<span class="cdty"><button data-cd="sympick" class="cdsym"><canvas width="64" height="64"></canvas><span>'+e(symName(C.sym))+'</span></button><label>Counts as<select data-csi><option value="">'+e(symName(C.sym))+' (auto)</option>'+cnt.map(i=>'<option value="'+e(i.id)+'"'+(C.symItem===i.id?' selected':'')+'>'+e(i.name)+'</option>').join('')+'<option value="none"'+(C.symItem==='none'?' selected':'')+'>Do not count</option></select></label><button data-cd="symrot">Turn 90° (now '+(Math.round((C.rot||0)*180/Math.PI)%360)+'°)</button></span>':'';
+ const cnt=S.items.filter(i=>i.type==='count');const symUI=C.t==='sym'?'<span class="cdty"><button data-cd="sympick" class="cdsym"><canvas width="64" height="64"></canvas><span>'+e(symName(C.sym))+'</span></button><label>Counts as<select data-csi><option value="">'+e(symName(C.sym))+' (auto)</option>'+cnt.map(i=>'<option value="'+e(i.id)+'"'+(C.symItem===i.id?' selected':'')+'>'+e(i.name)+'</option>').join('')+'<option value="none"'+(C.symItem==='none'?' selected':'')+'>Do not count</option></select></label><button data-cd="symrot">⟳ Turn 90° (now '+(Math.round((C.rot||0)*180/Math.PI)%360)+'°)</button><span class="sub">Size</span><button data-cd="symsm" aria-label="Smaller symbol">−</button><b>'+Math.round(C.ssz||14)+'</b><button data-cd="symbg" aria-label="Bigger symbol">+</button></span>':'';
  const H=C.hr,lin=S.items.filter(i=>i.type==='linear'||i.type==='route'),num=(f,v,w)=>'<input data-chr="'+f+'" value="'+e(v)+'" inputmode="numeric" style="width:'+(w||52)+'px">';
  const hrUI=C.t==='hr'?'<span class="cdty"><label>Panel<input data-chr="pn" value="'+e(H.pn)+'" placeholder="LP1" style="width:70px"></label><label>Circuits<input data-chr="ck" value="'+e(H.ck)+'" placeholder="1,3" style="width:80px"></label><label>Hot'+num('h',H.h)+'</label><label>Neutral'+num('n',H.n)+'</label><label>Ground'+num('g',H.g)+'</label><label>Wire<select data-chr="ws">'+['14','12','10','8','6'].map(v=>'<option'+(H.ws===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
   '<label>Item<select data-chr="item"><option value="">Homerun (auto)</option>'+lin.map(i=>'<option value="'+e(i.id)+'"'+(H.item===i.id?' selected':'')+'>'+e(i.name)+'</option>').join('')+'</select></label>'+(last?'<button data-cd="stop" class="on">Finish homerun</button>':'')+'</span>':'';
