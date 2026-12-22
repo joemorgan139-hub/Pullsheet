@@ -34,11 +34,25 @@ await p.mouse.click(bc[0],bc[1]);await p.waitForTimeout(200);
 ok('tap a room to leave it out',await p.evaluate(()=>!psScan3D.SC.rooms.find(r=>r.name==='BREAK 105').on&&/Make 5 3D rooms/.test(document.getElementById('scBar').textContent)));
 const n0=await p.evaluate(()=>ps3D.rooms().length);
 await p.fill('#scH','12');await p.click('#scBar [data-sc="make"]');await p.waitForTimeout(1200);
+const FV=await p.evaluate(()=>{const F=psFloor.F;if(!F)return null;const L=F.L.map(q=>({n:q.r.name,x0:q.ox,x1:q.ox+q.r.w,z0:q.oz,z1:q.oz+q.r.l}));let ov=0;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],w=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0),h=Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0);if(w>12&&h>12)ov++}
+ return{open:!!document.getElementById('flv'),n:L.length,pick:(F.L.find(q=>q.r.id===F.pick)||{r:{}}).r.name,ov,chips:document.querySelectorAll('#flv .fllist button').length}});
+ok('whole floor opens after Make with all 5 rooms, gear room picked',FV&&FV.open&&FV.n===5&&FV.chips===5&&FV.pick==='ELECTRICAL 101',FV);
+ok('rooms sit in their own spots on the floor (no overlaps)',FV&&FV.ov===0,FV);
+await p.click('#flv [data-fl="vt"]');await p.waitForTimeout(400);
+const tp=await p.evaluate(()=>{const F=psFloor.F,q=F.L.find(q=>q.r.id!==F.pick),P=ps3D.poly(q.r),cx=P.reduce((a,p)=>a+p[0],0)/P.length+q.ox,cz=P.reduce((a,p)=>a+p[1],0)/P.length+q.oz,v=new F.T.Vector3(cx,1,cz).project(F.cam),b=F.ren.domElement.getBoundingClientRect();return{x:b.left+(v.x+1)/2*b.width,y:b.top+(1-v.y)/2*b.height,n:q.r.name}});
+await p.mouse.click(tp.x,tp.y);await p.waitForTimeout(300);
+ok('tapping a room on the floor picks it',await p.evaluate(n=>{const F=psFloor.F;return (F.L.find(q=>q.r.id===F.pick)||{r:{}}).r.name===n&&document.querySelector('#flv .flpk b').textContent===n},tp.n),tp);
+await p.screenshot({path:'/tmp/shots/tscan_floor.png'});
+await p.evaluate(()=>{const F=psFloor.F;psFloor.pick(F.L.find(q=>q.r.name==='ELECTRICAL 101').r.id)});await p.click('#flv [data-fl="open"]');await p.waitForTimeout(800);
 const M=await p.evaluate(n0=>{const R=ps3D.rooms().slice(n0);return{n:R.length,open:!!document.getElementById('r3v'),cur:(ps3D.room()||{}).name,rooms:R.map(r=>({n:r.name,w:r.w,l:r.l,h:r.h,d:r.doors.length,o:r.objs.map(o=>o.type+':'+o.name),src:!!(r.src&&r.src.scan),set:!!r.set}))}},n0);
 ok('5 3D rooms made, 12 ft high, each tied to the sheet',M.n===5&&M.rooms.every(r=>r.h===144&&r.src&&r.set),M);
 const E=M.rooms.find(r=>r.n==='ELECTRICAL 101');ok('Electrical 101: about 19 x 15 ft, 1 door, LP-1 + T-1 placed',E&&Math.abs(E.w-228)<=14&&Math.abs(E.l-180)<=14&&E.d===1&&E.o.join()==='panel:LP-1,xfmr:T-1',E);
 ok('opens the room with the gear in 3D',M.open&&M.cur==='ELECTRICAL 101',M.cur);
 ok('NEC check runs on a scanned room',await p.evaluate(()=>Array.isArray(ps3D.check(ps3D.room()))));
+await p.waitForSelector('#r3v [data-fl="whole"]',{timeout:3000}).catch(()=>{});await p.click('#r3v [data-fl="whole"]').catch(()=>{});await p.waitForTimeout(800);
+ok('"Whole floor" in the room goes back to the floor with that room picked',await p.evaluate(()=>!!psFloor.F&&!document.getElementById('r3v')&&psFloor.F.L.find(q=>q.r.id===psFloor.F.pick).r.name==='ELECTRICAL 101'));
+await p.evaluate(()=>psFloor.close());ok('room list offers "See whole floor"',await p.evaluate(()=>r3Html().includes('See whole floor')));
+await p.evaluate(()=>ps3D.open(ps3D.rooms().find(r=>r.name==='ELECTRICAL 101').id));await p.waitForTimeout(500);
 await p.screenshot({path:'/tmp/shots/tscan_3d.png'});
 // a scanned picture (no text layer): walls, rooms and doors still found
 await p.evaluate(()=>{ps3D.close&&ps3D.close()});

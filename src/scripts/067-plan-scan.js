@@ -99,6 +99,16 @@ function square(P,minE){/* axis-snap each edge, drop short jogs and straight-thr
   Q=Q.filter((p,i)=>{const q=Q[(i+1)%Q.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>=minE});
   Q=Q.filter((p,i)=>{const a=Q[(i-1+Q.length)%Q.length],b=Q[(i+1)%Q.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-6})}
  return Q}
+/* split a space where wider sealing separates it into big pieces; each piece takes the space within reach,
+   and what no piece reaches (a corridor joining them) is a space of its own */
+function split(M,w,h,x0,y0,sealed2,W,reach,minBig,minA){const B=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;B[q]=M[q]&&!sealed2[(y+y0)*W+x+x0]?1:0}
+ const lb=label(B,w,h),big=lb.comps.filter(c=>c.area>=minBig);if(big.length<2)return[M];
+ const own=new Int32Array(w*h),dist=new Int32Array(w*h).fill(-1),Q=new Int32Array(w*h);let qh=0,qt=0;
+ big.forEach((c,i)=>{for(let j=0;j<B.length;j++)if(lb.L[j]===c.id){own[j]=i+1;dist[j]=0;Q[qt++]=j}});
+ while(qh<qt){const p=Q[qh++],x=p%w,d=dist[p];if(d>=reach)continue;for(const n of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w,x>0?p-w-1:-1,x<w-1?p-w+1:-1,x>0?p+w-1:-1,x<w-1?p+w+1:-1]){/* 8 ways: square corners */if(n<0||n>=w*h||!M[n]||dist[n]>=0)continue;dist[n]=d+1;own[n]=own[p];Q[qt++]=n}}
+ const out=big.map((c,i)=>{const R=new Uint8Array(w*h);for(let j=0;j<R.length;j++)if(own[j]===i+1)R[j]=1;return R});
+ const rest=new Uint8Array(w*h);for(let j=0;j<rest.length;j++)rest[j]=M[j]&&!own[j]?1:0;const lr=label(rest,w,h);lr.comps.forEach(c=>{if(c.area<minA)return;const R=new Uint8Array(w*h);for(let j=0;j<R.length;j++)if(lr.L[j]===c.id)R[j]=1;out.push(R)});
+ return out}
 const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 const GEAR=[[/^(MDP|MSB|SWBD|SB|MDB)([-\s]?[A-Z0-9]{1,4})?$/i,'swbd'],[/^(MCC)([-\s]?[A-Z0-9]{1,4})?$/i,'mcc'],[/^(T|TX|XFMR|TR|XF)[-\s]?\d{1,3}[A-Z]?$/i,'xfmr'],[/^(DS|DISC|FDS|NFDS)[-\s]?[A-Z0-9]{1,4}$/i,'disc'],[/^(LP|PP|RP|HP|DP|LDP|HDP|PNL|EP|ELP|CP|EM|L|H|P)[-\s]?[A-Z0-9]{1,4}$/i,'panel']];
 /* words that can be part of a room name: not circuit tags (2LB-33, LP1-2,4), mounting heights (+60"), notes or device marks */
@@ -107,12 +117,17 @@ function gearOf(s){s=s.trim();if(s.length>9)return null;for(const [re,t] of GEAR
 async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar();await tick();let R;try{R=await render()}catch(er){SC.busy=null;bar();msg('Could not read this sheet: '+er.message,true);return}if(SC!==R0)return;
  SC.busy='Finding walls';bar();await tick();const {W,H,k,pxft,box,texts}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*pi));const {Wm,T}=walls(R);if(window.psScanDbg)psScanDbg.last={W,H,D:R.D,T,Wm};
  SC.busy='Finding rooms';bar();await tick();const rooms=[],claimed=new Uint8Array(W*H),base=(x,y)=>[box.x0+x/k,box.y0+y/k];
- /* pass 1 seals openings up to ~44" (doors); pass 2 seals up to ~84" (double doors, wide openings) for what is left */
- for(const s of [ri(22),ri(42)]){const sealed=dil(Wm,W,H,s),F=new Uint8Array(W*H);for(let i=0;i<F.length;i++)F[i]=sealed[i]||claimed[i]?0:1;
+ /* outside the building: open space reachable from the sheet edge even with 6 ft openings closed */
+ const S2=ri(42),sealed2=dil(Wm,W,H,S2),out=new Uint8Array(W*H);{const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);for(let i=0;i<O2.length;i++)out[i]=O2[i]&&!Wm[i]?1:0}
+ /* pass 1 seals openings up to ~44" (doors); pass 2 seals up to ~84" (double doors, wide openings) for what is left.
+    A pass-1 space that is really several rooms joined by wide openings is split where the 84" sealing pulls it apart. */
+ for(const s of [ri(22),S2]){const sealed=s===S2?sealed2:dil(Wm,W,H,s),F=new Uint8Array(W*H);for(let i=0;i<F.length;i++)F[i]=sealed[i]||claimed[i]||out[i]?0:1;
  const {L,comps}=label(F,W,H),minA=(16*144)*pi*pi;/* at least ~16 sq ft once shrunk */
  for(const c of comps){if(c.edge||c.area<minA)continue;if((c.x1-c.x0+1)*(c.y1-c.y0+1)>W*H*.9)continue;
-  const pad=s+2,x0=Math.max(0,c.x0-pad),y0=Math.max(0,c.y0-pad),x1=Math.min(W-1,c.x1+pad),y1=Math.min(H-1,c.y1+pad),w=x1-x0+1,h=y1-y0+1,M=new Uint8Array(w*h);
-  for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++)if(L[y*W+x]===c.id)M[(y-y0)*w+(x-x0)]=1;
+  const pad=s+2,x0=Math.max(0,c.x0-pad),y0=Math.max(0,c.y0-pad),x1=Math.min(W-1,c.x1+pad),y1=Math.min(H-1,c.y1+pad),w=x1-x0+1,h=y1-y0+1,M0=new Uint8Array(w*h);
+  for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++)if(L[y*W+x]===c.id)M0[(y-y0)*w+(x-x0)]=1;
+  const parts=s===S2?[M0]:split(M0,w,h,x0,y0,sealed2,W,ri(20),(30*144)*pi*pi,minA);
+  for(const M of parts){
   const G=dil(M,w,h,s-1);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]&&!claimed[(y+y0)*W+x+x0]?1:0}
   /* keep the biggest piece (the dilation can poke through a gap) */
   const lb=label(G,w,h);let big=null;lb.comps.forEach(q=>{if(!big||q.area>big.area)big=q});if(!big)continue;for(let i=0;i<G.length;i++)G[i]=lb.L[i]===big.id?1:0;
@@ -125,7 +140,7 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
    let run=null;const runs=[],skip=ri(3);for(let t=skip;t<=len-skip;t++){let wall=false;for(let d=1;d<=ri(16)&&!wall;d++){const X=Math.round(a[0]+ux*t+nx*d)+x0,Y=Math.round(a[1]+uy*t+ny*d)+y0;if(X<0||Y<0||X>=W||Y>=H){wall=true;break}if(Wm[Y*W+X])wall=true}
     if(!wall){if(!run)run={t0:t,t1:t};else run.t1=t}else if(run){runs.push(run);run=null}}if(run)runs.push(run);
    runs.forEach(q=>{const wpx=q.t1-q.t0+1,wi=wpx/pi;if(wi<24||wi>66)return;const tm=(q.t0+q.t1)/2,X=a[0]+ux*tm+x0,Y=a[1]+uy*tm+y0;const bp=base(X,Y);doors.push({x:bp[0],y:bp[1],w:Math.max(28,Math.min(72,Math.round(wi/2)*2))})})}
-  rooms.push({poly,area,doors,gear:[],cols:[],name:'',on:true,cx:(c.x0+c.x1)/2,cy:(c.y0+c.y1)/2});for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(G[y*w+x])claimed[(y+y0)*W+x+x0]=1}}
+  rooms.push({poly,area,doors,gear:[],cols:[],name:'',on:true,cx:x0+w/2,cy:y0+h/2});for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(G[y*w+x])claimed[(y+y0)*W+x+x0]=1}}}
  /* names and gear tags from the text layer */
  const tin=texts.map(t=>({s:t.s,x:(t.x0+t.x1)/2,y:(t.y0+t.y1)/2,h:t.y1-t.y0}));
  rooms.forEach((r,i)=>{const T2=tin.filter(t=>inPoly(t.x,t.y,r.poly));const nm=[];T2.forEach(t=>{const g=gearOf(t.s);if(g)r.gear.push({t:g,n:t.s.toUpperCase().replace(/\s+/,'-'),x:t.x,y:t.y});else if(isName(t.s))nm.push(t)});
@@ -145,9 +160,9 @@ function make(){const r3=window.ps3D;if(!r3){msg('3D is not available here.',tru
   r.doors=q.doors.map(d=>({id:uid(),w:d.w,h:84,swing:'out',panic:false}));try{r3.attachDoors(r,q.doors.map(d=>{const p=sh([d.x,d.y]);return{x:p[0],z:p[1]}}))}catch(er2){r.doors=[]}
   const cnt={};q.gear.forEach(g=>{const Ty=r3.TYPES[g.t]||r3.TYPES.panel,p=sh([g.x,g.y]),o={id:uid(),type:g.t,name:g.n,w:Ty.w,d:Ty.d,h:Ty.h,y:Ty.y,x:p[0],z:p[1],rot:0,v:Ty.v,a:Ty.a,cond:'auto'};if(g.t==='panel'||g.t==='disc')o.handle=o.y+o.h-6;try{r3.wallSnap(o,r)}catch(er3){}r.objs.push(o);cnt[g.t]=(cnt[g.t]||0)+1});
   q.cols.forEach((c,i)=>{const p=sh([c.x,c.y]),s2=Math.max(8,Math.min(30,c.s));r.objs.push({id:uid(),type:'col',name:'Column '+(i+1),w:s2,d:s2,h:r.h,y:0,x:p[0],z:p[1],rot:0,v:0,a:'',cond:'auto'})});
-  r.src={k:SC.key,page:SC.page,uv:q.poly.map(p=>[p[0]/S.base.w,p[1]/S.base.h]),scale:Kp,scan:1};r.set={id:setId,sheet,page:SC.page,k:SC.key};made.push(r)});
+  r.src={k:SC.key,page:SC.page,uv:q.poly.map(p=>[p[0]/S.base.w,p[1]/S.base.h]),scale:Kp,scan:1};r.set={id:setId,sheet,page:SC.page,k:SC.key,ox:mx,oz:mz,bw:S.base.w,bh:S.base.h};made.push(r)});
  pmSave();const n=made.length,first=made.find(r=>r.objs.some(o=>r3.TYPES[o.type]&&r3.TYPES[o.type].live))||made[0];stop();draw();
- msg(n+' 3D room'+(n===1?'':'s')+' made from '+sheet+(bad.length?'. Left out (outline too odd): '+bad.join(', '):'')+'.');if(first)r3.open(first.id)}
+ msg(n+' 3D room'+(n===1?'':'s')+' made from '+sheet+(n>1?'. Here is the whole floor: tap a room to open it':'')+(bad.length?'. Left out (outline too odd): '+bad.join(', '):'')+'.');if(n>1&&window.psFloor)psFloor.open(setId,first&&first.id);else if(first)r3.open(first.id)}
 /* plan overlay + taps */
 const prevClick=window.rfiClick;window.rfiClick=function(ev){if(!SC||S.page!==SC.page||S.key!==SC.key||SC.busy)return prevClick?prevClick(ev):false;const q=ptr(ev);
  if(SC.pick){SC.box=(SC.box&&SC.box.length===1)?[SC.box[0],[q.x,q.y]]:[[q.x,q.y]];if(SC.box.length===2){SC.pick=false;draw();scan()}else{bar();draw()}return true}
