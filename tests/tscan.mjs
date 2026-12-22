@@ -48,6 +48,15 @@ await p.evaluate(()=>{S.scales[S.page]=150/8;save()});
 await p.evaluate(()=>psScan3D.start());await p.click('#scBar [data-sc="all"]');await p.waitForFunction(()=>psScan3D.SC&&psScan3D.SC.rooms,null,{timeout:60000});
 const R2=await p.evaluate(()=>psScan3D.SC.rooms.map(r=>({n:r.name,d:r.doors.length,c:r.poly.length,dd:r.doors.map(d=>[Math.round(d.x/18.75-30),Math.round(d.y/18.75-30),d.w]),p:r.poly.map(q=>[Math.round(q[0]/18.75-30),Math.round(q[1]/18.75-30)])})));await p.evaluate(()=>{view.scrollLeft=0;view.scrollTop=0});await p.screenshot({path:'/tmp/shots/tscan_img.png'});
 ok('scanned picture: 6 rooms, doors found, named Room 1..',R2.length===6&&R2.reduce((a,r)=>a+r.d,0)===11&&R2.every(r=>/^Room \d/.test(r.n)),R2);
+// a screened (light gray) hairline background with grid lines, hatching, title block and black electrical on top
+{const {execSync}=await import('child_process');execSync("sed 's/^G=.6 /G=.85 /' "+new URL('./mk_plan2.py',import.meta.url).pathname+" > /tmp/pdfperf/mk_g.py && python3 /tmp/pdfperf/mk_g.py /tmp/pdfperf/plan2g.pdf");
+const d2=fs.readFileSync('/tmp/pdfperf/plan2g.pdf').toString('base64');await p.evaluate(()=>{psScan3D.stop()});
+await p.evaluate(async d=>{const bin=Uint8Array.from(atob(d),c=>c.charCodeAt(0));await openDrawing(new File([bin],'plan2.pdf',{type:'application/pdf'}))},d2);await p.waitForTimeout(1500);
+await p.evaluate(()=>{S.scales[S.page]=9;save()});await p.evaluate(()=>psScan3D.start());await p.click('#scBar [data-sc="all"]');await p.waitForFunction(()=>psScan3D.SC&&psScan3D.SC.rooms,null,{timeout:60000});
+const R3=await p.evaluate(()=>psScan3D.SC.rooms.map(r=>({n:r.name,d:r.doors.length,g:r.gear.map(g=>g.n)})));const n3=R3.map(r=>r.n);
+ok('light gray hairline walls: all 9 rooms found',R3.length===9,n3);
+ok('room names from the tags, circuit tags left out',['MAIN ELEC 100','TELECOM 101','CORRIDOR','CONFERENCE 105','MECH 106'].every(n=>n3.includes(n))&&!n3.some(n=>/LP-1-2/.test(n)),n3);
+ok('gear tags read on the gray sheet',(R3.find(r=>r.n==='MAIN ELEC 100')||{g:[]}).g.join()==='MDP,LP-1,T-1',R3);}
 ok('no page errors',errs.length===0,errs);
 console.log('pass',pass,'fail',fail);
 await b.close();process.exit(fail?1:0);

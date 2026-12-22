@@ -34,26 +34,47 @@ async function render(){const Kp=SC.K;let pxft=12;const bw=S.base.w,bh=S.base.h;
  const area=(box.x1-box.x0)*(box.y1-box.y0)/(Kp*Kp)*144;if(area>14e6)pxft=Math.max(6,12*Math.sqrt(14e6/area));
  const k=pxft/Kp,W=Math.max(1,Math.round((box.x1-box.x0)*k)),H=Math.max(1,Math.round((box.y1-box.y0)*k)),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,W,H);
  let texts=[];
- if(S.doc){const pg=await S.doc.getPage(S.page),vp=pg.getViewport({scale:k,offsetX:-box.x0*k,offsetY:-box.y0*k});await pg.render({canvasContext:g,viewport:vp}).promise;
+ if(S.doc){const pg=await S.doc.getPage(S.page),vp=pg.getViewport({scale:k,offsetX:-box.x0*k,offsetY:-box.y0*k});let ok=false;
+  /* draw every line solid black and at least ~1 px wide (screened gray backgrounds and hairlines), skip text */
+  const un=inkAll(c);try{await pg.render({canvasContext:inkCtx(g),viewport:vp}).promise;ok=true}catch(er){console.warn('scan ink',er)}finally{un()}
+  if(!ok){g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);await pg.render({canvasContext:g,viewport:vp}).promise}
   try{const tc=await pg.getTextContent(),v1=pg.getViewport({scale:1});tc.items.forEach(it=>{const s=(it.str||'').trim();if(!s)return;const t=it.transform,a=Math.hypot(t[0],t[1])||1,hgt=Math.hypot(t[2],t[3])||a,ux=t[0]/a,uy=t[1]/a,w=it.width||a*s.length*.5;
    const P=[[t[4],t[5]],[t[4]+ux*w,t[5]+uy*w],[t[4]-uy*hgt,t[5]+ux*hgt],[t[4]+ux*w-uy*hgt,t[5]+uy*w+ux*hgt]].map(q=>v1.convertToViewportPoint(q[0],q[1]));const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);
    texts.push({s,x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)})})}catch(er){}}
  else g.drawImage(S.img,-box.x0*k,-box.y0*k,bw*k,bh*k);
- const d=g.getImageData(0,0,W,H).data,D=new Uint8Array(W*H);for(let i=0,j=0;j<D.length;i+=4,j++)D[j]=((d[i]*77+d[i+1]*150+d[i+2]*29)>>8)<185?1:0;
+ const d=g.getImageData(0,0,W,H).data,D=new Uint8Array(W*H),Y=new Uint8Array(W*H);for(let i=0,j=0;j<D.length;i+=4,j++)Y[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
+ /* ink = clearly darker than the paper (pictures and scans can be gray or yellowed) */
+ /* PDF: every mark is drawn black, so any coverage at all is ink (hairline fills only partly cover a pixel) */let thr=S.doc?246:185;if(!S.doc){const hs=new Uint32Array(256);for(let j=0;j<Y.length;j+=7)hs[Y[j]]++;let tot=0,acc=0;hs.forEach(v=>tot+=v);let paper=255;for(let v=255;v>=0;v--){acc+=hs[v];if(acc>=tot*.5){paper=v;break}}thr=Math.max(110,Math.min(235,paper-28))}
+ for(let j=0;j<D.length;j++)D[j]=Y[j]<thr?1:0;
  /* text is not wall: blank it out */
  texts.forEach(t=>{const a=Math.max(0,Math.floor((t.x0-box.x0)*k)-1),b=Math.min(W-1,Math.ceil((t.x1-box.x0)*k)+1),c2=Math.max(0,Math.floor((t.y0-box.y0)*k)-1),d2=Math.min(H-1,Math.ceil((t.y1-box.y0)*k)+1);for(let y=c2;y<=d2;y++)D.fill(0,y*W+a,y*W+b+1)});
- return{W,H,D,k,pxft,box,texts}}
+ return{W,H,D,k,pxft,box,texts,pdf:!!S.doc}}
+/* a drawing context that makes every stroke solid black and at least ~1.3 px, dark fills black, and skips text */
+function inkCtx(real){const lum=v=>{if(typeof v!=='string')return null;let m=v.match(/^#([0-9a-f]{6})$/i);if(m){const n=parseInt(m[1],16);return((n>>16)*77+((n>>8)&255)*150+(n&255)*29)>>8}m=v.match(/^rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i);if(m)return(+m[1]*77+ +m[2]*150+ +m[3]*29)>>8;return null};
+ const minW=fn=>function(){const t=real.getTransform(),sc=Math.sqrt(Math.abs(t.a*t.d-t.b*t.c))||1,lw=real.lineWidth;if(lw*sc<1.3)real.lineWidth=1.3/sc;const r=fn.apply(real,arguments);real.lineWidth=lw;return r};
+ const noop=()=>{},F={stroke:minW(real.stroke),strokeRect:minW(real.strokeRect),fillText:noop,strokeText:noop};
+ return new Proxy(real,{get(t,k){if(k in F)return F[k];const v=t[k];return typeof v==='function'?v.bind(t):v},
+  set(t,k,v){if(k==='strokeStyle'){const L=lum(v);t[k]=L!=null&&L<248?'#000':v;return true}if(k==='fillStyle'){const L=lum(v);t[k]=L!=null&&L<245?'#000':v;return true}if(k==='globalAlpha'){t[k]=v>0.02?1:v;return true}if(k==='globalCompositeOperation'){t[k]='source-over';return true}t[k]=v;return true}})}
+/* pdf.js draws transparency groups and patterns on its own scratch canvases: while scanning, make every
+   off-screen canvas (never the app's on-screen ones) draw ink the same way. Returns the undo. */
+function inkAll(own){const P=CanvasRenderingContext2D.prototype,mine=t=>t&&t.canvas&&(t.canvas===own||!t.canvas.isConnected);const lum=v=>{if(typeof v!=='string')return null;let m=v.match(/^#([0-9a-f]{6})$/i);if(m){const n=parseInt(m[1],16);return((n>>16)*77+((n>>8)&255)*150+(n&255)*29)>>8}m=v.match(/^rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i);if(m)return(+m[1]*77+ +m[2]*150+ +m[3]*29)>>8;return null};
+ const keep=[];const prop=(k,f)=>{const d=Object.getOwnPropertyDescriptor(P,k);if(!d||!d.set)return;keep.push([k,d]);Object.defineProperty(P,k,{configurable:true,enumerable:d.enumerable,get:d.get,set(v){d.set.call(this,mine(this)?f(v):v)}})};
+ const meth=(k,f)=>{const o=P[k];keep.push([k,{value:o,writable:true,configurable:true}]);P[k]=function(){return mine(this)?f.call(this,o,arguments):o.apply(this,arguments)}};
+ prop('strokeStyle',v=>{const L=lum(v);return L!=null&&L<248?'#000':v});prop('fillStyle',v=>{const L=lum(v);return L!=null&&L<245?'#000':v});prop('globalAlpha',v=>v>0.02?1:v);
+ meth('stroke',function(o,a){const t=this.getTransform(),sc=Math.sqrt(Math.abs(t.a*t.d-t.b*t.c))||1,lw=this.lineWidth;if(lw*sc<1.3)this.lineWidth=1.3/sc;const r=o.apply(this,a);this.lineWidth=lw;return r});meth('fillText',()=>{});meth('strokeText',()=>{});
+ return()=>{keep.reverse().forEach(([k,d])=>Object.defineProperty(P,k,d))}}
 /* ---- walls: thick, straight, not too thick ---- */
 function walls(R){const {W,H,D,pxft}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*pi));
  let T=ero(dil(D,W,H,ri(6)),W,H,ri(6));/* close double wall lines up to ~12" apart */
  T=dil(ero(T,W,H,ri(1.5)),W,H,ri(1.5));/* drop lines thinner than ~3" */
  const len=ri(15),Hm=pass1(pass1(T,W,H,len,true,false),W,H,len,true,true),Vm=pass1(pass1(T,W,H,len,false,false),W,H,len,false,true);
  /* too thick to be a wall (filled areas, hatch, big symbols): run across the stroke over 18" */
- const mx=ri(18),Wm=new Uint8Array(W*H);
+ /* PDFs have no text drawn, so thick bands (lockers, casework against a wall) can stay; pictures still drop word blobs */
+ const mx=R.pdf?ri(60):ri(18),Wm=new Uint8Array(W*H);
  for(let x=0;x<W;x++){let y=0;while(y<H){if(!Hm[y*W+x]){y++;continue}let y2=y;while(y2<H&&Hm[y2*W+x])y2++;const ok=y2-y<=mx;for(let q=y;q<y2;q++)if(Hm[q*W+x]&&ok)Wm[q*W+x]=1;y=y2}}
  for(let y=0;y<H;y++){let x=0;const b=y*W;while(x<W){if(!Vm[b+x]){x++;continue}let x2=x;while(x2<W&&Vm[b+x2])x2++;const ok=x2-x<=mx;for(let q=x;q<x2;q++)if(Vm[b+q]&&ok)Wm[b+q]=1;x=x2}}
  /* short pieces standing alone are words or furniture, not walls */
- {const lb=label(Wm,W,H),drop=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(Math.max(c.x1-c.x0+1,c.y1-c.y0+1)<ri(96))drop[c.id]=1});for(let i=0;i<Wm.length;i++)if(Wm[i]&&drop[lb.L[i]])Wm[i]=0}
+ {const lb=label(Wm,W,H),drop=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(Math.max(c.x1-c.x0+1,c.y1-c.y0+1)<ri(R.pdf?36:96))drop[c.id]=1});for(let i=0;i<Wm.length;i++)if(Wm[i]&&drop[lb.L[i]])Wm[i]=0}
  return{Wm,T}}
 /* ---- rooms: closed spaces with door gaps sealed ---- */
 function label(F,W,H){const L=new Int32Array(W*H),Q=new Int32Array(W*H),comps=[];let n=0;
@@ -80,16 +101,19 @@ function square(P,minE){/* axis-snap each edge, drop short jogs and straight-thr
  return Q}
 const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 const GEAR=[[/^(MDP|MSB|SWBD|SB|MDB)([-\s]?[A-Z0-9]{1,4})?$/i,'swbd'],[/^(MCC)([-\s]?[A-Z0-9]{1,4})?$/i,'mcc'],[/^(T|TX|XFMR|TR|XF)[-\s]?\d{1,3}[A-Z]?$/i,'xfmr'],[/^(DS|DISC|FDS|NFDS)[-\s]?[A-Z0-9]{1,4}$/i,'disc'],[/^(LP|PP|RP|HP|DP|LDP|HDP|PNL|EP|ELP|CP|EM|L|H|P)[-\s]?[A-Z0-9]{1,4}$/i,'panel']];
+/* words that can be part of a room name: not circuit tags (2LB-33, LP1-2,4), mounting heights (+60"), notes or device marks */
+function isName(s){s=s.trim();if(!s||s.length>30)return false;if(/^\d*[A-Z]{1,4}\d*-[\d,\s]+[A-Z]?$/i.test(s))return false;if(/^[+\-]?\d+(\s*("|'|AFF|IN))/i.test(s))return false;if(/^[\d\W]+$/.test(s)&&!/^\d{2,4}$/.test(s))return false;if(/^(GFI|GFCI|WP|USB|EX|EM|TYP|NL|IG|AFF|UON|NTS)$/i.test(s))return false;if(s.length<=2&&!/^\d{2}$/.test(s))return false;return true}
 function gearOf(s){s=s.trim();if(s.length>9)return null;for(const [re,t] of GEAR)if(re.test(s))return t;return null}
 async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar();await tick();let R;try{R=await render()}catch(er){SC.busy=null;bar();msg('Could not read this sheet: '+er.message,true);return}if(SC!==R0)return;
- SC.busy='Finding walls';bar();await tick();const {W,H,k,pxft,box,texts}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*pi));const {Wm,T}=walls(R);
- SC.busy='Finding rooms';bar();await tick();const s=ri(22),sealed=dil(Wm,W,H,s),F=new Uint8Array(W*H);for(let i=0;i<F.length;i++)F[i]=sealed[i]?0:1;
- const {L,comps}=label(F,W,H),rooms=[],minA=(16*144)*pi*pi;/* at least ~16 sq ft once shrunk */
- const base=(x,y)=>[box.x0+x/k,box.y0+y/k];
+ SC.busy='Finding walls';bar();await tick();const {W,H,k,pxft,box,texts}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*pi));const {Wm,T}=walls(R);if(window.psScanDbg)psScanDbg.last={W,H,D:R.D,T,Wm};
+ SC.busy='Finding rooms';bar();await tick();const rooms=[],claimed=new Uint8Array(W*H),base=(x,y)=>[box.x0+x/k,box.y0+y/k];
+ /* pass 1 seals openings up to ~44" (doors); pass 2 seals up to ~84" (double doors, wide openings) for what is left */
+ for(const s of [ri(22),ri(42)]){const sealed=dil(Wm,W,H,s),F=new Uint8Array(W*H);for(let i=0;i<F.length;i++)F[i]=sealed[i]||claimed[i]?0:1;
+ const {L,comps}=label(F,W,H),minA=(16*144)*pi*pi;/* at least ~16 sq ft once shrunk */
  for(const c of comps){if(c.edge||c.area<minA)continue;if((c.x1-c.x0+1)*(c.y1-c.y0+1)>W*H*.9)continue;
   const pad=s+2,x0=Math.max(0,c.x0-pad),y0=Math.max(0,c.y0-pad),x1=Math.min(W-1,c.x1+pad),y1=Math.min(H-1,c.y1+pad),w=x1-x0+1,h=y1-y0+1,M=new Uint8Array(w*h);
   for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++)if(L[y*W+x]===c.id)M[(y-y0)*w+(x-x0)]=1;
-  const G=dil(M,w,h,s-1);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]?1:0}
+  const G=dil(M,w,h,s-1);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]&&!claimed[(y+y0)*W+x+x0]?1:0}
   /* keep the biggest piece (the dilation can poke through a gap) */
   const lb=label(G,w,h);let big=null;lb.comps.forEach(q=>{if(!big||q.area>big.area)big=q});if(!big)continue;for(let i=0;i<G.length;i++)G[i]=lb.L[i]===big.id?1:0;
   let P=outline(G,w,h);if(!P||P.length<4)continue;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)continue;
@@ -101,11 +125,13 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
    let run=null;const runs=[],skip=ri(3);for(let t=skip;t<=len-skip;t++){let wall=false;for(let d=1;d<=ri(16)&&!wall;d++){const X=Math.round(a[0]+ux*t+nx*d)+x0,Y=Math.round(a[1]+uy*t+ny*d)+y0;if(X<0||Y<0||X>=W||Y>=H){wall=true;break}if(Wm[Y*W+X])wall=true}
     if(!wall){if(!run)run={t0:t,t1:t};else run.t1=t}else if(run){runs.push(run);run=null}}if(run)runs.push(run);
    runs.forEach(q=>{const wpx=q.t1-q.t0+1,wi=wpx/pi;if(wi<24||wi>66)return;const tm=(q.t0+q.t1)/2,X=a[0]+ux*tm+x0,Y=a[1]+uy*tm+y0;const bp=base(X,Y);doors.push({x:bp[0],y:bp[1],w:Math.max(28,Math.min(72,Math.round(wi/2)*2))})})}
-  rooms.push({poly,area,doors,gear:[],cols:[],name:'',on:true,cx:(c.x0+c.x1)/2,cy:(c.y0+c.y1)/2})}
+  rooms.push({poly,area,doors,gear:[],cols:[],name:'',on:true,cx:(c.x0+c.x1)/2,cy:(c.y0+c.y1)/2});for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(G[y*w+x])claimed[(y+y0)*W+x+x0]=1}}
  /* names and gear tags from the text layer */
  const tin=texts.map(t=>({s:t.s,x:(t.x0+t.x1)/2,y:(t.y0+t.y1)/2,h:t.y1-t.y0}));
- rooms.forEach((r,i)=>{const T2=tin.filter(t=>inPoly(t.x,t.y,r.poly));const nm=[];T2.forEach(t=>{const g=gearOf(t.s);if(g)r.gear.push({t:g,n:t.s.toUpperCase().replace(/\s+/,'-'),x:t.x,y:t.y});else if(/[A-Za-z0-9]/.test(t.s)&&t.s.length<=30)nm.push(t)});
-  nm.sort((a,b)=>a.y-b.y||a.x-b.x);r.name=nm.slice(0,3).map(t=>t.s).join(' ').replace(/\s+/g,' ').trim().slice(0,40)||('Room '+(i+1))});
+ rooms.forEach((r,i)=>{const T2=tin.filter(t=>inPoly(t.x,t.y,r.poly));const nm=[];T2.forEach(t=>{const g=gearOf(t.s);if(g)r.gear.push({t:g,n:t.s.toUpperCase().replace(/\s+/,'-'),x:t.x,y:t.y});else if(isName(t.s))nm.push(t)});
+  /* the room tag: words first (biggest text), then its number */nm.sort((a,b)=>b.h-a.h||a.y-b.y);const wd=nm.filter(t=>/[A-Z]{2,}/i.test(t.s)&&!/^[A-Z]?\d+[A-Z]?$/i.test(t.s)),num=nm.filter(t=>/^[A-Z]?\d{2,4}[A-Z]?$/i.test(t.s));const top=wd[0];
+  const near=top?wd.filter(t=>Math.abs(t.y-top.y)<top.h*2.6&&Math.abs(t.x-top.x)<top.h*14&&Math.abs(t.h-top.h)<top.h*.35).sort((a,b)=>a.y-b.y||a.x-b.x):[];const nn=top?num.filter(t=>Math.hypot(t.x-top.x,t.y-top.y)<top.h*6).sort((a,b)=>Math.hypot(a.x-top.x,a.y-top.y)-Math.hypot(b.x-top.x,b.y-top.y))[0]:null;
+  const parts=[];near.forEach(t=>{if(!parts.includes(t.s))parts.push(t.s)});if(nn)parts.push(nn.s);r.name=parts.join(' ').replace(/\s+/g,' ').trim().slice(0,40)||('Room '+(i+1))});
  /* columns: small solid square blobs inside rooms */
  {const lb=label(T,W,H);lb.comps.forEach(c=>{const w=c.x1-c.x0+1,h=c.y1-c.y0+1;if(w<ri(8)||h<ri(8)||w>ri(30)||h>ri(30)||Math.abs(w-h)>Math.max(w,h)*.35||c.area<w*h*.7)return;let onWall=0,ink=0;for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++){if(Wm[y*W+x])onWall++;if(R.D[y*W+x])ink++}if(onWall>c.area*.3||ink<w*h*.7)return;/* solid ink, not lines closed up */
   const bp=base((c.x0+c.x1+1)/2,(c.y0+c.y1+1)/2),r=rooms.find(q=>inPoly(bp[0],bp[1],q.poly));if(r)r.cols.push({x:bp[0],y:bp[1],s:Math.round(Math.max(w,h)/pi)})})}
