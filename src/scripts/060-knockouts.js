@@ -254,5 +254,5 @@ addEventListener('pointerup',ev=>{const T0=TP;TP=null;if(!T0||ev.pointerId!==T0.
 function hook(){const C=window.psCAD;if(!C||C._ko)return false;C._ko=1;const a0=C.after;C.after=function(g,r){const x=a0.apply(this,arguments);try{after(g,r)}catch(e){console.warn(e)}return x};
  const s0=C.side;C.side=function(sd,r,h){let x=s0.apply(this,arguments);try{const ps=P(),o=sd==='sel'&&ps.SEL&&ps.obj(ps.SEL);if(o&&K.o===o.id)x=card(o,r)+x}catch(e){console.warn(e)}return x};return true}
 if(!hook())addEventListener('load',hook);
-window.psKO={fixStack,landOnKOs,runAll,togMulti,get KOM(){return KOM},CONS,conName,fakeRun,zoomOpen,zoomClose,get ZM(){return ZM},faceOfHit,K,HOLE,STRUT,wallGap,strutD,strutPlace,strutOff,addKO,find,toRun,freeSpot,taken,kPt,get KD(){return KD},get KOP(){return KOP}};
+window.psKO={fixStack,landOnKOs,runAll,togMulti,get KOM(){return KOM},clearKOM(){KOM=null},CONS,conName,fakeRun,zoomOpen,zoomClose,get ZM(){return ZM},faceOfHit,K,HOLE,STRUT,wallGap,strutD,strutPlace,strutOff,addKO,find,toRun,freeSpot,taken,kPt,get KD(){return KD},get KOP(){return KOP}};
 })();

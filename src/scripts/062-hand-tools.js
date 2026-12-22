@@ -17,9 +17,9 @@ window.psPenX=(g,pts,PEN,cyl)=>{const ps=P(),T=ps.V.T,L=pts[pts.length-1],s=sz()
  /* the pipe drawn so far: small round marks on each corner */
  pts.forEach((p,i)=>{if(!i)return;const m=new T.Mesh(new T.CylinderGeometry(s*.22,s*.22,s*.22,16),M(i===pts.length-1?0xe8590c:0xf59f00));m.position.set(...p);m.raycast=()=>{};m.renderOrder=9;g.add(m);if(i<pts.length-1)H.corners.push(i)});
  /* six pull arrows at the end */
- AX.forEach(([k,v,c])=>{if(k==='down'&&L[1]<=-47)return;const a=vA(L,vM(v,s*.35)),b=vA(L,vM(v,s*1.15)),tip=vA(L,vM(v,s*1.6));
+ arrowSet(pts).forEach(([k,v,c,nm])=>{if(k==='down'&&L[1]<=-47)return;const a=vA(L,vM(v,s*.35)),b=vA(L,vM(v,s*1.15)),tip=vA(L,vM(v,s*1.6));
   const sh=cyl(a,b,s*.07,M(c));const cone=new T.Mesh(new T.CylinderGeometry(0,s*.2,s*.45,14),M(c));cone.position.set(...vA(L,vM(v,s*1.37)));cone.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...v));cone.raycast=()=>{};cone.renderOrder=10;g.add(cone);
-  H.arrows.push({k,v,tip})});
+  H.arrows.push({k,v,tip,nm})});
  /* turn ring around the end of the last level piece */
  const lp=lastPiece(pts);if(lp&&PEN.pts.length&&Math.abs(lp.d[1])<.01*lp.len){const R=s*.95,ring=new T.Mesh(new T.TorusGeometry(R,s*.06,8,48),M(0xe8590c));ring.position.set(...L);ring.rotation.x=Math.PI/2;ring.raycast=()=>{};ring.renderOrder=10;g.add(ring);
   [0,Math.PI].forEach(t=>{const p=vA(L,[Math.cos(t)*R,0,Math.sin(t)*R]),c=new T.Mesh(new T.CylinderGeometry(0,s*.16,s*.34,12),M(0xe8590c));c.position.set(...p);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-Math.sin(t),0,Math.cos(t)));c.raycast=()=>{};c.renderOrder=10;g.add(c)});H.ring={c:L,R}}
@@ -31,6 +31,14 @@ window.psPenX=(g,pts,PEN,cyl)=>{const ps=P(),T=ps.V.T,L=pts[pts.length-1],s=sz()
 function landList(){const ps=P(),rd=$$('penRd');if(!rd||ps.TOOL!=='pen')return;const t=target(),h=t?psLandBtns(t,ps.room()):'';let d=rd.parentNode.querySelector('.pnlandw');if(!d){d=document.createElement('div');d.className='pnlandw';rd.parentNode.insertBefore(d,rd)}if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h}}
 /* labels on the green targets */
 const pl0=window.psLabX;window.psLabX=function(lb,r,V){if(pl0)try{pl0(lb,r,V)}catch(e){}const ps=P();if(!H||!H.tg||ps.TOOL!=='pen'||!ps.PEN)return;const c=$$('r3c');if(!c)return;let h='';H.tg.forEach(x=>{const v=new V.T.Vector3(...x.at).project(V.cam);if(v.z>1)return;h+='<span class="lnlab" style="left:'+((v.x+1)/2*c.clientWidth)+'px;top:'+((1-v.y)/2*c.clientHeight-26)+'px">Land on '+ps.esc(x.k.n)+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
+/* bend angle while drawing: 90 = square arrows; 45/30/22.5/15/10 = arrows bent that much off the last piece */
+const ANGS=[90,45,30,22.5,15,10];
+function ang(){const a=+localStorage.getItem('ps3d:penang');return ANGS.includes(a)?a:90}
+const vX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function arrowSet(pts){const A=ang();if(A===90||pts.length<2)return AX.map(([k,v,c])=>[k,v,c,null]);const L=pts[pts.length-1],h=vN(vS(L,pts[pts.length-2]));
+ let up=Math.abs(h[1])>.9?[0,0,-1]:[0,1,0];up=vN(vS(up,vM(h,dot3(up,h))));const rt=Math.abs(h[1])>.9?[1,0,0]:vN(vX(h,up)),t=A*Math.PI/180,c=Math.cos(t),sn=Math.sin(t),mk=u=>vN(vA(vM(h,c),vM(u,sn)));const ud=Math.abs(h[1])>.9;
+ return [['ahead',h,0xe8590c,'Straight on'],['up',mk(up),0x2b8a3e,(ud?'Back ':'Up ')+A+'°'],['down',mk(vM(up,-1)),0x2b8a3e,(ud?'Front ':'Down ')+A+'°'],['right',mk(rt),0xd6336c,'Right '+A+'°'],['left',mk(vM(rt,-1)),0xd6336c,'Left '+A+'°']]}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 /* screen position of a room point */
 function scr(p,cv){const V=P().V,b=cv.getBoundingClientRect(),v=new V.T.Vector3(...p).project(V.cam);return v.z>1?null:[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]}
 function hit(ev,cv){if(!H)return null;let best=null;const take=(d,o)=>{if(d<=26&&(!best||d<best.d))best=Object.assign({d},o)};
@@ -40,6 +48,9 @@ function hit(ev,cv){if(!H)return null;let best=null;const take=(d,o)=>{if(d<=26&
  if(!best){const ps=P(),r=ps.room(),t=target();if(r&&t&&window.psKO)r.objs.forEach(o=>(o.kos||[]).forEach(k=>{if(t.ako===k.id)return;const E=landPt(o,k,t);if(!E)return;const q=scr(E.at,cv);if(q){const d=Math.hypot(q[0]-ev.clientX,q[1]-ev.clientY);if(d<=24&&(!best||d<best.d))best={d,t:'land',o,k}}}))}
  return best}
 /* where a run being drawn lands on a knockout: the connector's outlet (flex 45/90 on a flex run) or the knockout */
+/* auto lock-in: a pull that ends within 12" of an open knockout or connector lines up and lands on it */
+function lockOn(){return localStorage.getItem('ps3d:autolock')!=='0'}
+function lockNear(p){if(!lockOn()||!p)return null;const t=target();if(!t||P().PEN.kind==='bank')return null;let best=null;cands(t).forEach(c=>{const E=landPt(c.o,c.k,t);if(!E)return;const w=vS(p,E.p),al=w[0]*E.d[0]+w[1]*E.d[1]+w[2]*E.d[2],lat=vL(vS(w,vM(E.d,al))),d=Math.min(vL(w),al>=0&&al<=120&&lat<=3?lat:1e9);if(d<=12&&(!best||d<best.d))best={o:c.o,k:c.k,d}});return best}
 function landPt(o,k,t){const ps=P(),r=ps.room(),fx=t.t==='FMC'||t.t==='LFMC';
  if(k.con&&(k.con.k==='90'||k.con.k==='45')&&window.psFit){const G=psFit.geo(psKO.fakeRun(o,k),r,'a');if(G&&G.out){if(fx)return{p:G.out,d:G.od,at:G.out,con:1};return{p:G.E.q.p,d:G.E.q.d,at:G.out,flexOnly:1}}}
  const q=psKO.kPt(o,k);return{p:q.p,d:q.d,at:q.p}}
@@ -68,7 +79,7 @@ function write(){const ps=P(),PEN=ps.PEN,t=target();if(!t)return;t.pts=PEN.pts.m
 /* snap points along the pull: walls (pipe on 1-5/8" strut), ceiling, tops and sides of gear and strut,
    and lining up with a green target so the next bend comes in square */
 function odOf(t){const ps=P(),size=(t&&t.size)||'3/4"';return (window.psCE&&psCE.od)?psCE.od(size,(t&&t.t)||'EMT'):((ps.OD||{})[size]||1)}
-function snapLen(L,v,raw,cv){const ps=P(),r=ps.room(),t=target();if(!r)return null;const od=odOf(t),ax=Math.abs(v[0])>.5?0:Math.abs(v[1])>.5?1:2,sg=v[ax]>0?1:-1,C=[];
+function snapLen(L,v,raw,cv){const ps=P(),r=ps.room(),t=target();if(!r)return null;if(Math.max(Math.abs(v[0]),Math.abs(v[1]),Math.abs(v[2]))<.999)return null;const od=odOf(t),ax=Math.abs(v[0])>.5?0:Math.abs(v[1])>.5?1:2,sg=v[ax]>0?1:-1,C=[];
  const add=(coord,why)=>{const l=(coord-L[ax])*sg;if(l>1)C.push({len:l,why})};
  if(ax===1){add(r.h-1.625-od/2,'on strut at the ceiling');add(r.h-od/2-.5,'at the ceiling')}
  else{const poly=Array.isArray(r.pts)&&r.pts.length>=3?r.pts:[[0,0],[r.w,0],[r.w,r.l],[0,r.l]];const dx=ax===0?sg:0,dz=ax===2?sg:0;let best=null;
@@ -92,7 +103,7 @@ addEventListener('pointerdown',ev=>{const ps=P();if(!ps||ps.TOOL!=='pen'||!ps.PE
  DR={id:ev.pointerId,cv,h,x:ev.clientX,y:ev.clientY,pts0:ps.PEN.pts.map(p=>p.slice())}},true);
 addEventListener('pointermove',ev=>{if(!DR||ev.pointerId!==DR.id)return;ev.stopPropagation();const ps=P(),PEN=ps.PEN;if(!PEN){DR=null;return}const D=[ev.clientX-DR.x,ev.clientY-DR.y],h=DR.h;if(Math.hypot(D[0],D[1])<3)return;DR.moved=true;if(h.t==='land')return;
  const say=t=>{const el=$$('penRd');if(el)el.textContent=t};
- if(h.t==='pull'){const L=H.L,t0=DR.t0!=null?DR.t0:(DR.t0=onLine({clientX:DR.x,clientY:DR.y},DR.cv,L,h.a.v)),t1=onLine(ev,DR.cv,L,h.a.v),raw=Math.max(0,t1!=null&&t0!=null?t1-t0:along(D,L,h.a.v,DR.cv)),sn=window.psSnapOff?null:snapLen(L,h.a.v,raw,DR.cv);let len=sn?sn.len:Math.max(0,r2(raw));let hit=null;if(window.psNoHit){hit=psNoHit(L,h.a.v,len,target());if(hit){len=hit.len;H.snap=null}}if(len<.5){PEN.cur=null;H.snap=null;ps.scene();return}let c=vA(L,vM(h.a.v,len));c[1]=Math.max(-48,Math.min(ps.room().h-1,c[1]));PEN.cur=sn?c.map(x=>Math.round(x*1000)/1000):c.map(r2);H.snap=sn&&!hit?{p:PEN.cur.slice(),why:sn.why}:null;say(NM[h.a.k]+' '+ps.ftin(len)+' · height '+ps.ftin(PEN.cur[1])+(hit?' · stops before '+(window.psTag?psTag(hit.who,ps.room()):'a pipe')+' (would hit it)':sn?' · ✓ '+sn.why:''));ps.scene();return}
+ if(h.t==='pull'){const L=H.L,t0=DR.t0!=null?DR.t0:(DR.t0=onLine({clientX:DR.x,clientY:DR.y},DR.cv,L,h.a.v)),t1=onLine(ev,DR.cv,L,h.a.v),raw=Math.max(0,t1!=null&&t0!=null?t1-t0:along(D,L,h.a.v,DR.cv)),sn=window.psSnapOff?null:snapLen(L,h.a.v,raw,DR.cv);let len=sn?sn.len:Math.max(0,r2(raw));let hit=null;if(window.psNoHit){hit=psNoHit(L,h.a.v,len,target());if(hit){len=hit.len;H.snap=null}}if(len<.5){PEN.cur=null;H.snap=null;ps.scene();return}let c=vA(L,vM(h.a.v,len));c[1]=Math.max(-48,Math.min(ps.room().h-1,c[1]));const angled=Math.max(Math.abs(h.a.v[0]),Math.abs(h.a.v[1]),Math.abs(h.a.v[2]))<.999;if(angled&&!sn){len=Math.round(len*4)/4;c=vA(L,vM(h.a.v,len));c[1]=Math.max(-48,Math.min(ps.room().h-1,c[1]))}PEN.cur=sn||angled?c.map(x=>Math.round(x*1000)/1000):c.map(r2);H.snap=sn&&!hit?{p:PEN.cur.slice(),why:sn.why}:null;const LK=lockNear(PEN.cur);say((h.a.nm||NM[h.a.k])+' '+ps.ftin(len)+' · height '+ps.ftin(PEN.cur[1])+(LK?' · let go to lock on '+LK.k.n:hit?' · stops before '+(window.psTag?psTag(hit.who,ps.room()):'a pipe')+' (would hit it)':sn?' · ✓ '+sn.why:''));ps.scene();return}
  if(h.t==='corner'){const i=h.i,P0=DR.pts0,prev=i>1?P0[i-2]:H.pts[0],u=vN(vS(P0[i-1],prev)),len0=vL(vS(P0[i-1],prev)),c0=DR.t0!=null?DR.t0:(DR.t0=onLine({clientX:DR.x,clientY:DR.y},DR.cv,P0[i-1],u)),c1=onLine(ev,DR.cv,P0[i-1],u),dl=r2(c1!=null&&c0!=null?c1-c0:along(D,P0[i-1],u,DR.cv)),nl=Math.max(1,len0+dl),sh=vM(u,nl-len0);
   for(let j=i-1;j<P0.length;j++)PEN.pts[j]=vA(P0[j],sh).map(r2);write();say('That piece is now '+ps.ftin(nl)+' long');ps.scene();return}
  if(h.t==='turn'){const V=ps.V,T=V.T,b=DR.cv.getBoundingClientRect(),rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1),V.cam);
@@ -100,7 +111,7 @@ addEventListener('pointermove',ev=>{if(!DR||ev.pointerId!==DR.id)return;ev.stopP
   let ang=Math.atan2(q.z-A[2],q.x-A[0]);const step=PEN.free?Math.PI/12:Math.PI/2;ang=Math.round(ang/step)*step;const nb=[A[0]+Math.cos(ang)*len,B[1],A[2]+Math.sin(ang)*len].map(r2);PEN.pts[n-1]=nb;write();
   say('Turned to '+Math.round(((-ang*180/Math.PI)%360+360)%360)+'°'+(PEN.free?'':' (90s only: tap Any angle for 15° steps)'));ps.scene()}},true);
 function end(ev){if(!DR||ev.pointerId!==DR.id)return;ev.stopPropagation();const ps=P(),PEN=ps.PEN,h=DR.h,moved=DR.moved;DR=null;if(!PEN)return;if(h.t==='land'){if(!moved)land(h.o,h.k);return}
- if(h.t==='pull'&&PEN.cur){ps.penAdd(PEN.cur);PEN.cur=null}else if(!moved&&h.t==='pull'){const el=$$('penLen'),x=el&&ps.parseIn(ps.ftNum(el.value),null);if(x>0){ps.penAdd(vA(H.L,vM(h.a.v,x)).map(r2))}else ps.tip('Press the arrow and pull, or type a length first.')}
+ if(h.t==='pull'&&PEN.cur){const LK=lockNear(PEN.cur);ps.penAdd(PEN.cur);PEN.cur=null;if(LK){H&&(H.L=PEN.pts[PEN.pts.length-1],H.pts=[H.pts[0]].concat(PEN.pts));land(LK.o,LK.k);ps.tip('Locked on '+LK.k.n+' of '+(LK.o.name||'the box')+'.');setTimeout(()=>ps.tip(''),3000);ps.scene();ps.side();return}}else if(!moved&&h.t==='pull'){const el=$$('penLen'),x=el&&ps.parseIn(ps.ftNum(el.value),null);if(x>0){ps.penAdd(vA(H.L,vM(h.a.v,x)).map(v=>Math.round(v*1000)/1000))}else ps.tip('Press the arrow and pull, or type a length first.')}
  ps.scene();ps.side()}
 addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
 /* the drawing card: say what the arrows do */
@@ -121,9 +132,13 @@ const dcss=document.createElement('style');dcss.textContent='#r3draw{position:ab
 function drawBar(){const cv=$$('r3c');if(!cv||!cv.parentNode)return null;let d=$$('r3draw');if(!d||d.parentNode!==cv.parentNode){if(d&&d.parentNode)d.parentNode.removeChild(d);d=document.createElement('div');d.id='r3draw';cv.parentNode.appendChild(d)}return d}
 setInterval(()=>{const ps=P();if(!ps||!$$('r3c'))return;const d=drawBar();if(!d)return;const on=ps.TOOL==='pen'&&!!ps.PEN;d.style.display=on?'flex':'none';const v=$$('r3v');if(v)v.classList.toggle('r3drawing',on);if(!on){d.dataset.h='';d.dataset.tc='';return}if(!d.dataset.tc){d.dataset.tc=1;ps.tip('')}
  const t=target(),C=cands(t),n=ps.PEN.pts.length,hint=n?'Pull another arrow, or land on a green target.':'Pull an arrow at the end of the pipe.';
- const h='<button data-hd="undo"'+(n?'':' disabled')+'>↶ Undo last</button>'+(C.length===1?'<button class="ok" data-hland="'+C[0].o.id+':'+C[0].k.id+'">⊕ Land on '+P().esc(C[0].k.n)+'</button>':C.length>1?'<button class="ok" data-hd="landlist">⊕ Land on…</button>':'')+'<button class="dn" data-hd="done">Done</button>';
+ const AG='<span class="angb"><span class="al">Bend</span>'+ANGS.map(a=>'<button data-hang="'+a+'"'+(ang()===a?' class="on"':'')+'>'+a+'°</button>').join('')+'</span>';
+ const h=AG+'<button data-hd="undo"'+(n?'':' disabled')+'>↶ Undo last</button>'+(C.length===1?'<button class="ok" data-hland="'+C[0].o.id+':'+C[0].k.id+'">⊕ Land on '+P().esc(C[0].k.n)+'</button>':C.length>1?'<button class="ok" data-hd="landlist">⊕ Land on…</button>':'')+'<button data-hlock class="'+(lockOn()?'on':'')+'" title="Lands by itself when you let go within 12 inches of an open knockout, or right in line over it">'+(lockOn()?'🔒 Auto lock: on':'Auto lock: off')+'</button><button class="dn" data-hd="done">Done</button>';
  if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h}},250);
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-hd]');if(!b)return;ev.preventDefault();ev.stopPropagation();const ps=P(),v=$$('r3v'),cl=sel=>{const x=v&&v.querySelector(sel);if(x)x.click()};const a=b.dataset.hd;
  if(a==='undo')cl('[data-r3a="pundo"]');else if(a==='done')cl('[data-r3a="pend"]');else if(a==='landlist'){const x=v&&v.querySelector('.pnland');if(x){x.scrollIntoView({block:'center'});x.style.outline='3px solid #2b8a3e';setTimeout(()=>x.style.outline='',1200)}}},true);
-window.psHand={snapLen,get H(){return H},hit,land,landPt,landRun,cands,sqPath};
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-hlock]');if(!b)return;ev.preventDefault();ev.stopPropagation();localStorage.setItem('ps3d:autolock',lockOn()?'0':'1');P().tip(lockOn()?'Auto lock on: pull near a knockout and let go, it lines up and lands.':'Auto lock off: use Land on to finish.');setTimeout(()=>P().tip(''),2500)},true);
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-hang]');if(!b)return;ev.preventDefault();ev.stopPropagation();localStorage.setItem('ps3d:penang',b.dataset.hang);const ps=P();ps.tip(+b.dataset.hang===90?'Square bends: arrows go straight up, down and across.':'Arrows now bend '+b.dataset.hang+'° off the last piece. Pull one.');setTimeout(()=>ps.tip(''),2500);ps.scene()},true);
+const acss=document.createElement('style');acss.textContent='#r3draw{flex-wrap:wrap;max-width:calc(100% - 200px)}#r3draw .angb{display:flex;gap:4px;align-items:center;flex-basis:100%}#r3draw .angb .al{font:700 13px system-ui;color:#495057;margin-right:4px}#r3draw .angb button{min-height:48px;padding:0 10px;font-size:15px}#r3draw [data-hlock].on{background:#e6f4ea;border-color:#2b8a3e;color:#1e6b30}#r3draw .angb button.on{background:#e8590c;color:#fff;border-color:#b54708}';document.head.appendChild(acss);
+window.psHand={ang,arrowSet,snapLen,get H(){return H},hit,land,landPt,landRun,cands,sqPath};
 })();

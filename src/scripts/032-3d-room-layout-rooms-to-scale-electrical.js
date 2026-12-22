@@ -114,7 +114,7 @@ function facePt(o,face,off,dn,bk){const X=axes(o),c=[o.x,o.y,o.z];off=+off||0;fa
  if(SIDEF(face)){const s=face==='right'?1:-1;return{p:vA(vA([o.x,o.y+o.h-(dn!=null?+dn:6),o.z],vM(X.Rt,s*o.w/2)),vM(X.F,off)),d:vM(X.Rt,s)}}
  return{p:vA(vA([o.x,o.y+o.h,o.z],vM(X.Rt,off)),fb),d:[0,1,0]}}
 /* the corner points of a run before bends are rounded (also used for the middle line of a group) */
-function routePts(run,r){const A=r.objs.find(o=>o.id===run.a),B=run.b?r.objs.find(o=>o.id===run.b):null;if(!A)return null;if(!run._vf&&window.psConnVF){const vf=psConnVF(run,r,A,B);if(vf)return routePts(Object.assign({},run,vf),r)}const hasP=Array.isArray(run.pts)&&run.pts.length;if(!B&&!hasP&&!run.stub)return null;
+function routePts(run,r){if(run.fol&&window.psFollowPts)try{psFollowPts(run,r)}catch(e){console.warn(e)}const A=r.objs.find(o=>o.id===run.a),B=run.b?r.objs.find(o=>o.id===run.b):null;if(!A)return null;if(!run._vf&&window.psConnVF){const vf=psConnVF(run,r,A,B);if(vf)return routePts(Object.assign({},run,vf),r)}const hasP=Array.isArray(run.pts)&&run.pts.length;if(!B&&!hasP&&!run.stub)return null;
  let sa=facePt(A,run.af,run.ao,run.adn,run.ad),sb=B?facePt(B,run.bf,run.bo,run.bdn,run.bd):null;if(run._vf){if(run._vf.a)sa=run._vf.a;if(run._vf.b&&sb)sb=run._vf.b}
  const S=sa.p,S2=OUTF(run.af)?vA(S,vM(sa.d,6)):S,Bp=sb?sb.p:null,B2=sb?(OUTF(run.bf)?vA(Bp,vM(sb.d,6)):Bp):null;
  const ta=S2[1],tb=B2?B2[1]:ta,under=run.af==='bottom'&&(!B||run.bf==='bottom');
@@ -215,7 +215,7 @@ function penMove(ev){if(!PEN||!PEN.d0)return;const L=penLast();if(!L)return;cons
  const nm=len>0?(dirName(vN(d))||(Math.abs(d[1])>.5?(d[1]>0?'Up ':'Down ')+Math.round(Math.asin(Math.min(1,Math.abs(d[1])/len))*180/Math.PI)+'°':'Across at an angle')):'';
  penRead(nm+' '+ftin(len)+' · height '+ftin(cand[1]));if(!PEN.raf)PEN.raf=requestAnimationFrame(()=>{if(PEN)PEN.raf=0;scene()})}
 function penRead(t){const el=$$('penRd');if(el)el.textContent=t}
-function penAdd(p){p=p.slice();p[1]=Math.max(-48,Math.min(room().h-1,p[1]));const L=penLast();if(!L||vL(vS(p,L))<1.5)return false;PEN.pts.push(p.map(x=>Math.round(x*2)/2));PEN.cur=null;penWrite();return true}
+function penAdd(p){p=p.slice();p[1]=Math.max(-48,Math.min(room().h-1,p[1]));const L=penLast();if(!L||vL(vS(p,L))<1.5)return false;{const d=vS(p,L),m=Math.max(Math.abs(d[0]),Math.abs(d[1]),Math.abs(d[2])),ang=m<vL(d)*.999;if(ang)PEN.pts.push(p.map(x=>Math.round(x*1000)/1000));else{/* straight along one axis: keep the other two exactly in line with the last point */const ax=[0,1,2].find(k=>Math.abs(d[k])===m),q=L.slice();q[ax]=Math.round(p[ax]*2)/2;PEN.pts.push(q)}}PEN.cur=null;penWrite();return true}
 function penUp(){if(!PEN)return;const c=PEN.cur;PEN.d0=null;if(c)penAdd(c);PEN.cur=null;scene();side()}
 function penType(dk){const el=$$('penLen');const x=parseIn(ftNum(el&&el.value),null);if(x==null||x<=0){msg('Type a length, like 4 or 3\'-6".',true);return}const L=penLast();let d=DIRS[dk];
  if(dk==='on'){if(!PEN.pts.length){d=penTarget()&&facePt(obj(penTarget().a),PEN.kind==='bank'?penTarget().face:penTarget().af).d}else d=vN(vS(L,PEN.pts.length>1?PEN.pts[PEN.pts.length-2]:penStartPt()))}
@@ -456,10 +456,11 @@ function labels(){const lb=$$('r3lb');if(!lb||!V)return;const r=room(),c=$$('r3c
 function pointer(cv){const P=new Map();let mode=null,st=null,drag=null,moved=false,pinch=null;const T=V.T,rc=new T.Raycaster(),ndc=new T.Vector2();
  const at=ev=>{const b=cv.getBoundingClientRect();ndc.set((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1);rc.setFromCamera(ndc,V.cam);return rc};
  const floorAt=(ev,y)=>{const ray=at(ev).ray,pl=new T.Plane(new T.Vector3(0,1,0),-(y||0)),p=new T.Vector3();return ray.intersectPlane(pl,p)?p:null};
+ cv.addEventListener('mousedown',ev=>{if(ev.button===1)ev.preventDefault()});
  cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture(ev.pointerId);P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});moved=false;
   if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:V.dist,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};drag=null;mode='pinch';return}
-  st={x:ev.clientX,y:ev.clientY,yaw:V.yaw,pit:V.pit};const rot=TOOL==='pen'&&(ev.button===2||ev.altKey);mode=rot?'orbit':(ev.button===2||ev.shiftKey||ev.button===1)?'pan':'orbit';if(TOOL==='pen'&&mode==='orbit'&&!rot){mode='pen';penDown(ev)}
-  if(mode==='orbit'&&!TOOL){const hits=at(ev).intersectObjects(V.meshes,false);const h=hits.find(x=>x.object.userData.id);if(h){const o=obj(h.object.userData.id);if(o&&o.id===SEL){const p=floorAt(ev,0);if(p){drag={o,dx:o.x-p.x,dz:o.z-p.z,snapped:false};mode='drag'}}}}});
+  st={x:ev.clientX,y:ev.clientY,yaw:V.yaw,pit:V.pit};/* Shift + middle drag always turns the camera; while drawing, right-drag or Alt-drag too */const rot=(ev.button===1&&ev.shiftKey)||(TOOL==='pen'&&(ev.button===2||ev.altKey));mode=rot?'orbit':(ev.button===2||ev.shiftKey||ev.button===1)?'pan':'orbit';if(TOOL==='pen'&&mode==='orbit'&&!rot){mode='pen';penDown(ev)}
+  if(mode==='orbit'&&!TOOL&&!rot){const hits=at(ev).intersectObjects(V.meshes,false);const h=hits.find(x=>x.object.userData.id);if(h){const o=obj(h.object.userData.id);if(o&&o.id===SEL){const p=floorAt(ev,0);if(p){drag={o,dx:o.x-p.x,dz:o.z-p.z,snapped:false};mode='drag'}}}}});
  cv.addEventListener('pointermove',ev=>{if(!P.has(ev.pointerId))return;const pv=P.get(ev.pointerId);P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   if(mode==='pinch'&&P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);V.dist=Math.max(24,Math.min(V.dmax||8000,pinch.dist*pinch.d/Math.max(d,1)));const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;moved=true;draw3();return}
   if(!st)return;const dx=ev.clientX-st.x,dy=ev.clientY-st.y;if(Math.hypot(dx,dy)>4)moved=true;if(!moved)return;
