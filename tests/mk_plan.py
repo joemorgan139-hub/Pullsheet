@@ -48,5 +48,19 @@ for fx,fy in [(4,28),(12,28),(4,40)]:
 x,y=P(70,40);c.rect(x,y-12,12,12,stroke=0,fill=1)
 # dimension string above the building
 c.setLineWidth(.3);a=P(0,-4);b=P(80,-4);c.line(a[0],a[1],b[0],b[1]);c.setFont('Helvetica',6);c.drawCentredString((a[0]+b[0])/2,a[1]+3,"80'-0\"")
+if len(sys.argv)>2 and sys.argv[2]=='plugs':
+    # receptacle symbols (circle + lines past it), a light (circle + X) and a J-box: only the receptacles should be read as plugs
+    R=.5
+    def rec(x,y,dirv,n=2,quad=False):
+        px,py=P(x,y);r=R*F;c.setLineWidth(.5);c.circle(px,py,r,stroke=1,fill=0)
+        for d in ([dirv,not dirv] if quad else [dirv]):
+            offs=[-.3,.3] if n==2 else [0]
+            for o in offs:
+                if d: c.line(px+o*r,py-1.45*r,px+o*r,py+1.45*r)
+                else: c.line(px-1.45*r,py+o*r,px+1.45*r,py+o*r)
+    rec(1.2,32,True);rec(20,46.9,False);rec(40,16.9,False);rec(50,46.9,False,quad=True);rec(78.8,30,True)
+    px,py=P(78.8,28.6);c.setFont('Helvetica-Bold',4);c.drawCentredString(px,py,'GFI')
+    px,py=P(15,32);r=.9*F;c.circle(px,py,r);c.line(px-.7*r,py-.7*r,px+.7*r,py+.7*r);c.line(px-.7*r,py+.7*r,px+.7*r,py-.7*r)
+    px,py=P(55,30);c.circle(px,py,.5*F);c.setFont('Helvetica-Bold',5);c.drawCentredString(px,py-2,'J')
 c.setFont('Helvetica-Bold',12);c.drawString(W-300,60,'FIRST FLOOR ELECTRICAL PLAN  1/8" = 1\'-0"')
 c.showPage();c.save();print(out)
