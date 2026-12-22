@@ -338,9 +338,11 @@ function supMesh(g,run,s,r,grp,rad){const T=V.T,q=pathAt(g,+s.s||0);if(!q)return
  let px=-d[2],pz=d[0];const pn=Math.hypot(px,pz);if(t==='trap'&&pn>.3){px/=pn;pz/=pn;const sy=y-rad-.82,m=boxMesh(1.625,1.625,12,'#8a9299',1,'#4b555e');m.position.set(x,sy,z);m.rotation.y=Math.atan2(px,pz);add(m);rod(x+px*5,z+pz*5,sy);rod(x-px*5,z-pz*5,sy);return}
  const m=boxMesh(rad*2+1.2,rad*2+1.2,1.4,gray,1,false);m.position.set(x,y,z);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dv);add(m)}
 /* ---------- NEC 2023 helper ---------- */
+/* a flush (in the wall) item is fine when its front face sits on a wall line */
+function flushOK(o,r){const f=front(o),fx=o.x+f.x*o.d/2,fz=o.z+f.z*o.d/2;return edges(r).some(E=>{const L=E.len||Math.hypot(E.bx-E.ax,E.bz-E.az);const s2=(fx-E.ax)*E.ux+(fz-E.az)*E.uz;if(s2<-.5||s2>L+.5)return false;return Math.hypot(E.ax+E.ux*s2-fx,E.az+E.uz*s2-fz)<1})}
 function check(r){const out=[];const add=(st,o,art,t,x)=>out.push(Object.assign({st,id:o&&o.id,name:o?(o.name||TYPES[o.type].n):'',art,t},x||{}));
  r.objs.forEach(o=>{const T=TYPES[o.type];if(!T)return;const b=bb(o);
-  if(!T.struct&&(!boxIn(b,r)||b.y1>r.h+.5))add('bad',o,'—','Sits outside the room or goes through a wall or the ceiling. Move it inside.');
+  if(!T.struct&&!(o.fl&&flushOK(o,r))&&(!boxIn(b,r)||b.y1>r.h+.5))add('bad',o,'—','Sits outside the room or goes through a wall or the ceiling. Move it inside.');
   if(!T.struct)blockers(o,r).forEach(p=>add('bad',o,'—','Runs into "'+(p.name||TYPES[p.type].n)+'". Move it clear of the '+(p.type==='beam'?'beam':'column')+'.'));
   if(T.live&&(+o.v>0)){const LU=lineup(o,r);if(LU&&LU[0]!==o){add('info',o,'110.26','Section '+o.sec+' of the lineup with "'+(LU[0].name||'Section 1')+'": working space is checked once for the whole lineup.');handleChk(o,add);return}const cd=LU?LU.map(p=>condOf(p,r)).sort((a,b)=>b.c-a.c)[0]:condOf(o,r),D=LU?Math.max(...LU.map(p=>depthFor(+p.v||0,condOf(p,r).c))):depthFor(+o.v,cd.c),ws=LU?wsLU(LU,D):wsBox(o,D);
    add('info',o,'110.26(A)(1)',(LU?'Lineup of '+LU.length+' sections, '+ftin(ws.W)+' wide. ':'')+'Condition '+cd.c+' ('+cd.why+'), '+(+o.v)+'V to ground: needs '+ftin(D)+' clear in front.');
@@ -488,8 +490,9 @@ function wallSnap(o,r){const b=bb(o);let best=null;edges(r).forEach(E=>{const hz
   if(hz){d=E.nz>0?b.z0-E.az:E.az-b.z1;ov=Math.min(b.x1,Math.max(E.ax,E.bx))-Math.max(b.x0,Math.min(E.ax,E.bx));th=b.z1-b.z0}else{d=E.nx>0?b.x0-E.ax:E.ax-b.x1;ov=Math.min(b.z1,Math.max(E.az,E.bz))-Math.max(b.z0,Math.min(E.az,E.bz));th=b.x1-b.x0}
   if(ov<=0||d>8||d<-Math.max(12,th))return;if(!best||Math.abs(d)<Math.abs(best.d))best={E,d,hz}});if(!best)return;const E=best.E;
  o.rot=E.nz>.5?0:E.nz<-.5?180:E.nx>.5?90:270;const g=foot(o);
- if(best.hz){o.z=E.az+(E.nz>0?g.d/2:-g.d/2);const lo=Math.min(E.ax,E.bx),hi=Math.max(E.ax,E.bx);if(hi-lo>=g.w)o.x=Math.min(Math.max(o.x,lo+g.w/2),hi-g.w/2)}
- else{o.x=E.ax+(E.nx>0?g.w/2:-g.w/2);const lo=Math.min(E.az,E.bz),hi=Math.max(E.az,E.bz);if(hi-lo>=g.d)o.z=Math.min(Math.max(o.z,lo+g.d/2),hi-g.d/2)}}
+ const fl=o.fl?-1:1;/* flush (in the wall): front face on the wall line, body behind it */
+ if(best.hz){o.z=E.az+(E.nz>0?fl*g.d/2:-fl*g.d/2);const lo=Math.min(E.ax,E.bx),hi=Math.max(E.ax,E.bx);if(hi-lo>=g.w)o.x=Math.min(Math.max(o.x,lo+g.w/2),hi-g.w/2)}
+ else{o.x=E.ax+(E.nx>0?fl*g.w/2:-fl*g.w/2);const lo=Math.min(E.az,E.bz),hi=Math.max(E.az,E.bz);if(hi-lo>=g.d)o.z=Math.min(Math.max(o.z,lo+g.d/2),hi-g.d/2)}}
 function finishDraw(){const r=room();let P=DRAW.map(p=>p.slice());P=P.filter((p,i)=>{const a=P[(i+P.length-1)%P.length],c=P[(i+1)%P.length];return Math.abs((p[0]-a[0])*(c[1]-a[1])-(p[1]-a[1])*(c[0]-a[0]))>1e-6});
  if(P.length<3){msg('Tap at least 3 corners.',true);return}snap();const er=setShape(r,P);if(er){UNDO.pop();msg(er,true);return}TOOL=null;DRAW=[];tip('');save();scene();view('3d');side()}
 function shapeHtml(r){if(TOOL==='outline')return '<div class="r3card"><b>Drawing the outline</b><p class="sub">Tap each corner on the floor, going around the room. Tap the first corner again, or Finish, to close it. Corners snap to 6" and to straight lines.</p><p><b>'+DRAW.length+'</b> corner'+(DRAW.length===1?'':'s')+' so far.</p><div class="r3row"><button data-r3a="dfin" class="on"'+(DRAW.length<3?' disabled':'')+'>Finish</button><button data-r3a="dback">Undo last corner</button><button data-r3a="dcancel">Cancel</button></div></div>';
@@ -545,7 +548,7 @@ function setF(k,v,t){const r=room();const parts=k.split('.');let changed=true;
  else if(parts[0]==='s'){const run=r.runs.find(x=>x.id===SEL),s=run&&(run.sup||[]).find(x=>x.id===parts[1]);if(!s)return;if(parts[2]==='t')s.t=v;else{const x=parseIn(ftNum(v),null);if(x==null)changed=false;else s.s=Math.max(0,x)}}
  else if(parts[0]==='w'){const run=r.runs.find(x=>x.id===SEL),w=run&&run.wires[+parts[1]];if(!w)return;w[parts[2]]=parts[2]==='n'?(+v||0):v}
  if(changed){save();scene()}}
-function addObj(type){const r=room(),T=TYPES[type];snap();const n=r.objs.filter(o=>o.type===type).length+1;const o={id:uid(),type,name:(type==='panel'?'Panel ':type==='swbd'?'MSB ':type==='xfmr'?'T':type==='disc'?'Disc ':type==='mcc'?'MCC ':type==='jbox'?'Box ':type==='pad'?'Pad ':type==='beam'?'Beam ':type==='col'?'Column ':'Duct ')+n,w:T.w,d:T.d,h:T.h,y:T.y,x:r.w/2,z:T.foreign?r.l/2:T.d/2,rot:0,v:T.v,a:T.a||'',cond:'auto'};
+function addObj(type){const r=room(),T=TYPES[type];snap();const n=r.objs.filter(o=>o.type===type).length+1;const o={id:uid(),type,name:(type==='panel'?'Panel ':type==='swbd'?'MSB ':type==='xfmr'?'T':type==='disc'?'Disc ':type==='mcc'?'MCC ':type==='jbox'?'Box ':type==='pad'?'Pad ':type==='beam'?'Beam ':type==='col'?'Column ':type==='recep'?'Receptacle ':type==='sw'?'Switch ':type==='light'?'Light ':type==='rack'?'Strut ':'Duct ')+n,w:T.w,d:T.d,h:T.h,y:T.y,x:r.w/2,z:T.foreign?r.l/2:T.d/2,rot:0,v:T.v,a:T.a||'',cond:'auto'};
  if(T.live&&o.type!=='xfmr'&&o.type!=='swbd'&&o.type!=='mcc')o.handle=o.y+o.h-6;
  if(type==='beam'){o.w=Math.round(r.w);o.y=Math.max(0,r.h-o.h);o.x=r.w/2;o.z=r.l/2}if(T.ceil){o.y=Math.max(0,r.h-o.h);o.x=r.w/2;o.z=r.l/2}if(type==='col'){o.h=r.h;o.x=o.w/2+24;o.z=r.l/2}
  /* find a free spot inside the walls */const busy=()=>r.objs.some(p=>hit(bb(o),bb(p)))||(type!=='beam'&&!boxIn(bb(o),r));let tries=0;while(tries<80&&busy()){o.x+=Math.max(type==='beam'?0:o.w,12)+6;if(o.x>r.w-o.w/2){o.x=type==='beam'?r.w/2:o.w/2+6;o.z+=24;if(o.z>r.l)o.z=12}tries++}
