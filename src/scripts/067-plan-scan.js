@@ -62,7 +62,7 @@ async function render(){const Kp=SC.K;let pxft=12;const bw=S.base.w,bh=S.base.h;
    ws.forEach(q=>{if(!texts.some(t=>t.x0<q.x1&&t.x1>q.x0&&t.y0<q.y1&&t.y1>q.y0))texts.push({s:q.s,x0:q.x0,y0:q.y0,x1:q.x1,y1:q.y1,ocr:1})});SC.ocrN=ws.length}catch(er){SC.ocrErr=er.message}}}
  /* text is not wall: blank it out */
  texts.forEach(t=>{if(t.ocr)return;const a=Math.max(0,Math.floor((t.x0-box.x0)*k)-1),b=Math.min(W-1,Math.ceil((t.x1-box.x0)*k)+1),c2=Math.max(0,Math.floor((t.y0-box.y0)*k)-1),d2=Math.min(H-1,Math.ceil((t.y1-box.y0)*k)+1);for(let y=c2;y<=d2;y++)D.fill(0,y*W+a,y*W+b+1)});
- return{W,H,D,k,pxft,box,texts,pdf:!!S.doc,cap}}
+ return{W,H,D,Y,k,pxft,box,texts,pdf:!!S.doc,cap,/* a scanned picture, even inside a PDF: hardly any drawn lines */pic:!S.doc||!!(cap&&cap.l.length+cap.c.length<300)}}
 /* a drawing context that makes every stroke solid black and at least ~1.3 px, dark fills black, and skips text */
 let CAP=null;
 /* lines and circles straight from the PDF's drawing steps (paths inside forms and groups included), in scan pixels */
@@ -133,7 +133,14 @@ function walls(R){const {W,H,D,pxft}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*
  /* short pieces standing alone are words or furniture, not walls */
  {const lb=label(Wm,W,H),drop=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{const a=c.x1-c.x0+1,b=c.y1-c.y0+1,mx2=Math.max(a,b),mn=Math.min(a,b);if(mx2<ri(R.pdf?36:96))drop[c.id]=1;
   /* a small blob standing alone in a room (desk, table, bench, bed) is furniture: walls run long or join other walls */
-  else if(R.pdf&&(mx2<ri(72)||mx2<ri(144)&&mn>ri(24)))drop[c.id]=1});for(let i=0;i<Wm.length;i++)if(Wm[i]&&drop[lb.L[i]])Wm[i]=0}
+  else if(R.pdf&&(mx2<ri(72)||mx2<ri(144)&&mn>ri(24)))drop[c.id]=1});
+  /* the walls of a building join up into one network. A thick island that touches no wall (a row of lockers, a bench, casework)
+     is marked; it comes out of the walls only on sheets where the outside floods in through glass fronts (see rooms) */
+  var ISL=new Uint8Array(0);const isl=new Uint8Array(lb.comps.length+1);if(lb.comps.length){let mxA=0;lb.comps.forEach(c=>{if(!drop[c.id]&&c.area>mxA)mxA=c.area});const big=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(!drop[c.id]&&c.area>=mxA*.1)big[c.id]=1});
+   const N=new Uint8Array(W*H);for(let i=0;i<N.length;i++)if(Wm[i]&&big[lb.L[i]])N[i]=1;const ND=dil(N,W,H,ri(4)),near=new Uint8Array(lb.comps.length+1);for(let i=0;i<N.length;i++)if(Wm[i]&&!big[lb.L[i]]&&ND[i])near[lb.L[i]]=1;
+   lb.comps.forEach(c=>{if(big[c.id])return;const a=c.x1-c.x0+1,b=c.y1-c.y0+1,mx2=Math.max(a,b),mn=Math.min(a,b);if(!near[c.id])if(mx2<ri(360)&&mn>=ri(14))isl[c.id]=1})}
+  for(let i=0;i<Wm.length;i++)if(Wm[i]&&drop[lb.L[i]])Wm[i]=0;
+  /* islands are only taken out on sheets where the outside floods in (see rooms) */ISL=new Uint8Array(W*H);for(let i=0;i<Wm.length;i++)if(Wm[i]&&isl[lb.L[i]])ISL[i]=1;R.ISL=ISL}
  /* the person's fixes: walls drawn in, furniture rubbed out */
  (R.edits||[]).forEach(E=>{const ax=(E.a[0]-R.box.x0)*R.k,ay=(E.a[1]-R.box.y0)*R.k,bx=(E.b[0]-R.box.x0)*R.k,by=(E.b[1]-R.box.y0)*R.k,L=Math.hypot(bx-ax,by-ay),r=E.k==='add'?ri(3):ri(10),v=E.k==='add'?1:0;
   for(let t=0;t<=L;t+=.5){const cx=Math.round(ax+(bx-ax)*t/(L||1)),cy=Math.round(ay+(by-ay)*t/(L||1));for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)if(x>=0&&y>=0&&x<W&&y<H)Wm[y*W+x]=v}});
@@ -276,13 +283,41 @@ function findPlugs(cap,pi,tin){const out=[],L=cap.l,cell=Math.max(8,Math.round(2
  return out}
 function gearOf(s){s=s.trim();if(s.length>9)return null;for(const [re,t] of GEAR)if(re.test(s))return t;return null}
 async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar();await tick();let R;try{R=await render()}catch(er){SC.busy=null;bar();msg('Could not read this sheet: '+er.message,true);return}if(SC!==R0)return;
- SC.busy='Finding walls';bar();await tick();const {W,H,k,pxft,box,texts}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*pi));R.edits=SC.edits||[];const {Wm,T}=walls(R);SC.wimg=wallImg(Wm,W,H,box,k);if(window.psScanDbg)psScanDbg.last={W,H,D:R.D,T,Wm,texts,k,box,cap:R.cap};
+ SC.busy='Finding walls';bar();await tick();const {W,H,k,pxft,box,texts}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*pi));R.edits=SC.edits||[];const {Wm,T}=walls(R);SC.wimg=wallImg(Wm,W,H,box,k);if(window.psScanDbg)psScanDbg.last={W,H,D:R.D,Y:R.Y,T,Wm,texts,k,box,cap:R.cap};
  SC.busy='Finding rooms';bar();await tick();const rooms=[],claimed=new Uint8Array(W*H),base=(x,y)=>[box.x0+x/k,box.y0+y/k];
+ /* door swing: ink along a quarter circle hinged at either jamb, on either side; for wide gaps, two half-width leaves */
+ const DI=R.D,EI=(()=>{const e=new Uint8Array(W*H);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const q=y*W+x;if(DI[q]&&!Wm[q]){e[q]=e[q-1]=e[q+1]=e[q-W]=e[q+W]=e[q-W-1]=e[q-W+1]=e[q+W-1]=e[q+W+1]=1}}return e})();
+ const inkAt=(X,Y)=>{const xx=Math.round(X),yy=Math.round(Y);return xx>=0&&yy>=0&&xx<W&&yy<H&&EI[yy*W+xx]};
+ function lineInk(hx,hy,sx,sy,r0,r1){let hit=0,n=0;for(let d=r0;d<=r1;d++){n++;if(inkAt(hx+sx*d,hy+sy*d))hit++}return n?hit/n:0}
+ function arcInk2(hx,hy,ux,uy,sx,sy,rad){let hit=0,n=0;const st=Math.max(8,Math.round(rad*1.3));for(let i=1;i<st;i++){const th=i/st*Math.PI/2;n++;if(inkAt(hx+rad*(Math.cos(th)*ux+Math.sin(th)*sx),hy+rad*(Math.cos(th)*uy+Math.sin(th)*sy)))hit++}return n?hit/n:0}
+ /* doors found by their drawn swing along one room edge (a=start, unit u, outward normal n, length len, window offset x0,y0) */
+ function swings(a,ux,uy,nx,ny,len,x0,y0){const out=[],RS=[];for(let r=28;r<=42;r+=2)RS.push(ri(r));const sides=[[-1,0],[-1,ri(2)],[1,0],[1,ri(4)],[1,ri(8)]];
+  for(let t=0;t<=len;t++){const bx=a[0]+ux*t+x0,by=a[1]+uy*t+y0;let best=null;
+   for(const [sg2,off] of sides){const sx=nx*sg2,sy=ny*sg2,hx=bx+sx*off,hy=by+sy*off;const lf=lineInk(hx,hy,sx,sy,ri(5),ri(24));if(lf<.7)continue;
+    for(const r of RS)for(const dir of [1,-1]){const e=t+dir*r;if(e<-ri(6)||e>len+ri(6))continue;const lf2=lineInk(hx,hy,sx,sy,ri(5),Math.round(r*.92));if(lf2<.7)continue;const ar=arcInk2(hx,hy,ux*dir,uy*dir,sx,sy,r);if(ar<.6)continue;
+     /* not a circle (light, tank, column): the curve stops at the leaf, and the swing area inside is clear */
+     {let o=0,m=0;for(let th=100;th<=160;th+=10){const T=th*Math.PI/180;m++;if(inkAt(hx+r*(Math.cos(T)*ux*dir+Math.sin(T)*sx),hy+r*(Math.cos(T)*uy*dir+Math.sin(T)*sy)))o++}if(o/m>.45)continue;
+      let c=0,k=0;for(const f of [.3,.45,.6,.75])for(let th=20;th<=70;th+=10){const T=th*Math.PI/180;k++;if(inkAt(hx+r*f*(Math.cos(T)*ux*dir+Math.sin(T)*sx),hy+r*f*(Math.cos(T)*uy*dir+Math.sin(T)*sy)))c++}if(c/k>.3)continue}
+     const sc=Math.min(ar,lf2);if(!best||sc>best.sc)best={sc,t,e,r,side:sg2}}}
+   if(best)out.push(best)}
+  /* one door per spot: keep the strongest, drop the others that overlap it */
+  out.sort((p,q)=>q.sc-p.sc);const keep=[];out.forEach(o=>{const lo=Math.min(o.t,o.e),hi=Math.max(o.t,o.e);if(keep.every(k=>hi<Math.min(k.t,k.e)+ri(4)||lo>Math.max(k.t,k.e)-ri(4)))keep.push(o)});return keep}
+ function arcInk(hx,hy,ux,uy,sx,sy,rad){let hit=0,n=0;const st=Math.max(6,Math.round(rad*1.2));for(let i=2;i<=st-1;i++){const th=i/st*Math.PI/2,X=hx+rad*(Math.cos(th)*ux+Math.sin(th)*sx),Y=hy+rad*(Math.cos(th)*uy+Math.sin(th)*sy);n++;let f=0;for(let dy=-1;dy<=1&&!f;dy++)for(let dx=-1;dx<=1&&!f;dx++){const xx=Math.round(X)+dx,yy=Math.round(Y)+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&DI[yy*W+xx]&&!Wm[yy*W+xx])f=1}hit+=f}return n?hit/n:0}
+ function swing(A0,B0,N){let A=A0,B=B0;const L=Math.hypot(B0[0]-A0[0],B0[1]-A0[1]);if(L<2)return 0;const ux=(B0[0]-A0[0])/L,uy=(B0[1]-A0[1])/L;let best=0;
+  for(const s of [1,-1])for(const of of (s>0?[0,4,8,12,16]:[0])){const sx=N[0]*s,sy=N[1]*s,ox=sx*ri(of),oy=sy*ri(of);A=[A0[0]+ox,A0[1]+oy];B=[B0[0]+ox,B0[1]+oy];best=Math.max(best,arcInk(A[0],A[1],ux,uy,sx,sy,L),arcInk(B[0],B[1],-ux,-uy,sx,sy,L));
+   if(L>=ri(44)){const h=L/2;best=Math.max(best,Math.min(arcInk(A[0],A[1],ux,uy,sx,sy,h),arcInk(B[0],B[1],-ux,-uy,sx,sy,h)))}}
+  if(window.psScanDbg)(psScanDbg.sw=psScanDbg.sw||[]).push(Math.round(best*100));return best>=.55?1:0}
+ /* rooms are drawn square: a short slanted edge left by the tracing is a corner cut off; put the corner back on the side the room fills */
+ function rect(P,G,w,h,maxL){const n=P.length;let sl=0,tot=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);tot+=L;if(a[0]!==b[0]&&a[1]!==b[1])sl+=L}if(!sl||sl>tot*.4)return P;
+  const out=[];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];out.push(a);if(a[0]===b[0]||a[1]===b[1]||Math.hypot(b[0]-a[0],b[1]-a[1])>maxL)continue;
+   const c1=[b[0],a[1]],c2=[a[0],b[1]],fill=c=>{let k=0,m=0;for(let t=1;t<6;t++)for(let u=1;u<6-t;u++){const X=Math.round(c[0]+(a[0]-c[0])*t/6+(b[0]-c[0])*u/6),Y=Math.round(c[1]+(a[1]-c[1])*t/6+(b[1]-c[1])*u/6);m++;if(X>=0&&Y>=0&&X<w&&Y<h&&G[Y*w+X])k++}return m?k/m:0};
+   out.push(fill(c1)>=fill(c2)?c1:c2)}
+  return square(out,1)}
  /* one room from a pixel region (local window): restore it up to the walls, outline it, find its doors */
  function addRoom(M,w,h,x0,y0,s){const G=s>1?dil(M,w,h,s-1):M.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]&&!claimed[(y+y0)*W+x+x0]?1:0}
   /* keep the biggest piece (the dilation can poke through a gap) */
   const lb=label(G,w,h);let big=null;lb.comps.forEach(q=>{if(!big||q.area>big.area)big=q});if(!big)return null;for(let i=0;i<G.length;i++)G[i]=lb.L[i]===big.id?1:0;
-  let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;
+  let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;P=rect(P,G,w,h,ri(180));if(P.length<4)return null;
   const area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/(pxft*pxft);if(area<20)return null;
   const poly=P.map(p=>base(p[0]+x0,p[1]+y0));
   /* doors: along each wall of the room, spans with no wall just outside it */
@@ -290,16 +325,44 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
   for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<ri(24))continue;const ux=dx/len,uy=dy/len,nx=uy*sg,ny=-ux*sg;/* outward */
    let run=null;const runs=[],skip=ri(3);for(let t=skip;t<=len-skip;t++){let wall=false;for(let d=1;d<=ri(16)&&!wall;d++){const X=Math.round(a[0]+ux*t+nx*d)+x0,Y=Math.round(a[1]+uy*t+ny*d)+y0;if(X<0||Y<0||X>=W||Y>=H){wall=true;break}if(Wm[Y*W+X])wall=true}
     if(!wall){if(!run)run={t0:t,t1:t};else run.t1=t}else if(run){runs.push(run);run=null}}if(run)runs.push(run);
-   runs.forEach(q=>{const wpx=q.t1-q.t0+1,wi=wpx/pi;if(wi<24||wi>66)return;const tm=(q.t0+q.t1)/2,X=a[0]+ux*tm+x0,Y=a[1]+uy*tm+y0;const bp=base(X,Y);doors.push({x:bp[0],y:bp[1],w:Math.max(28,Math.min(72,Math.round(wi/2)*2))})})}
+   runs.forEach(q=>{const wpx=q.t1-q.t0+1,wi=wpx/pi;if(wi<24||wi>66)return;const tm=(q.t0+q.t1)/2,X=a[0]+ux*tm+x0,Y=a[1]+uy*tm+y0;
+    /* a real door has its swing drawn: a quarter circle from a jamb (or two, for a pair). A gap with no swing under 40" is a stall, a niche or a break in the drawing */
+    const sw=swing([a[0]+ux*q.t0+x0,a[1]+uy*q.t0+y0],[a[0]+ux*q.t1+x0,a[1]+uy*q.t1+y0],[nx,ny]);if(!sw){if(wi<44)return;/* a window or glass wall has thin lines across the gap; an open passage is clear */let gl=0,gn=0;for(let t=q.t0;t<=q.t1;t+=2){gn++;for(let d=1;d<=ri(10);d++)if(inkAt(a[0]+ux*t+nx*d+x0,a[1]+uy*t+ny*d+y0)){gl++;break}}if(gn&&gl/gn>.4)return}
+    const bp=base(X,Y);doors.push({x:bp[0],y:bp[1],w:Math.max(28,Math.min(72,Math.round(wi/2)*2)),sw:sw?1:0,t:tm,i})});
+   swings(a,ux,uy,nx,ny,len,x0,y0).forEach(o=>{const tm=(o.t+o.e)/2;if(doors.some(d=>d.i===i&&Math.abs(d.t-tm)<o.r*.75))return;const X=a[0]+ux*tm+x0,Y=a[1]+uy*tm+y0,bp=base(X,Y);doors.push({x:bp[0],y:bp[1],w:Math.max(28,Math.min(48,Math.round(o.r/pi/2)*2)),sw:2,t:tm,i})})}
+  doors.forEach(d=>{delete d.t;delete d.i});
   const r={poly,area,doors,gear:[],cols:[],name:'',on:true,cx:x0+w/2,cy:y0+h/2,_m:{G,w,h,x0,y0}};rooms.push(r);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(G[y*w+x])claimed[(y+y0)*W+x+x0]=1;return r}
  function unclaim(m){for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.G[y*m.w+x])claimed[(y+m.y0)*W+x+m.x0]=0}
+ /* the building: the box around the main runs of walls. Title blocks, key plans and blown-up detail plans sit outside it */
+ let bx0=0,by0=0,bx1=W-1,by1=H-1;
  /* outside the building: open space reachable from the sheet edge even with 6 ft openings closed */
- const S2=ri(42),sealed2=dil(Wm,W,H,S2),out=new Uint8Array(W*H);{const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);for(let i=0;i<O2.length;i++)out[i]=O2[i]&&!Wm[i]?1:0}
+ /* first look: does the outside flood well into the building? Then free-standing lockers and benches come out of the walls too */
+ if(R.ISL){const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);
+  let x0b=W,y0b=H,x1b=0,y1b=0,oin=0,bin=0;const lw=label(Wm,W,H);let mA=0;lw.comps.forEach(c=>{if(c.area>mA)mA=c.area});lw.comps.forEach(c=>{if(c.area<mA*.2)return;x0b=Math.min(x0b,c.x0);y0b=Math.min(y0b,c.y0);x1b=Math.max(x1b,c.x1);y1b=Math.max(y1b,c.y1)});
+  for(let y=y0b;y<=y1b;y+=3)for(let x=x0b;x<=x1b;x+=3){bin++;if(O2[y*W+x]&&!Wm[y*W+x])oin++}if(bin&&oin/bin>=.18)for(let i=0;i<Wm.length;i++)if(R.ISL[i])Wm[i]=0}
+ const S2=ri(42),sealed2=dil(Wm,W,H,S2),out=new Uint8Array(W*H);{const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);/* old way first: the sheet edge floods in with 6 ft openings closed */let oin=0,bin=0;
+  for(let i=0;i<O2.length;i++)out[i]=O2[i]&&!Wm[i]?1:0;
+  {let x0b=W,y0b=H,x1b=0,y1b=0;const lw=label(Wm,W,H);let mA=0;lw.comps.forEach(c=>{if(c.area>mA)mA=c.area});lw.comps.forEach(c=>{if(c.area<mA*.2)return;x0b=Math.min(x0b,c.x0);y0b=Math.min(y0b,c.y0);x1b=Math.max(x1b,c.x1);y1b=Math.max(y1b,c.y1)});
+   for(let y=y0b;y<=y1b;y+=3)for(let x=x0b;x<=x1b;x+=3){bin++;if(out[y*W+x])oin++}}
+  if(window.psScanDbg)psScanDbg.leak=bin?oin/bin:0;
+  /* when that floods well into the building (glass fronts and wide entries let it in), use the stricter way below */
+  if(bin&&oin/bin<.18){bx0=0;by0=0;bx1=W-1;by1=H-1}
+  else{
+   /* glass fronts, door swings and thin walls are lines the outside cannot cross. Outside = open space (between any ink)
+      that the far outside reaches without crossing a line or squeezing through less than 6 ft */
+   const DD=dil(R.D,W,H,1),F7=new Uint8Array(W*H);for(let i=0;i<F7.length;i++){F7[i]=DD[i]||Wm[i]?0:1;if(F6[i]&&DD[i])F6[i]=0}
+   /* the far outside: beyond the main block of walls (sheet borders and title blocks are lines too, so the sheet edge is not enough) */
+   {const lw=label(Wm,W,H);let mA=0;lw.comps.forEach(c=>{if(c.area>mA)mA=c.area});let bg=null;lw.comps.forEach(c=>{if(c.area<mA*.2)return;if(!bg)bg={x0:c.x0,y0:c.y0,x1:c.x1,y1:c.y1};else{bg.x0=Math.min(bg.x0,c.x0);bg.y0=Math.min(bg.y0,c.y0);bg.x1=Math.max(bg.x1,c.x1);bg.y1=Math.max(bg.y1,c.y1)}});if(bg){const m=ri(24);bx0=Math.max(0,bg.x0-m);by0=Math.max(0,bg.y0-m);bx1=Math.min(W-1,bg.x1+m);by1=Math.min(H-1,bg.y1+m)}}
+   if(window.psScanDbg)psScanDbg.mb=[bx0,by0,bx1,by1];
+   const l6=label(F6,W,H),e6=new Uint8Array(l6.comps.length+1);l6.comps.forEach(c=>{if(c.edge||c.x0<bx0||c.y0<by0||c.x1>bx1||c.y1>by1)e6[c.id]=1});const l7=label(F7,W,H),o7=new Uint8Array(l7.comps.length+1);
+   for(let i=0;i<F7.length;i++)if(F7[i]&&F6[i]&&e6[l6.L[i]])o7[l7.L[i]]=1;const O3=new Uint8Array(W*H);for(let i=0;i<O3.length;i++)O3[i]=F7[i]&&o7[l7.L[i]]?1:0;
+   for(let i=0;i<O2.length;i++)out[i]=O2[i]&&!Wm[i]&&!(F7[i]&&!O3[i])?1:0}}
+ if(window.psScanDbg)psScanDbg.out=out;
  /* pass 1 seals openings up to ~44" (doors); pass 2 seals up to ~84" (double doors, wide openings) for what is left.
     A pass-1 space that is really several rooms joined by wide openings is split where the 84" sealing pulls it apart. */
  for(const s of [ri(22),S2]){const sealed=s===S2?sealed2:dil(Wm,W,H,s),F=new Uint8Array(W*H);for(let i=0;i<F.length;i++)F[i]=sealed[i]||claimed[i]||out[i]?0:1;
  const {L,comps}=label(F,W,H),minA=(16*144)*pi*pi;/* at least ~16 sq ft once shrunk */
- for(const c of comps){if(c.edge||c.area<minA)continue;if((c.x1-c.x0+1)*(c.y1-c.y0+1)>W*H*.9)continue;
+ for(const c of comps){if(c.edge||c.area<minA)continue;{const cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2;if(cx<bx0||cx>bx1||cy<by0||cy>by1)continue}if((c.x1-c.x0+1)*(c.y1-c.y0+1)>W*H*.9)continue;
   const pad=s+2,x0=Math.max(0,c.x0-pad),y0=Math.max(0,c.y0-pad),x1=Math.min(W-1,c.x1+pad),y1=Math.min(H-1,c.y1+pad),w=x1-x0+1,h=y1-y0+1,M0=new Uint8Array(w*h);
   for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++)if(L[y*W+x]===c.id)M0[(y-y0)*w+(x-x0)]=1;
   const parts=s===S2?[M0]:split(M0,w,h,x0,y0,sealed2,W,ri(20),(30*144)*pi*pi,minA);
