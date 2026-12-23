@@ -983,7 +983,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script type="text/x-ps-defer">
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-22n');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-22o');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -1047,8 +1047,11 @@ async function render0(){
     dbg('render: getPage',S.page);const p=await S.doc.getPage(S.page);const b=p.getViewport({scale:1});S.base={w:b.width,h:b.height};
     const vp=p.getViewport({scale:rs(S.base.w,S.base.h)});dbg('render: page',Math.round(b.width)+'x'+Math.round(b.height),'scale',vp.scale.toFixed(2),'zoom',S.zoom.toFixed(2));
     const tmp=document.createElement('canvas');tmp.width=Math.floor(vp.width);tmp.height=Math.floor(vp.height);dbg('render: canvas',tmp.width+'x'+tmp.height,'ctx',!!tmp.getContext('2d'));
-    store.set('takeoff:rend','1');await p.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;store.set('takeoff:rend','');dbg('render: pdf drawn, level',PL);
-    if(id!==S.rid){tmp.width=tmp.height=0;return}pc.width=tmp.width;pc.height=tmp.height;pc.getContext('2d').drawImage(tmp,0,0);tmp.width=tmp.height=0;dbg('page rendered',pc.width+'x'+pc.height);PCK={doc:S.doc,img:S.img,page:S.page};if(window.psPV){psPV.hide();psPV.save(S.key,S.page,pc,S.base)}if(window.psPF)psPF.put(S.doc,S.page,pc,S.base)}
+    /* 22o: a sheet opened before comes back from its saved picture at once */
+    const sv=window.psPC?await psPC.get(S.key,S.page,tmp.width,tmp.height):null;
+    if(sv){tmp.getContext('2d').drawImage(sv.bm,0,0);sv.bm.close&&sv.bm.close();dbg('render: from saved picture')}
+    else{store.set('takeoff:rend','1');await p.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;store.set('takeoff:rend','');dbg('render: pdf drawn, level',PL)}
+    if(id!==S.rid){tmp.width=tmp.height=0;return}pc.width=tmp.width;pc.height=tmp.height;pc.getContext('2d').drawImage(tmp,0,0);tmp.width=tmp.height=0;dbg('page rendered',pc.width+'x'+pc.height);PCK={doc:S.doc,img:S.img,page:S.page};if(window.psPV){psPV.hide();psPV.save(S.key,S.page,pc,S.base)}if(window.psPF)psPF.put(S.doc,S.page,pc,S.base);if(!sv&&window.psPC)psPC.save(S.key,S.page,pc,S.base)}
   }else{
     S.base={w:S.img.naturalWidth,h:S.img.naturalHeight};{const q=Math.min(1,rs(S.base.w,S.base.h));pc.width=Math.round(S.base.w*q);pc.height=Math.round(S.base.h*q)}
     {const g=pc.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(S.img,0,0,pc.width,pc.height)}PCK={doc:S.doc,img:S.img,page:S.page};
@@ -1096,6 +1099,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.fi)
 function parseFt(s){return parseLen(s)}
 
 /* ---------- drawing ---------- */
+let psLive=0;const psHC={cv:document.createElement('canvas'),key:null};
 function draw(){
   if(window.zpSync)zpSync();updateMark();muSync();let c;if(muZ!=null){c=ov.getContext('2d');const z=ov.width/S.base.w;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,ov.width,ov.height);c.setTransform(z,0,0,z,0,0)}
   else{const d=window.devicePixelRatio||1,vw=view.clientWidth,vh=view.clientHeight,W=Math.round(vw*d),H=Math.round(vh*d);if(hud.width!==W||hud.height!==H){hud.width=W;hud.height=H}hud.style.width=vw+'px';hud.style.height=vh+'px';
@@ -1105,6 +1109,10 @@ function draw(){
   const cm={};S.items.forEach(i=>{if(!(i.id in cm))cm[i.id]=i.color});const col=id=>cm[id]||'#888';
   let V=null;if(muZ==null){const vr=view.getBoundingClientRect(),sr=$('#stage').getBoundingClientRect(),g=60/S.zoom;V={x0:(vr.left-sr.left)/S.zoom-g,y0:(vr.top-sr.top)/S.zoom-g,x1:(vr.right-sr.left)/S.zoom+g,y1:(vr.bottom-sr.top)/S.zoom+g}}
   window.psVis=V;
+  /* marks that did not change are kept as a picture; while only the line you are drawing moves, that picture is reused instead of redrawing every mark */
+  let hk=null;if(muZ==null&&S.tool!=='mu'){const T=c.getTransform();hk=[hud.width,hud.height,T.a,T.e,T.f,S.page,S.meas.length,S.zones.length,(S.marks||[]).length,S.notes.length,MU.show?1:0].join('|')}
+  if(hk&&psLive&&psHC.key===hk){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(psHC.cv,0,0);c.restore()}
+  else{
   drawZones(c);
   const CB={};psLQ=[];
   S.meas.forEach(m=>{if(m.page!==S.page||m.cad||(window.cadHid&&cadHid(m)))return;const p=m.pts;if(!p||!p.length)return;
@@ -1115,7 +1123,9 @@ function draw(){
   for(const k in CB)if(CB[k].length)shape(c,'count',CB[k],k,null,false,lw);
   {const Q=psLQ;psLQ=null;if(Q.length&&muZ==null){const T=c.getTransform();c.save();c.setTransform(1,0,0,1,0,0);for(const q of Q){const L=psLbl(q[2],q[3]);c.drawImage(L.cv,Math.round(T.a*q[0]+T.e-L.ox),Math.round(T.d*q[1]+T.f-L.oy))}c.restore()}
    else if(Q.length){c.save();c.font='600 '+(12/S.zoom)+'px system-ui';c.lineWidth=3.5/S.zoom;c.strokeStyle='#fff';c.lineJoin='round';for(const q of Q)c.strokeText(q[2],q[0],q[1]);Q.sort((a,b)=>a[3]<b[3]?-1:a[3]>b[3]?1:0);let fc=null;for(const q of Q){if(q[3]!==fc){fc=q[3];c.fillStyle=fc}c.fillText(q[2],q[0],q[1])}c.restore()}}
-  drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);if(window.acDraw)acDraw(c);
+  drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);
+  if(hk){const cv=psHC.cv;if(cv.width!==hud.width||cv.height!==hud.height){cv.width=hud.width;cv.height=hud.height}const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(hud,0,0);psHC.key=hk}else psHC.key=null}
+  if(window.acDraw)acDraw(c);
   if(S.tool==='zone')zonePrev(c);else if(S.pts.length){const it=S.items.find(i=>i.id===S.item);if(it){let p=S.pts.slice();if(S.hover)p.push(S.hover);shape(c,it.type,p,it.color,null,true,lw)}}
   if(S.hover&&!S.pts.length&&(S.tool==='route'||S.tool==='linear')){c.strokeStyle='#2a9d4a';c.lineWidth=2/S.zoom;c.beginPath();c.arc(S.hover.x,S.hover.y,8/S.zoom,0,7);c.stroke()}
   if(S.cal.length){c.strokeStyle='#e08a00';c.fillStyle='#e08a00';const p=S.cal.concat(S.hover&&S.cal.length<2?[S.hover]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.stroke();p.forEach(q=>{c.beginPath();c.arc(q.x,q.y,4/S.zoom,0,7);c.fill()})}
@@ -1271,7 +1281,7 @@ function snapPt(p){const n=S.pts.length?nearEnd(p):p;if(n!==p&&(S.tool==='route'
   if(S.tool==='route'&&$('#snap').checked&&S.pts.length){const l=S.pts[S.pts.length-1];return Math.abs(p.x-l.x)>=Math.abs(p.y-l.y)?{x:p.x,y:l.y}:{x:l.x,y:p.y}}return p;
 }
 ov.addEventListener('pointermove',e=>{if(S.tool==='pan'||e.pointerType==='touch')return;S.hover=snapPt(ptr(e));if(S.pts.length||S.cal.length||S.tool==='route'||S.tool==='linear'||S.tool==='zone')psFrame()});
-let psFq=0;function psFrame(){if(psFq)return;psFq=1;requestAnimationFrame(()=>{psFq=0;draw();if(S.pts.length&&S.hover)liveInfo(S.hover)})}window.psFrame=psFrame;
+let psFq=0;function psFrame(){if(psFq)return;psFq=1;requestAnimationFrame(()=>{psFq=0;psLive=1;try{draw()}finally{psLive=0}if(S.pts.length&&S.hover)liveInfo(S.hover)})}window.psFrame=psFrame;
 ov.addEventListener('click',e=>{
   if(Date.now()-lastG<350)return;
   if(S.moveNote){const n=S.notes.find(x=>x.id===S.moveNote);S.moveNote=null;if(n){const q=ptr(e),pin=notePin(n,S.page);if(pin){pin.u=q.x/S.base.w;pin.v=q.y/S.base.h}save();draw();msg('Pin moved.');openNote(n.id,false)}return}
@@ -10274,7 +10284,7 @@ function fitDist(k,asp){const r=room(),vf=V.cam.fov*Math.PI/180,hf=2*Math.atan(M
 let raf=0;function draw3(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!V)return;const c=V.cam,t=V.tgt;c.position.set(t.x+V.dist*Math.cos(V.pit)*Math.sin(V.yaw),t.y+V.dist*Math.sin(V.pit),t.z+V.dist*Math.cos(V.pit)*Math.cos(V.yaw));c.lookAt(t);if(V.floor){const u=c.position.y<-.5;V.floor.material.transparent=u;V.floor.material.opacity=u?.15:1;V.floor.material.depthWrite=!u}(V.walls||[]).forEach(w=>{const out=(c.position.x-w.x)*w.nx+(c.position.z-w.z)*w.nz>0&&V.pit<1.4;w.m.material.opacity=out?.05:.28;w.m.material.depthWrite=false;w.m.children.forEach(l=>{l.material.opacity=out?.15:.7})});V.ren.render(V.sc,c);labels()})}
 function mat(col,op){const T=V.T;return new T.MeshStandardMaterial({color:col,roughness:.6,metalness:.15,transparent:op<1,opacity:op==null?1:op,depthWrite:!(op<1)})}
 function boxMesh(w,h,d,col,op,edge){const T=V.T,m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(col,op));if(edge!==false){const l=new T.LineSegments(new T.EdgesGeometry(m.geometry),new T.LineBasicMaterial({color:edge||'#4b555e',transparent:true,opacity:.7}));m.add(l)}return m}
-function scene(){if(!V)return;const T=V.T,g=V.grp,r=room();while(g.children.length){const c=g.children.pop();c.traverse&&c.traverse(x=>{x.geometry&&!x.geometry.userData.keep&&x.geometry.dispose();x.material&&x.material.dispose&&x.material.dispose()})}V.meshes=[];
+function scene(){if(!V)return;const T=V.T,g=V.grp,r=room();while(g.children.length){const c=g.children.pop();c.traverse&&c.traverse(x=>{x.geometry&&!x.geometry.userData.keep&&x.geometry.dispose();/* materials are not disposed: three.js then keeps their compiled shaders, so redraws do not recompile */})}V.meshes=[];
  const P=poly(r),EG=edges(r);{const tri=earcut2(P),pos=[];tri.forEach(i=>pos.push(P[i][0],0,P[i][1]));const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const fl=new T.Mesh(ge,new T.MeshStandardMaterial({color:'#d9dde1',roughness:.9,side:T.DoubleSide}));fl.raycast=()=>{};g.add(fl);V.floor=fl;
   const gl=[];for(let x=12;x<r.w;x+=12)cutLine(P,x,0).forEach(([a,b])=>gl.push(x,.15,a,x,.15,b));for(let z=12;z<r.l;z+=12)cutLine(P,z,1).forEach(([a,b])=>gl.push(a,.15,z,b,.15,z));
   if(gl.length){const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(gl,3));const gm=new T.LineSegments(gg,new T.LineBasicMaterial({color:0xbcc3ca}));gm.raycast=()=>{};gm.userData={k:'grid'};g.add(gm)}}
@@ -10294,7 +10304,7 @@ function scene(){if(!V)return;const T=V.T,g=V.grp,r=room();while(g.children.leng
  if(TOOL==='pen'&&PEN)penDraw(g);
  if(window.psCAD)try{psCAD.after(g,r)}catch(x){console.warn('3D tools',x)}
  draw3()}
-function labels(){const lb=$$('r3lb');if(!lb||!V)return;const r=room(),c=$$('r3c'),W=c.clientWidth,H=c.clientHeight,T=V.T;let h='';
+function labels(){const lb=$$('r3lb');if(!lb||!V)return;const r=room(),c=$$('r3c');/* canvas size comes from a resize watcher, so moving the camera never makes the page re-measure itself */if(V.cwc!==c){V.cwc=c;V.cw=c.clientWidth;V.ch=c.clientHeight;try{new ResizeObserver(()=>{if(V&&V.cwc===c){V.cw=c.clientWidth;V.ch=c.clientHeight}}).observe(c)}catch(x){V.cwc=null}}const W=V.cw,H=V.ch,T=V.T;let h='';
  r.objs.forEach(o=>{const v=new T.Vector3(o.x,o.y+o.h+4,o.z).project(V.cam);if(v.z>1)return;const x=(v.x+1)/2*W,y=(1-v.y)/2*H;if(x<-50||y<-20||x>W+50||y>H+20)return;h+='<span style="left:'+x+'px;top:'+y+'px" class="'+(SEL===o.id?'on':'')+'">'+e((o.name||TYPES[o.type].n)+(o.lu&&o.sec?' · Sec '+o.sec:''))+'</span>'});
  if(SIDE==='room'&&(r.pts||TOOL==='outline')){const pl=(x,z,t,st)=>{const v=new T.Vector3(x,2,z).project(V.cam);if(v.z>1)return;h+='<span style="left:'+((v.x+1)/2*W)+'px;top:'+((1-v.y)/2*H)+'px;'+st+'">'+t+'</span>'};
   (TOOL==='outline'?DRAW:r.pts).forEach((p,i)=>pl(p[0],p[1],i+1,'background:#1f4e79;color:#fff;border-color:#1f4e79'));if(r.pts&&TOOL!=='outline')edges(r).forEach(E=>pl((E.ax+E.bx)/2,(E.az+E.bz)/2,'Wall '+(E.i+1),'opacity:.85'))}
@@ -10812,7 +10822,7 @@ window.psPF=(()=>{const M=[];let task=null,T=0,pf=false;const max=()=>ipad||(typ
  async function run(){const doc=S.doc;if(!doc||pf)return;if(busy()||Date.now()-lastDraw<800){sched(800);return}
   const cur=S.page,want=[cur+1,cur-1].filter(n=>n>=1&&n<=S.pages&&find(doc,n)<0);if(!want.length)return;const n=want[0];pf=true;let c=null;
   try{const p=await doc.getPage(n),b=p.getViewport({scale:1}),vp=p.getViewport({scale:rs(b.width,b.height)});c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
-   task=p.render({canvasContext:c.getContext('2d'),viewport:vp});await task.promise;task=null;
+   const sv=window.psPC?await psPC.get(S.key,n,c.width,c.height):null;if(sv){c.getContext('2d').drawImage(sv.bm,0,0);sv.bm.close&&sv.bm.close()}else{task=p.render({canvasContext:c.getContext('2d'),viewport:vp});await task.promise;task=null;if(window.psPC&&doc===S.doc)psPC.save(S.key,n,c,{w:b.width,h:b.height})}
    if(doc===S.doc&&find(doc,n)<0){const e={doc,pg:n,pl:PL,c,w:b.width,h:b.height};const keep=M.find(x=>x.doc===doc&&x.pg===S.page);M.push(e);if(keep){M.splice(M.indexOf(keep),1);M.push(keep)}trim(keep);c=null;dbg('sheet',n,'drawn ahead');if(window.psPV)psPV.save(S.key,n,e.c,{w:b.width,h:b.height})}}
   catch(e){task=null}finally{pf=false;if(c)c.width=c.height=0}
   if(doc===S.doc&&S.page===cur&&want.length>1&&max()>2)sched(400)}
@@ -10845,6 +10855,23 @@ window.psThumbWait=async function(el,box){for(let i=0;i<600;i++){if(!busy()&&!ps
  const a=el.getBoundingClientRect(),bx=el.closest('.shb'),b=bx?bx.getBoundingClientRect():{top:0,bottom:innerHeight};if(!el.offsetParent||!a.height||a.bottom<Math.max(0,b.top)-150||a.top>Math.min(innerHeight,b.bottom)+150)return false;return true};
 window.psThumbPic=async function(pg,cv,W){try{const r=await psPV.get(S.key,pg);if(!r||!r.blob)return false;const bm=await createImageBitmap(r.blob);cv.width=W;cv.height=Math.round(W*bm.height/bm.width);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);bm.close&&bm.close();return true}catch(e){return false}};
 window.psDrawn=()=>{lastDraw=Date.now()};
+/* ---- 22o: the whole sheet as drawn, kept on this device (lossless). A sheet you have opened before shows at once instead of being redrawn from the PDF ---- */
+window.psPC=(()=>{let db=null;const N='pullsheet-pagepic',MAXN=40;
+ const open=()=>db||(db=new Promise(res=>{try{const r=indexedDB.open(N,1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('p')}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
+ const tx=async(m,f)=>{const d=await open();if(!d)return null;return new Promise(res=>{try{const t=d.transaction('p',m),s=t.objectStore('p');const q=f(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null);t.onabort=()=>res(null)}catch(e){res(null)}})};
+ const K=(key,pg)=>key+'|'+pg+'|'+(typeof PL!=='undefined'?PL:0);
+ /* returns {bm,w,h} (picture + page size) or null */
+ async function get(key,pg,cw,ch){if(!key||!window.createImageBitmap)return null;try{const r=await tx('readonly',s=>s.get(K(key,pg)));if(!r||!r.blob||r.cw!==cw||r.ch!==ch)return null;const bm=await createImageBitmap(r.blob);if(bm.width!==cw||bm.height!==ch){bm.close&&bm.close();return null}
+  r.t=Date.now();tx('readwrite',s=>s.put(r,K(key,pg)));return{bm,w:r.w,h:r.h}}catch(e){return null}}
+ const q=[];let saving=false;
+ function save(key,pg,src,base){if(!key||!src||!src.width)return;const k=K(key,pg);if(q.some(x=>x.k===k))return;const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);q.push({k,c,w:base.w,h:base.h});setTimeout(drain,1500)}
+ async function drain(){if(saving)return;saving=true;try{while(q.length){/* wait until nothing is being drawn, so saving never makes the screen stutter */for(let i=0;i<200&&(busy()||Date.now()-lastDraw<1200);i++)await new Promise(r=>setTimeout(r,300));
+   const it=q.shift();const blob=await new Promise(r=>it.c.toBlob(r,'image/png'));const cw=it.c.width,ch=it.c.height;it.c.width=0;if(!blob)continue;
+   await tx('readwrite',s=>s.put({blob,w:it.w,h:it.h,cw,ch,t:Date.now()},it.k))}
+  const keys=await tx('readonly',s=>s.getAllKeys());if(keys&&keys.length>MAXN){const ts=[];for(const k of keys){const r=await tx('readonly',s=>s.get(k));ts.push([k,(r&&r.t)||0])}ts.sort((a,b)=>a[1]-b[1]);await tx('readwrite',s=>{ts.slice(0,keys.length-MAXN).forEach(x=>s.delete(x[0]))})}}
+  catch(e){}finally{saving=false}}
+ function has(key,pg){return tx('readonly',s=>s.getKey(K(key,pg))).then(x=>!!x,()=>false)}
+ return{get,save,has,K}})();
 })();
 </script>
 <script type="text/x-ps-defer">/* ===== 14k: trace a room on a scaled plan, then make the 3D room from it (Office mode) ===== */
@@ -11195,7 +11222,7 @@ function bar(){const b=$$('r3cad');if(!b)return;const t=P().TOOL;
   '<span class="xy" id="r3xy">Point at something to see where it is</span>'}
 function built(cv){bar();const host=cv.parentElement;if(!$$('r3ms')){const d=document.createElement('div');d.id='r3ms';host.appendChild(d)}
  const V=P().V;V.sc.onAfterRender=()=>overlay();if(S.ortho)lens(true,true);
- let q=0,lastEv=null;cv.addEventListener('pointermove',ev=>{lastEv=ev;if(q)return;q=requestAnimationFrame(()=>{q=0;hover(lastEv)})});
+ let q=0,lastEv=null;cv.addEventListener('pointermove',ev=>{lastEv=ev;/* not while turning or dragging: the readout is for pointing */if(ev.buttons)return;if(q)return;q=requestAnimationFrame(()=>{q=0;hover(lastEv)})});
  cv.addEventListener('pointerleave',()=>{const x=$$('r3xy');if(x)x.textContent='Point at something to see where it is'})}
 function ray(ev){const V=P().V,T=V.T,cv=$$('r3c'),b=cv.getBoundingClientRect(),rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1),V.cam);return rc}
 function hover(ev){const x=$$('r3xy');if(!x||!P().V)return;const V=P().V,T=V.T,rc=ray(ev),h=rc.intersectObjects(V.meshes,false)[0];let p=h?h.point:null,on='';
@@ -11218,7 +11245,7 @@ function after(g,r){const V=P().V,T=V.T;
  bar()}
 function dot(p,col){const V=P().V,T=V.T,m=new T.Mesh(new T.BoxGeometry(1.6,1.6,1.6),new T.MeshBasicMaterial({color:col,depthTest:false}));m.position.set(p[0],p[1],p[2]);m.renderOrder=999;m.raycast=()=>{};m.userData={k:'msr'};return m}
 function mline(g,a,b,col){const V=P().V,T=V.T,ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2]],3));const l=new T.Line(ge,new T.LineBasicMaterial({color:col,depthTest:false}));l.renderOrder=999;l.raycast=()=>{};l.userData={k:'msr'};g.add(l);g.add(dot(a,col));g.add(dot(b,col))}
-function scr(p){const V=P().V,T=V.T,cv=$$('r3c'),v=new T.Vector3(p[0],p[1],p[2]).project(V.cam);if(v.z>1)return null;return[(v.x+1)/2*cv.clientWidth,(1-v.y)/2*cv.clientHeight]}
+function scr(p){const V=P().V,T=V.T,cv=$$('r3c'),v=new T.Vector3(p[0],p[1],p[2]).project(V.cam);if(v.z>1)return null;return[(v.x+1)/2*(V.cw||cv.clientWidth),(1-v.y)/2*(V.ch||cv.clientHeight)]}
 function overlay(){const el=$$('r3ms');if(!el)return;let h='';const F=P().ftin;
  if(S.lay.msr)S.msr.forEach(m=>{const c=scr([(m.a[0]+m.b[0])/2,(m.a[1]+m.b[1])/2,(m.a[2]+m.b[2])/2]);if(c)h+='<span style="left:'+c[0]+'px;top:'+c[1]+'px">'+mtext(m)+'</span>'});
  if(S.lay.pins&&window.psRules&&psRules.pinList)psRules.pinList().forEach(p=>{const c=scr(p.p);if(c)h+='<span class="pin '+(p.st==='chk'?'chk':'')+'" data-cadpin="'+p.i+'" style="left:'+c[0]+'px;top:'+c[1]+'px">'+p.n+'</span>'});
@@ -13223,7 +13250,7 @@ function after(g,r){const ps=P(),T=ps.V&&ps.V.T;legend(r);if(!T)return;
  if(S.xray)g.traverse(o=>{if(o.isMesh&&o.userData&&o.userData.id&&o.userData.id!==ps.SEL&&o.material&&!Array.isArray(o.material)){o.material.transparent=true;o.material.opacity=.22;o.material.depthWrite=false}});
  const L=grid(r);if(L){const pos=[];L.forEach(l=>{if(l.ax==='x')pos.push(l.v,.4,-12,l.v,.4,r.l+12);else pos.push(-12,.4,l.v,r.w+12,.4,l.v)});const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   const ln=new T.LineSegments(ge,new T.LineDashedMaterial({color:0x1f4e79,dashSize:10,gapSize:6}));ln.computeLineDistances();ln.raycast=()=>{};ln.userData={k:'grid'};g.add(ln)}}
-window.psLabX=function(lb,r,V){const ps=P(),c=$$('r3c');if(!c||!V)return;const W=c.clientWidth,H=c.clientHeight,T=V.T;let h='';
+window.psLabX=function(lb,r,V){const ps=P(),c=$$('r3c');if(!c||!V)return;const W=V.cw||c.clientWidth,H=V.ch||c.clientHeight,T=V.T;let h='';
  const at=(x,y,z,t,cl)=>{const v=new T.Vector3(x,y,z).project(V.cam);if(v.z>1)return;const px=(v.x+1)/2*W,py=(1-v.y)/2*H;if(px<-40||py<-20||px>W+40||py>H+20)return;h+='<span class="'+cl+'" style="left:'+px+'px;top:'+py+'px">'+esc(t)+'</span>'};
  const L=grid(r);if(L)L.forEach(l=>{if(l.ax==='x')at(l.v,1,r.l+18,l.n,'bimgrid');else at(-18,1,l.v,l.n,'bimgrid')});
  if(S.tags)r.runs.forEach(run=>{const g=ps.route(run,r);if(!g)return;let acc=0,m=null;for(const sg of g.pl){const d=Math.hypot(sg[1][0]-sg[0][0],sg[1][1]-sg[0][1],sg[1][2]-sg[0][2]);if(acc+d>=g.len/2){const t=d?(g.len/2-acc)/d:0;m=[0,1,2].map(i=>sg[0][i]+(sg[1][i]-sg[0][i])*t);break}acc+=d}if(m)at(m[0],m[1]+3,m[2],tagOf(run,r)+' · '+(run.size||'3/4"')+' '+(run.t||'EMT'),'bimtag')});
@@ -13396,7 +13423,7 @@ function after(g,r){const ps=P(),T=ps.V&&ps.V.T;if(!T)return;if(K.o&&ps.SEL!==K.
  r.objs.forEach(o=>(o.kos||[]).forEach(k=>{const q=ps.facePt(o,k.f,k.o,k.f==='top'||k.f==='bottom'?null:k.dn,k.f==='top'||k.f==='bottom'?k.d:null),rr=(HOLE[k.size]||1)/2,u=usedBy(r,k);
   const col=K.k===k.id?0xf0812f:u?0x2b8a3e:0x1d6fd6,m=new T.Mesh(new T.TorusGeometry(rr,Math.max(.08,rr*.14),8,28),new T.MeshBasicMaterial({color:col}));
   m.position.set(q.p[0]+q.d[0]*.06,q.p[1]+q.d[1]*.06,q.p[2]+q.d[2]*.06);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(q.d[0],q.d[1],q.d[2]));m.raycast=()=>{};m.userData={k:'ko'};g.add(m)}))}
-const prevLab=window.psLabX;window.psLabX=function(lb,r,V){if(prevLab)try{prevLab(lb,r,V)}catch(e){}const ps=P(),c=$$('r3c');if(!c||!V||!K.o)return;const o=ps.obj(K.o);if(!o)return;const Wc=c.clientWidth,H=c.clientHeight;let h='';
+const prevLab=window.psLabX;window.psLabX=function(lb,r,V){if(prevLab)try{prevLab(lb,r,V)}catch(e){}const ps=P(),c=$$('r3c');if(!c||!V||!K.o)return;const o=ps.obj(K.o);if(!o)return;const Wc=V.cw||c.clientWidth,H=V.ch||c.clientHeight;let h='';
  kos(o).forEach(k=>{const q=ps.facePt(o,k.f,k.o,k.f==='top'||k.f==='bottom'?null:k.dn,k.f==='top'||k.f==='bottom'?k.d:null),v=new V.T.Vector3(q.p[0]+q.d[0]*2,q.p[1]+q.d[1]*2+1.5,q.p[2]+q.d[2]*2).project(V.cam);if(v.z>1)return;
   h+='<span class="kolab'+(usedBy(r,k)?' used':'')+(K.k===k.id?' on':'')+'" style="left:'+((v.x+1)/2*Wc)+'px;top:'+((1-v.y)/2*H)+'px">'+esc(k.n)+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
 /* ---------- taps ---------- */
@@ -13702,7 +13729,7 @@ window.psPenX=(g,pts,PEN,cyl)=>{const ps=P(),T=ps.V.T,L=pts[pts.length-1],s=sz()
  return true};
 function landList(){const ps=P(),rd=$$('penRd');if(!rd||ps.TOOL!=='pen')return;const t=target(),h=t?psLandBtns(t,ps.room()):'';let d=rd.parentNode.querySelector('.pnlandw');if(!d){d=document.createElement('div');d.className='pnlandw';rd.parentNode.insertBefore(d,rd)}if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h}}
 /* labels on the green targets */
-const pl0=window.psLabX;window.psLabX=function(lb,r,V){if(pl0)try{pl0(lb,r,V)}catch(e){}const ps=P();if(!H||!H.tg||ps.TOOL!=='pen'||!ps.PEN)return;const c=$$('r3c');if(!c)return;let h='';H.tg.forEach(x=>{const v=new V.T.Vector3(...x.at).project(V.cam);if(v.z>1)return;h+='<span class="lnlab" style="left:'+((v.x+1)/2*c.clientWidth)+'px;top:'+((1-v.y)/2*c.clientHeight-26)+'px">Land on '+ps.esc(x.k.n)+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
+const pl0=window.psLabX;window.psLabX=function(lb,r,V){if(pl0)try{pl0(lb,r,V)}catch(e){}const ps=P();if(!H||!H.tg||ps.TOOL!=='pen'||!ps.PEN)return;const c=$$('r3c');if(!c)return;let h='';H.tg.forEach(x=>{const v=new V.T.Vector3(...x.at).project(V.cam);if(v.z>1)return;h+='<span class="lnlab" style="left:'+((v.x+1)/2*(V.cw||c.clientWidth))+'px;top:'+((1-v.y)/2*(V.ch||c.clientHeight)-26)+'px">Land on '+ps.esc(x.k.n)+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
 /* bend angle while drawing: 90 = square arrows; 45/30/22.5/15/10 = arrows bent that much off the last piece */
 const ANGS=[90,45,30,22.5,15,10];
 function ang(){const a=+localStorage.getItem('ps3d:penang');return ANGS.includes(a)?a:90}
@@ -13915,7 +13942,7 @@ window.psHitPath=(pts,t)=>{const ps=P(),r=ps.room();if(!r||!t||pts.length<2)retu
 const nr0=window.psNewRun;window.psNewRun=function(run,r){const x=nr0?nr0.apply(this,arguments):undefined;try{const m=mode();if(m!=='90'&&run&&run.ofs==null)run.ofs=m}catch(e){}return x};
 /* red tags where pipes touch */
 const lb0=window.psLabX;window.psLabX=function(lb,r,V){if(lb0)try{lb0(lb,r,V)}catch(e){}const ps=P(),c=$$('r3c');if(!c||!V||!r||!window.psCE)return;let h='';
- overlaps(r).forEach(o=>{const v=new V.T.Vector3(...o.p).project(V.cam);if(v.z>1)return;const A=r.runs.find(x=>x.id===o.a),B=r.runs.find(x=>x.id===o.b),tg=x=>window.psTag?psTag(x,r):'';h+='<span class="ovlab" style="left:'+((v.x+1)/2*c.clientWidth)+'px;top:'+((1-v.y)/2*c.clientHeight)+'px">⚠ '+ps.esc(tg(A))+' hits '+ps.esc(tg(B))+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
+ overlaps(r).forEach(o=>{const v=new V.T.Vector3(...o.p).project(V.cam);if(v.z>1)return;const A=r.runs.find(x=>x.id===o.a),B=r.runs.find(x=>x.id===o.b),tg=x=>window.psTag?psTag(x,r):'';h+='<span class="ovlab" style="left:'+((v.x+1)/2*(V.cw||c.clientWidth))+'px;top:'+((1-v.y)/2*(V.ch||c.clientHeight))+'px">⚠ '+ps.esc(tg(A))+' hits '+ps.esc(tg(B))+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
 /* offset choice: buttons at the top of the bend list, and on the drawing bar */
 function ofsRow(run){const cur=run?(run.ofs||'90'):mode();return '<div class="ofsrow"><span class="sub">Offsets:</span>'+MODES.map(([k,n])=>'<button data-ofs="'+k+'"'+(k===cur?' class="on"':'')+'>'+n+'</button>').join('')+'</div>'}
 const bl=window.psBendList;if(bl&&bl.card){const c0=bl.card;bl.card=function(run,r){const h=c0.apply(this,arguments);if(!run||run.bk)return h;const ov=overlaps(r).filter(o=>o.a===run.id||o.b===run.id),tg=x=>window.psTag?psTag(x,r):'';
