@@ -1,0 +1,40 @@
+// 22q: arrow pulls: no arrow straight back (no 180s into the gear), crosshair stays on hover, scan corner grab never steals 3D pulls
+import {chromium} from 'playwright-core';
+const F=process.argv[2];const P4='/tmp/pdf4/node_modules/pdfjs-dist/';const SHOT=process.argv[3];
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const c=await b.newContext({viewport:{width:1180,height:820},deviceScaleFactor:SHOT?2:1});
+await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office')});
+const js={'Content-Type':'text/javascript','Access-Control-Allow-Origin':'*'};
+await c.route(/^https:\/\/(cdnjs|cdn\.jsdelivr)/,r=>{const u=r.request().url();let m;if((m=u.match(/pdf\.js\/4\.10\.38\/(pdf(?:\.worker)?\.min\.mjs)$/)))return r.fulfill({path:P4+'build/'+m[1],headers:js});return r.abort()});
+await c.route(/^https:\/\/(?!(cdnjs|cdn\.jsdelivr))/,r=>r.abort());
+await c.route('http://localhost:9911/**',r=>r.fulfill({path:F,contentType:'text/html'}));
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:9911/i.html');await p.waitForFunction(()=>window.ps3D&&window.psEasy3D&&window.psKO,null,{timeout:30000});
+let pass=0,fail=0;const ok=(n,v,x)=>{if(v){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,700))}};
+const ev=(f,a)=>p.evaluate(f,a),W=(t=150)=>p.waitForTimeout(t);
+await ev(()=>{const rm=ps3D.newRoom('Hand room',360,240,120);ps3D.close();ps3D.open(rm.id);rm.objs=[];rm.doors=[];rm.runs=[];
+ ps3D.addObj('panel');const A=rm.objs[0];A.name='LP-1';A.x=80;rm.runs.push({id:'R1',a:A.id,b:null,size:'3/4"',t:'EMT',wires:[],rt:'direct',pts:[],af:'top',ao:0});
+ ps3D.view('3d');const V=ps3D.V;V.tgt.set(A.x+10,A.y+A.h+10,A.z+10);V.dist=110;V.yaw=-.6;V.pit=.4;ps3D.save();ps3D.penStart('run','R1');ps3D.scene();ps3D.side()});await W(300);
+const H=()=>ev(()=>{const h=psHand.H;const cv=document.getElementById('r3c'),b=cv.getBoundingClientRect(),V=ps3D.V,s=p=>{const v=new V.T.Vector3(...p).project(V.cam);return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]};
+ return{arrows:Object.fromEntries(h.arrows.map(a=>[a.k,s(a.tip)])),L:h.L,ring:!!h.ring,ringPt:h.ring?s([h.ring.c[0]+h.ring.R*Math.SQRT1_2,h.ring.c[1],h.ring.c[2]-h.ring.R*Math.SQRT1_2]):null,corners:h.corners.map(i=>s(h.pts[i])),pts:h.pts}});
+const drag=async(a,b2,steps=10)=>{await p.mouse.move(a[0],a[1]);await p.mouse.down();for(let i=1;i<=steps;i++){await p.mouse.move(a[0]+(b2[0]-a[0])*i/steps,a[1]+(b2[1]-a[1])*i/steps);await W(15)}await p.mouse.up();await W(200)};
+let h=await H();ok('six arrows at the end of the pipe (no square)',Object.keys(h.arrows).length===6&&await ev(()=>{let sq=0;ps3D.V.grp.traverse(x=>{if(x.geometry&&x.geometry.type==='BoxGeometry'&&x.material&&x.material.color&&x.material.color.getHexString()==='e8590c')sq++});return sq===0}),h);
+ok('drawing card explains the arrows',await ev(()=>/Arrows:/.test(document.getElementById('r3p').textContent)));
+// pull up
+const scrOf=pt=>ev(pt=>{const cv=document.getElementById('r3c'),b=cv.getBoundingClientRect(),V=ps3D.V,v=new V.T.Vector3(...pt).project(V.cam);return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]},pt);
+h=await H();let to=await scrOf([h.L[0],h.L[1]+24+(await ev(()=>psHand.H.s))*1.6,h.L[2]]);await drag(h.arrows.up,to);
+let u=await ev(()=>ps3D.room().runs[0].pts);ok('pull up lays a piece',u.length===1,u);
+h=await H();ok('after going up there is no Down arrow (it would double back)',!h.arrows.down&&!!h.arrows.up&&!!h.arrows.right&&!!h.arrows.left,Object.keys(h.arrows));
+to=await scrOf([h.L[0]+36+(await ev(()=>psHand.H.s))*1.6,h.L[1],h.L[2]]);await drag(h.arrows.right,to);
+u=await ev(()=>ps3D.room().runs[0].pts);ok('pull right lays a second piece',u.length===2,u);
+h=await H();ok('after going right there is no Left arrow',!h.arrows.left&&!!h.arrows.right&&!!h.arrows.down,Object.keys(h.arrows));
+await p.mouse.move(h.arrows.right[0],h.arrows.right[1]);await W(200);
+ok('pointing at an arrow keeps the crosshair (no hand)',await ev(()=>{const c=document.getElementById('r3c');return c.style.cursor!=='grab'&&getComputedStyle(c).cursor==='crosshair'&&psHand.H.act==='right'}));
+const bends=await ev(()=>{const t=document.getElementById('r3v').textContent;return /180°/.test(t)});ok('no 180° bends',!bends);
+/* a second pipe from the same spot as the first: pulling must still lay pipe (was blocked as a hit right at the start) */
+await ev(()=>{ps3D.penDone&&ps3D.penDone()});await W(300);
+await ev(()=>{const rm=ps3D.room(),A=rm.objs[0];rm.runs.push({id:'R2',a:A.id,b:null,size:'3/4"',t:'EMT',wires:[],rt:'direct',pts:[],af:'top',ao:0});const V=ps3D.V;V.tgt.set(A.x+10,A.y+A.h+10,A.z+10);V.dist=110;V.yaw=-.6;V.pit=.4;ps3D.penStart('run','R2');ps3D.scene();ps3D.side()});await W(300);
+h=await H();to=await scrOf([h.L[0]+30+(await ev(()=>psHand.H.s))*1.6,h.L[1],h.L[2]]);await drag(h.arrows.right,to);
+u=await ev(()=>(ps3D.room().runs.find(x=>x.id==='R2').pts||[]));ok('second pipe from the same spot still draws when pulled',u.length>=1,u);
+ok('no errors',errs.length===0,errs);
+console.log('pass',pass,'fail',fail);await b.close();

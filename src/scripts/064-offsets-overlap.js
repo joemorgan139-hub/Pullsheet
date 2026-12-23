@@ -33,8 +33,8 @@ function overlaps(r){const ps=P(),key=JSON.stringify(r.runs.map(x=>[x.id,x.a,x.b
  CACHE={key,out};return out}
 /* how far a straight pull can go before it touches another pipe (null = clear) */
 window.psNoHit=(L,v,len,t)=>{const ps=P(),r=ps.room();if(!r||!t)return null;const me=rad(t);let lim=null,who=null;
- r.runs.forEach(x=>{if(x===t||x.id===t.id)return;const S=segsOf(x,r);if(!S)return;const need=me+rad(x)+.125;
-  S.forEach(s=>{const E=vA(L,vM(v,len)),d=psCE.segDist(L,E,s[0],s[1]);if(d.d>=need)return;/* walk back until clear */let lo=0,hi=len;for(let k=0;k<22;k++){const mid=(lo+hi)/2,dd=psCE.segDist(L,vA(L,vM(v,mid)),s[0],s[1]).d;if(dd>=need)lo=mid;else hi=mid}if(lim==null||lo<lim){lim=lo;who=x}})});
+ r.runs.forEach(x=>{if(x===t||x.id===t.id)return;/* 22q: pipes in the same group follow this one */if(x.fol===t.id||(t.fol&&t.fol===x.id))return;const S=segsOf(x,r);if(!S)return;const need=me+rad(x)+.125;
+  S.forEach(s=>{const E=vA(L,vM(v,len)),d=psCE.segDist(L,E,s[0],s[1]);if(d.d>=need)return;/* 22q, Joseph "it's not drawing": already touching where this piece starts (e.g. two pipes from the same spot) never blocks the pull; the overlap warning still shows */if(psCE.segDist(L,vA(L,vM(v,Math.min(len,.5))),s[0],s[1]).d<need)return;/* walk back until clear */let lo=0,hi=len;for(let k=0;k<22;k++){const mid=(lo+hi)/2,dd=psCE.segDist(L,vA(L,vM(v,mid)),s[0],s[1]).d;if(dd>=need)lo=mid;else hi=mid}if(lim==null||lo<lim){lim=lo;who=x}})});
  return lim==null?null:{len:Math.max(0,Math.floor(lim*4)/4),who}};
 /* how many other pipes a path (list of points) runs into */
 window.psHitPath=(pts,t)=>{const ps=P(),r=ps.room();if(!r||!t||pts.length<2)return 0;const me=rad(t);let n=0;r.runs.forEach(x=>{if(x===t||x.id===t.id)return;const S=segsOf(x,r);if(!S)return;const need=me+rad(x);let hit=false;
