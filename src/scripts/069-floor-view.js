@@ -18,7 +18,7 @@ function close(){if(!F)return;try{F.ro&&F.ro.disconnect();F.ren.dispose();F.ren.
 function open(id,pick){close();const P=r3(),T=window.THREE3;if(!P||!T){if(typeof msg==='function')msg('3D is not available on this device.',true);return}
  const L=setRooms(id);if(!L.length){if(typeof msg==='function')msg('No rooms from that scan.',true);return}
  const d=document.createElement('div');d.id='flv';
- d.innerHTML='<div class="flt"><button data-fl="x" class="on">✕ Close</button><b>Whole floor: '+esc(L[0].r.set.sheet||'Plan scan')+'</b><span class="sub">'+L.length+' room'+(L.length===1?'':'s')+'</span><span style="flex:1"></span><span class="flseg"><button data-fl="v3">3D</button><button data-fl="vt">Top</button></span><button data-fl="fit">Show all</button></div>'+
+ d.innerHTML='<div class="flt"><button data-fl="x" class="on">✕ Close</button><b>Whole floor: '+esc(L[0].r.set.sheet||'Plan scan')+'</b><span class="sub">'+L.length+' room'+(L.length===1?'':'s')+'</span><span style="flex:1"></span><span class="flseg"><button data-fl="v3">3D</button><button data-fl="vt">Top</button></span><button data-fl="fit">Show all</button><button data-fl="under" class="'+(window.psUnder&&psUnder.on()?'on':'')+'" title="Show the plan sheet on the floor">Plan underneath</button></div>'+
   '<div class="flw"><canvas id="flc"></canvas><div class="fllab"></div><div class="flhint">Drag to turn · pinch or wheel to zoom · two fingers or right-drag to move · tap a room</div></div>'+
   '<div class="flb"><div class="flpk"></div><div class="fllist">'+L.map(q=>'<button data-fl="pick" data-id="'+q.r.id+'">'+esc(q.r.name)+'</button>').join('')+'</div></div>';
  document.body.appendChild(d);
@@ -44,7 +44,7 @@ function open(id,pick){close();const P=r3(),T=window.THREE3;if(!P||!T){if(typeof
   (r.runs||[]).forEach(run=>{let G=null;try{G=P.route(run,r)}catch(e){}if(!G||!G.pl)return;const od=(P.OD&&P.OD[run.size||'3/4"'])||1,mt=M('#e8590c');
    G.pl.forEach(([a,b])=>{const v=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),l=v.length();if(l<.2)return;const c=new T.Mesh(new T.CylinderGeometry(od/2,od/2,l,8),mt);c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());g.add(c)})})});
  F.box={x0,x1,z0,z1,hy};F.tgt.set((x0+x1)/2,0,(z0+z1)/2);
- const ro=new ResizeObserver(()=>{size();draw()});ro.observe(cv.parentElement);F.ro=ro;size();fit();pointer(cv);pickRoom(pick||null);}
+ const ro=new ResizeObserver(()=>{size();draw()});ro.observe(cv.parentElement);F.ro=ro;size();fit();pointer(cv);pickRoom(pick||null);if(window.psUnder)psUnder.floor(F,id,draw).catch(()=>{});}
 function size(){if(!F)return;const p=F.ren.domElement.parentElement,w=p.clientWidth,h=p.clientHeight;if(!w||!h)return;F.ren.setSize(w,h,false);F.cam.aspect=w/h;F.cam.updateProjectionMatrix()}
 function fit(top){if(!F)return;const b=F.box,vf=F.cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*(F.cam.aspect||1)),w=b.x1-b.x0,l=b.z1-b.z0;
  if(top!=null){F.pit=top?1.5:.9;F.yaw=0}F.tgt.set((b.x0+b.x1)/2,0,(b.z0+b.z1)/2);const rad=Math.sqrt(w*w+l*l+b.hy*b.hy)/2;F.dist=F.pit>1.3?Math.max(l/2/Math.tan(vf/2),w/2/Math.tan(hf/2))*1.1+b.hy:rad/Math.sin(Math.min(vf,hf)/2)*1.02;draw()}
@@ -75,6 +75,8 @@ function tap(e){if(!F)return;const cv=F.ren.domElement,b=cv.getBoundingClientRec
 function openRoom(id){const sid=F&&F.id;close();const P=r3();if(!P)return;P.open(id);window.psFloor._back=sid}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-fl]');if(!b)return;const a=b.dataset.fl;
  if(a==='x')close();else if(a==='v3')fit(false);else if(a==='vt')fit(true);else if(a==='fit')fit();else if(a==='pick')pickRoom(b.dataset.id);else if(a==='open')openRoom(b.dataset.id);
+ else if(a==='under'&&window.psUnder){const v=psUnder.toggle();b.classList.toggle('on',v);if(F){if(F.under){F.sc.remove(F.under);F.under=null;draw()}if(v)psUnder.floor(F,F.id,draw).catch(()=>{})}}
+ else if(a==='under3'&&window.psUnder){const v=psUnder.toggle();b.classList.toggle('on',v);const P=r3();if(P&&P.scene)P.scene()}
  else if(a==='set'){open(b.dataset.id)}else if(a==='whole'){const P=r3(),r=P&&P.room();if(!r||!r.set)return;const id=r.set.id,rid=r.id;P.close();open(id,rid)}});
 document.addEventListener('change',ev=>{if(!F||!ev.target||ev.target.id!=='flNm')return;const q=F.L.find(q=>q.r.id===F.pick);if(!q)return;const v=ev.target.value.trim().slice(0,60);if(!v)return;q.r.name=v;if(typeof pmSave==='function')pmSave();const b=document.querySelector('#flv .flpk b');if(b)b.textContent=v;const c=document.querySelector('#flv .fllist button[data-id="'+q.r.id+'"]');if(c)c.textContent=v;labels()});
 addEventListener('keydown',ev=>{if(F&&ev.key==='Escape'){close();ev.stopPropagation()}},true);
@@ -84,6 +86,7 @@ const prevHtml=window.r3Html;if(prevHtml)window.r3Html=function(){let h=prevHtml
  const k=h.indexOf('</p>');return k>0?h.slice(0,k+4)+add+h.slice(k+4):h+add};
 /* inside a scanned room: a "Whole floor" button in the top bar */
 setInterval(()=>{const v=$$('r3v'),P=r3();if(!v||!P)return;const r=P.room(),top=v.querySelector('.r3top'),ex=v.querySelector('[data-fl="whole"]');if(!top)return;
+ {const ub=top.querySelector('[data-fl="under3"]'),want=!!(r&&r.src&&window.psUnder&&psUnder.roomSpot(r));if(!want&&ub)ub.remove();else if(want&&!ub){const b=document.createElement('button');b.dataset.fl='under3';b.textContent='Plan';b.title='Show the plan sheet on the floor';b.classList.toggle('on',psUnder.on());const nm=top.querySelector('.r3nm');(nm&&nm.nextSibling)?top.insertBefore(b,nm.nextSibling):top.appendChild(b)}}
  if(!r||!r.set){if(ex)ex.remove();return}if(ex)return;const n=P.rooms().filter(q=>q.set&&q.set.id===r.set.id).length;if(n<2)return;const b=document.createElement('button');b.dataset.fl='whole';b.textContent='Whole floor';b.title='See every room from this scan together';const nm=top.querySelector('.r3nm');(nm&&nm.nextSibling)?top.insertBefore(b,nm.nextSibling):top.appendChild(b)},400);
 window.psFloor={open,close,sets,setRooms,pick:pickRoom,get F(){return F}};
 })();
