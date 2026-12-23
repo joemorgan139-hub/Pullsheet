@@ -12,12 +12,12 @@ el.innerHTML='<svg width="60" height="60" viewBox="-30 -30 60 60"><path d="'+arm
 document.body.appendChild(el);
 /* 2026-12-22n, Joseph: "cross hairs for the mouse": thin lines across the whole plan that follow the mouse, in every tool (the hand stays while panning). Tools box: "Crosshair lines" turns them off (localStorage psxh:full='0'). */
 const lh=document.createElement('div'),lv=document.createElement('div');lh.id='psXhH';lv.id='psXhV';document.body.appendChild(lh);document.body.appendChild(lv);
-const full=()=>localStorage.getItem('psxh:full')!=='0';
+/* 22p, Joseph: the full-screen lines were too much; they are now off unless ticked on */const full=()=>localStorage.getItem('psxh:full')==='1';
 function lines(e,on){if(!on){lh.style.display=lv.style.display='none';return}const v=document.getElementById('view'),R=(v||ov).getBoundingClientRect();const x=e.clientX,y=e.clientY;if(x<R.left||x>R.right||y<R.top||y>R.bottom){lh.style.display=lv.style.display='none';return}
  lh.style.display=lv.style.display='block';lh.style.left=R.left+'px';lh.style.width=R.width+'px';lh.style.top=y+'px';lv.style.top=R.top+'px';lv.style.height=R.height+'px';lv.style.left=x+'px'}
-function want(){if(typeof S==='undefined'||(!S.doc&&!S.img))return false;const c=window.psCad;if(c&&c.C&&c.C.on)return true;return !!TOOLS[S.tool]}
+/* 22p, Joseph: "I still see the grab hand": the small crosshair is the pointer on the plan in every tool, panning included */function want(){if(typeof S==='undefined'||(!S.doc&&!S.img))return false;return true}
 let last=null;
-function show(e){const c=window.psCad,cad=!!(c&&c.C&&c.C.on),g=ov.style.cursor||'',on=e&&e.pointerType!=='touch'&&want()&&!(typeof spaceDown!=='undefined'&&spaceDown)&&!(/grabbing/.test(g)||(!cad&&/grab/.test(g)));ov.classList.toggle('psXh',on);el.style.display=on?'block':'none';if(on)el.style.transform='translate('+e.clientX+'px,'+e.clientY+'px)';
+function show(e){const c=window.psCad,cad=!!(c&&c.C&&c.C.on),g=ov.style.cursor||'',on=!!(e&&e.pointerType!=='touch'&&want());ov.classList.toggle('psXh',on);el.style.display=on?'block':'none';if(on)el.style.transform='translate('+e.clientX+'px,'+e.clientY+'px)';
  const plan=typeof S!=='undefined'&&(S.doc||S.img),drag=/grabbing/.test(g)||(typeof mpan!=='undefined'&&mpan);lines(e,!!(e&&e.pointerType!=='touch'&&plan&&full()&&!drag))}
 ov.addEventListener('pointermove',e=>{last=e;show(e)},{passive:true});
 ov.addEventListener('pointerdown',e=>{last=e;show(e)},{passive:true});

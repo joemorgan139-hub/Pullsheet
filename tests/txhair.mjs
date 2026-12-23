@@ -18,10 +18,10 @@ await ev(()=>{S.scales[S.page]=18;save();psCad.on()});
 // ---- Phase 1: core drafting
 const at=async(x,y)=>ev(([x,y])=>{const r=ov.getBoundingClientRect();return[Math.round(r.left+x*S.zoom),Math.round(r.top+y*S.zoom)]},[x,y]);
 const st=()=>ev(()=>({d:psCrosshair.el.style.display,t:psCrosshair.el.style.transform,cls:ov.classList.contains('psXh'),cur:getComputedStyle(ov).cursor}));
-await ev(()=>{psCad.off&&psCad.off();setTool('pan')});let [X,Y]=await at(300,300);await p.mouse.move(X,Y);let r=await st();ok('no crosshair while panning',r.d!=='block'&&!r.cls,r);
+await ev(()=>{psCad.off&&psCad.off();setTool('pan')});let [X,Y]=await at(300,300);await p.mouse.move(X,Y);let r=await st();ok('22p: small crosshair (no hand) while panning too',r.d==='block'&&r.cls&&r.cur==='none',r);
 for(const t of ['count','linear','area']){await ev(t=>{if(t==='count'){let it=S.items.find(i=>i.type==='count');if(!it){it={id:uid(),name:'Duplex',type:'count',system:'Power',color:'#d62828'};S.items.push(it)}pickItem?pickItem(it.id):0}else{let it=S.items.find(i=>i.type===t);if(!it){it={id:uid(),name:'T '+t,type:t,system:'Power',color:'#1d6fe0'};S.items.push(it)}pickItem(it.id)}},t);
  await p.mouse.move(X+5,Y+5);r=await st();ok('crosshair when the tool is '+t,r.d==='block'&&r.cls&&r.cur==='none'&&r.t==='translate('+(X+5)+'px, '+(Y+5)+'px)',r)}
-await ev(()=>setTool('pan'));await p.mouse.move(X+8,Y+8);r=await st();ok('back to the hand when panning again',r.d!=='block'&&!r.cls,r);
+await ev(()=>setTool('pan'));await p.mouse.move(X+8,Y+8);r=await st();ok('22p: still the crosshair when back to panning',r.d==='block'&&r.cls,r);
 await ev(()=>psCad.on());await p.mouse.move(X+9,Y+9);r=await st();ok('crosshair while drafting',r.d==='block',r);await ev(()=>psCad.off());
 await ev(()=>{const it=S.items.find(i=>i.type==='count');pickItem(it.id)});await p.mouse.move(X,Y);await p.mouse.move(5,5);r=await st();ok('hidden when the pointer leaves the plan',r.d!=='block',r);
 r=await ev(()=>{const z0=S.zoom;return psCrosshair.el.querySelector('svg').getAttribute('width')});ok('same size on screen at any zoom (60 px)',r==='60',r);

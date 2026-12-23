@@ -17,13 +17,15 @@ await ev(async d=>{const bin=Uint8Array.from(atob(d),c=>c.charCodeAt(0));await o
 const st=()=>ev(()=>{const h=psCrosshair.lh,v=psCrosshair.lv,R=document.getElementById('view').getBoundingClientRect();return{h:h.style.display,v:v.style.display,hy:parseFloat(h.style.top),vx:parseFloat(v.style.left),hw:parseFloat(h.style.width),vh:parseFloat(v.style.height),rw:R.width,rh:R.height,small:psCrosshair.el.style.display,cur:getComputedStyle(ov).cursor}});
 const R=await ev(()=>{const r=ov.getBoundingClientRect(),v=document.getElementById('view').getBoundingClientRect();return[Math.round(Math.max(r.left,v.left)+200),Math.round(Math.max(r.top,v.top)+150)]});
 await ev(()=>setTool('pan'));await p.mouse.move(R[0],R[1]);let r=await st();
-ok('pan tool: full lines across the plan follow the mouse, hand cursor stays',r.h==='block'&&r.v==='block'&&r.hy===R[1]&&r.vx===R[0]&&Math.abs(r.hw-r.rw)<1&&Math.abs(r.vh-r.rh)<1&&r.small!=='block'&&/grab/.test(r.cur),r);
+ok('22p pan tool: small crosshair, no hand, no full lines by default',r.h!=='block'&&r.small==='block'&&r.cur==='none',r);
+await ev(()=>{localStorage.setItem('psxh:full','1');const c=document.getElementById('xhFull');if(c)c.checked=true});await p.mouse.move(R[0]+1,R[1]+1);await p.mouse.move(R[0],R[1]);r=await st();
+ok('full lines when ticked on: across the plan, following the mouse',r.h==='block'&&r.v==='block'&&r.hy===R[1]&&r.vx===R[0]&&Math.abs(r.hw-r.rw)<1&&Math.abs(r.vh-r.rh)<1,r);
 await p.mouse.move(R[0]+40,R[1]+25);r=await st();ok('lines move with the mouse',r.hy===R[1]+25&&r.vx===R[0]+40,r);
 await p.mouse.down();await p.mouse.move(R[0]+80,R[1]+60,{steps:4});r=await st();ok('lines hide while dragging the plan',r.h!=='block',r);await p.mouse.up();
 await ev(()=>{let it=S.items.find(i=>i.type==='count');if(!it){it={id:uid(),name:'Duplex',type:'count',system:'Power',color:'#d62828'};S.items.push(it)}pickItem(it.id)});
 await p.mouse.move(R[0],R[1]);r=await st();ok('count tool: lines plus the small cross, no arrow',r.h==='block'&&r.small==='block'&&r.cur==='none',r);
 await p.mouse.move(3,3);r=await st();ok('hidden when the mouse leaves the plan',r.h!=='block'&&r.small!=='block',r);
-const cb=p.locator('#xhFull');await cb.scrollIntoViewIfNeeded();ok('Crosshair lines box in Tools, on by default',await cb.isChecked());
+const cb=p.locator('#xhFull');await cb.scrollIntoViewIfNeeded();ok('Full-screen lines box in Tools (ticked here)',await cb.isChecked());
 await cb.uncheck();await p.mouse.move(R[0],R[1]);r=await st();ok('unticked: no lines (small cross still for counting)',r.h!=='block'&&r.small==='block',r);
 await cb.check();await p.mouse.move(R[0]+3,R[1]+3);r=await st();ok('ticked again: lines back',r.h==='block',r);
 await ev(()=>setTool('pan'));await p.mouse.move(3,3);
