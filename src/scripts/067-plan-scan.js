@@ -31,6 +31,9 @@ function missed(){return SC&&SC.rooms&&SC.tags?SC.tags.filter((t,i,a)=>!SC.rooms
 const tick=()=>new Promise(r=>setTimeout(r,0));
 /* ---- binary morphology (box kernels, separable, by running counts) ---- */
 function pass1(src,W,H,r,horiz,dil){const out=new Uint8Array(W*H),n=2*r+1;if(r<=0){out.set(src);return out}
+ if(!horiz){/* up and down: keep a running count per column, row by row (reads memory in order) */const c=new Int32Array(W);for(let y=0;y<=r&&y<H;y++){const b=y*W;for(let x=0;x<W;x++)if(src[b+x])c[x]++}
+  for(let y=0;y<H;y++){const b=y*W;if(dil){for(let x=0;x<W;x++)out[b+x]=c[x]>0?1:0}else{for(let x=0;x<W;x++)out[b+x]=c[x]===n?1:0}
+   const ad=y+r+1,rm=y-r;if(ad<H){const q=ad*W;for(let x=0;x<W;x++)if(src[q+x])c[x]++}if(rm>=0){const q=rm*W;for(let x=0;x<W;x++)if(src[q+x])c[x]--}}return out}
  const L=horiz?H:W,M=horiz?W:H,st=horiz?1:W,ls=horiz?W:1;
  for(let l=0;l<L;l++){const b=l*ls;let c=0;for(let i=-r;i<=r;i++){const j=i<0?-1:i>=M?-1:i;if(j>=0&&src[b+j*st])c++;else if(j<0&&!dil)c+=0}
   for(let m=0;m<M;m++){/* window [m-r,m+r] clipped; erosion treats outside as empty */const lo=m-r,hi=m+r,cnt=hi-lo+1-(lo<0?-lo:0)-(hi>=M?hi-M+1:0);
@@ -140,16 +143,19 @@ function walls(R){const {W,H,D,pxft}=R,pi=pxft/12,ri=x=>Math.max(1,Math.round(x*
    const N=new Uint8Array(W*H);for(let i=0;i<N.length;i++)if(Wm[i]&&big[lb.L[i]])N[i]=1;const ND=dil(N,W,H,ri(4)),near=new Uint8Array(lb.comps.length+1);for(let i=0;i<N.length;i++)if(Wm[i]&&!big[lb.L[i]]&&ND[i])near[lb.L[i]]=1;
    lb.comps.forEach(c=>{if(big[c.id])return;const a=c.x1-c.x0+1,b=c.y1-c.y0+1,mx2=Math.max(a,b),mn=Math.min(a,b);if(!near[c.id])if(mx2<ri(360)&&mn>=ri(14))isl[c.id]=1})}
   for(let i=0;i<Wm.length;i++)if(Wm[i]&&drop[lb.L[i]])Wm[i]=0;
-  /* islands are only taken out on sheets where the outside floods in (see rooms) */ISL=new Uint8Array(W*H);for(let i=0;i<Wm.length;i++)if(Wm[i]&&isl[lb.L[i]])ISL[i]=1;R.ISL=ISL}
+  /* islands are only taken out on sheets where the outside floods in (see rooms) */R.ISL=null;if(isl.some(v=>v)){ISL=new Uint8Array(W*H);for(let i=0;i<Wm.length;i++)if(Wm[i]&&isl[lb.L[i]])ISL[i]=1;R.ISL=ISL}}
  /* the person's fixes: walls drawn in, furniture rubbed out */
  (R.edits||[]).forEach(E=>{const ax=(E.a[0]-R.box.x0)*R.k,ay=(E.a[1]-R.box.y0)*R.k,bx=(E.b[0]-R.box.x0)*R.k,by=(E.b[1]-R.box.y0)*R.k,L=Math.hypot(bx-ax,by-ay),r=E.k==='add'?ri(3):ri(10),v=E.k==='add'?1:0;
   for(let t=0;t<=L;t+=.5){const cx=Math.round(ax+(bx-ax)*t/(L||1)),cy=Math.round(ay+(by-ay)*t/(L||1));for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)if(x>=0&&y>=0&&x<W&&y<H)Wm[y*W+x]=v}});
  return{Wm,T}}
 /* ---- rooms: closed spaces with door gaps sealed ---- */
-function label(F,W,H){const L=new Int32Array(W*H),Q=new Int32Array(W*H),comps=[];let n=0;
- for(let s=0;s<W*H;s++){if(!F[s]||L[s])continue;n++;let qh=0,qt=0,area=0,x0=W,y0=H,x1=0,y1=0,edge=false;L[s]=n;Q[qt++]=s;
-  while(qh<qt){const p=Q[qh++],x=p%W,y=(p-x)/W;area++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(x===0||y===0||x===W-1||y===H-1)edge=true;
-   if(x>0&&F[p-1]&&!L[p-1]){L[p-1]=n;Q[qt++]=p-1}if(x<W-1&&F[p+1]&&!L[p+1]){L[p+1]=n;Q[qt++]=p+1}if(y>0&&F[p-W]&&!L[p-W]){L[p-W]=n;Q[qt++]=p-W}if(y<H-1&&F[p+W]&&!L[p+W]){L[p+W]=n;Q[qt++]=p+W}}
+function label(F,W,H){const L=new Int32Array(W*H),Q=[],comps=[];let n=0;
+ /* span fill: whole runs of a row at a time (same result as a pixel flood, 4-connected) */
+ for(let s=0;s<W*H;s++){if(!F[s]||L[s])continue;n++;let area=0,x0=W,y0=H,x1=0,y1=0,edge=false;Q.push(s);
+  while(Q.length){const p=Q.pop();if(L[p])continue;const y=(p/W)|0,r0=y*W;let a=p,b=p;while(a>r0&&F[a-1]&&!L[a-1])a--;while(b<r0+W-1&&F[b+1]&&!L[b+1])b++;
+   for(let q=a;q<=b;q++)L[q]=n;area+=b-a+1;const xa=a-r0,xb=b-r0;if(xa<x0)x0=xa;if(xb>x1)x1=xb;if(y<y0)y0=y;if(y>y1)y1=y;if(xa===0||xb===W-1||y===0||y===H-1)edge=true;
+   if(y>0){let q=a-W;const e=b-W;while(q<=e){if(F[q]&&!L[q]){Q.push(q);while(q<=e&&F[q]&&!L[q])q++}else q++}}
+   if(y<H-1){let q=a+W;const e=b+W;while(q<=e){if(F[q]&&!L[q]){Q.push(q);while(q<=e&&F[q]&&!L[q])q++}else q++}}}
   comps.push({id:n,area,x0,y0,x1,y1,edge})}
  return{L,comps}}
 /* outline of a pixel region: walk the cracks between in and out pixels, then square it up */
@@ -291,9 +297,10 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
  function lineInk(hx,hy,sx,sy,r0,r1){let hit=0,n=0;for(let d=r0;d<=r1;d++){n++;if(inkAt(hx+sx*d,hy+sy*d))hit++}return n?hit/n:0}
  function arcInk2(hx,hy,ux,uy,sx,sy,rad){let hit=0,n=0;const st=Math.max(8,Math.round(rad*1.3));for(let i=1;i<st;i++){const th=i/st*Math.PI/2;n++;if(inkAt(hx+rad*(Math.cos(th)*ux+Math.sin(th)*sx),hy+rad*(Math.cos(th)*uy+Math.sin(th)*sy)))hit++}return n?hit/n:0}
  /* doors found by their drawn swing along one room edge (a=start, unit u, outward normal n, length len, window offset x0,y0) */
- function swings(a,ux,uy,nx,ny,len,x0,y0){const out=[],RS=[];for(let r=28;r<=42;r+=2)RS.push(ri(r));const sides=[[-1,0],[-1,ri(2)],[1,0],[1,ri(4)],[1,ri(8)]];
+ function swings(a,ux,uy,nx,ny,len,x0,y0){const T0=performance.now();try{return swings0(a,ux,uy,nx,ny,len,x0,y0)}finally{if(window.psScanDbg)psScanDbg.swt=(psScanDbg.swt||0)+performance.now()-T0}}
+ function swings0(a,ux,uy,nx,ny,len,x0,y0){const out=[],RS=[],q6=ri(6),q12=ri(12),q18=ri(18);for(let r=28;r<=42;r+=2)RS.push(ri(r));const sides=[[-1,0],[-1,ri(2)],[1,0],[1,ri(4)],[1,ri(8)]];
   for(let t=0;t<=len;t++){const bx=a[0]+ux*t+x0,by=a[1]+uy*t+y0;let best=null;
-   for(const [sg2,off] of sides){const sx=nx*sg2,sy=ny*sg2,hx=bx+sx*off,hy=by+sy*off;const lf=lineInk(hx,hy,sx,sy,ri(5),ri(24));if(lf<.7)continue;
+   for(const [sg2,off] of sides){const sx=nx*sg2,sy=ny*sg2,hx=bx+sx*off,hy=by+sy*off;/* quick look first: a leaf is ink straight out from the hinge */if((inkAt(hx+sx*q6,hy+sy*q6)?1:0)+(inkAt(hx+sx*q12,hy+sy*q12)?1:0)+(inkAt(hx+sx*q18,hy+sy*q18)?1:0)<2)continue;const lf=lineInk(hx,hy,sx,sy,ri(5),ri(24));if(lf<.7)continue;
     for(const r of RS)for(const dir of [1,-1]){const e=t+dir*r;if(e<-ri(6)||e>len+ri(6))continue;const lf2=lineInk(hx,hy,sx,sy,ri(5),Math.round(r*.92));if(lf2<.7)continue;const ar=arcInk2(hx,hy,ux*dir,uy*dir,sx,sy,r);if(ar<.6)continue;
      /* not a circle (light, tank, column): the curve stops at the leaf, and the swing area inside is clear */
      {let o=0,m=0;for(let th=100;th<=160;th+=10){const T=th*Math.PI/180;m++;if(inkAt(hx+r*(Math.cos(T)*ux*dir+Math.sin(T)*sx),hy+r*(Math.cos(T)*uy*dir+Math.sin(T)*sy)))o++}if(o/m>.45)continue;
@@ -336,15 +343,17 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
  /* the building: the box around the main runs of walls. Title blocks, key plans and blown-up detail plans sit outside it */
  let bx0=0,by0=0,bx1=W-1,by1=H-1;
  /* outside the building: open space reachable from the sheet edge even with 6 ft openings closed */
+ const T1=performance.now();
  /* first look: does the outside flood well into the building? Then free-standing lockers and benches come out of the walls too */
  if(R.ISL){const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);
   let x0b=W,y0b=H,x1b=0,y1b=0,oin=0,bin=0;const lw=label(Wm,W,H);let mA=0;lw.comps.forEach(c=>{if(c.area>mA)mA=c.area});lw.comps.forEach(c=>{if(c.area<mA*.2)return;x0b=Math.min(x0b,c.x0);y0b=Math.min(y0b,c.y0);x1b=Math.max(x1b,c.x1);y1b=Math.max(y1b,c.y1)});
   for(let y=y0b;y<=y1b;y+=3)for(let x=x0b;x<=x1b;x+=3){bin++;if(O2[y*W+x]&&!Wm[y*W+x])oin++}if(bin&&oin/bin>=.18)for(let i=0;i<Wm.length;i++)if(R.ISL[i])Wm[i]=0}
+ if(window.psScanDbg)psScanDbg.pre=performance.now()-T1;const T2=performance.now();
  const S2=ri(42),sealed2=dil(Wm,W,H,S2),out=new Uint8Array(W*H);{const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);/* old way first: the sheet edge floods in with 6 ft openings closed */let oin=0,bin=0;
   for(let i=0;i<O2.length;i++)out[i]=O2[i]&&!Wm[i]?1:0;
-  {let x0b=W,y0b=H,x1b=0,y1b=0;const lw=label(Wm,W,H);let mA=0;lw.comps.forEach(c=>{if(c.area>mA)mA=c.area});lw.comps.forEach(c=>{if(c.area<mA*.2)return;x0b=Math.min(x0b,c.x0);y0b=Math.min(y0b,c.y0);x1b=Math.max(x1b,c.x1);y1b=Math.max(y1b,c.y1)});
+  const T3=performance.now();  {let x0b=W,y0b=H,x1b=0,y1b=0;const lw=label(Wm,W,H);let mA=0;lw.comps.forEach(c=>{if(c.area>mA)mA=c.area});lw.comps.forEach(c=>{if(c.area<mA*.2)return;x0b=Math.min(x0b,c.x0);y0b=Math.min(y0b,c.y0);x1b=Math.max(x1b,c.x1);y1b=Math.max(y1b,c.y1)});
    for(let y=y0b;y<=y1b;y+=3)for(let x=x0b;x<=x1b;x+=3){bin++;if(out[y*W+x])oin++}}
-  if(window.psScanDbg)psScanDbg.leak=bin?oin/bin:0;
+  if(window.psScanDbg)psScanDbg.leak=bin?oin/bin:0;if(window.psScanDbg)psScanDbg.lt=performance.now()-T3;
   /* when that floods well into the building (glass fronts and wide entries let it in), use the stricter way below */
   if(bin&&oin/bin<.18){bx0=0;by0=0;bx1=W-1;by1=H-1}
   else{
@@ -358,6 +367,7 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
    for(let i=0;i<F7.length;i++)if(F7[i]&&F6[i]&&e6[l6.L[i]])o7[l7.L[i]]=1;const O3=new Uint8Array(W*H);for(let i=0;i<O3.length;i++)O3[i]=F7[i]&&o7[l7.L[i]]?1:0;
    for(let i=0;i<O2.length;i++)out[i]=O2[i]&&!Wm[i]&&!(F7[i]&&!O3[i])?1:0}}
  if(window.psScanDbg)psScanDbg.out=out;
+ if(window.psScanDbg)psScanDbg.outt=performance.now()-T2;
  /* pass 1 seals openings up to ~44" (doors); pass 2 seals up to ~84" (double doors, wide openings) for what is left.
     A pass-1 space that is really several rooms joined by wide openings is split where the 84" sealing pulls it apart. */
  for(const s of [ri(22),S2]){const sealed=s===S2?sealed2:dil(Wm,W,H,s),F=new Uint8Array(W*H);for(let i=0;i<F.length;i++)F[i]=sealed[i]||claimed[i]||out[i]?0:1;
