@@ -38,8 +38,11 @@ async function render0(){
     dbg('render: getPage',S.page);const p=await S.doc.getPage(S.page);const b=p.getViewport({scale:1});S.base={w:b.width,h:b.height};
     const vp=p.getViewport({scale:rs(S.base.w,S.base.h)});dbg('render: page',Math.round(b.width)+'x'+Math.round(b.height),'scale',vp.scale.toFixed(2),'zoom',S.zoom.toFixed(2));
     const tmp=document.createElement('canvas');tmp.width=Math.floor(vp.width);tmp.height=Math.floor(vp.height);dbg('render: canvas',tmp.width+'x'+tmp.height,'ctx',!!tmp.getContext('2d'));
-    store.set('takeoff:rend','1');await p.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;store.set('takeoff:rend','');dbg('render: pdf drawn, level',PL);
-    if(id!==S.rid){tmp.width=tmp.height=0;return}pc.width=tmp.width;pc.height=tmp.height;pc.getContext('2d').drawImage(tmp,0,0);tmp.width=tmp.height=0;dbg('page rendered',pc.width+'x'+pc.height);PCK={doc:S.doc,img:S.img,page:S.page};if(window.psPV){psPV.hide();psPV.save(S.key,S.page,pc,S.base)}if(window.psPF)psPF.put(S.doc,S.page,pc,S.base)}
+    /* 22o: a sheet opened before comes back from its saved picture at once */
+    const sv=window.psPC?await psPC.get(S.key,S.page,tmp.width,tmp.height):null;
+    if(sv){tmp.getContext('2d').drawImage(sv.bm,0,0);sv.bm.close&&sv.bm.close();dbg('render: from saved picture')}
+    else{store.set('takeoff:rend','1');await p.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;store.set('takeoff:rend','');dbg('render: pdf drawn, level',PL)}
+    if(id!==S.rid){tmp.width=tmp.height=0;return}pc.width=tmp.width;pc.height=tmp.height;pc.getContext('2d').drawImage(tmp,0,0);tmp.width=tmp.height=0;dbg('page rendered',pc.width+'x'+pc.height);PCK={doc:S.doc,img:S.img,page:S.page};if(window.psPV){psPV.hide();psPV.save(S.key,S.page,pc,S.base)}if(window.psPF)psPF.put(S.doc,S.page,pc,S.base);if(!sv&&window.psPC)psPC.save(S.key,S.page,pc,S.base)}
   }else{
     S.base={w:S.img.naturalWidth,h:S.img.naturalHeight};{const q=Math.min(1,rs(S.base.w,S.base.h));pc.width=Math.round(S.base.w*q);pc.height=Math.round(S.base.h*q)}
     {const g=pc.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(S.img,0,0,pc.width,pc.height)}PCK={doc:S.doc,img:S.img,page:S.page};
@@ -87,6 +90,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.fi)
 function parseFt(s){return parseLen(s)}
 
 /* ---------- drawing ---------- */
+let psLive=0;const psHC={cv:document.createElement('canvas'),key:null};
 function draw(){
   if(window.zpSync)zpSync();updateMark();muSync();let c;if(muZ!=null){c=ov.getContext('2d');const z=ov.width/S.base.w;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,ov.width,ov.height);c.setTransform(z,0,0,z,0,0)}
   else{const d=window.devicePixelRatio||1,vw=view.clientWidth,vh=view.clientHeight,W=Math.round(vw*d),H=Math.round(vh*d);if(hud.width!==W||hud.height!==H){hud.width=W;hud.height=H}hud.style.width=vw+'px';hud.style.height=vh+'px';
@@ -96,6 +100,10 @@ function draw(){
   const cm={};S.items.forEach(i=>{if(!(i.id in cm))cm[i.id]=i.color});const col=id=>cm[id]||'#888';
   let V=null;if(muZ==null){const vr=view.getBoundingClientRect(),sr=$('#stage').getBoundingClientRect(),g=60/S.zoom;V={x0:(vr.left-sr.left)/S.zoom-g,y0:(vr.top-sr.top)/S.zoom-g,x1:(vr.right-sr.left)/S.zoom+g,y1:(vr.bottom-sr.top)/S.zoom+g}}
   window.psVis=V;
+  /* marks that did not change are kept as a picture; while only the line you are drawing moves, that picture is reused instead of redrawing every mark */
+  let hk=null;if(muZ==null&&S.tool!=='mu'){const T=c.getTransform();hk=[hud.width,hud.height,T.a,T.e,T.f,S.page,S.meas.length,S.zones.length,(S.marks||[]).length,S.notes.length,MU.show?1:0].join('|')}
+  if(hk&&psLive&&psHC.key===hk){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(psHC.cv,0,0);c.restore()}
+  else{
   drawZones(c);
   const CB={};psLQ=[];
   S.meas.forEach(m=>{if(m.page!==S.page||m.cad||(window.cadHid&&cadHid(m)))return;const p=m.pts;if(!p||!p.length)return;
@@ -106,7 +114,9 @@ function draw(){
   for(const k in CB)if(CB[k].length)shape(c,'count',CB[k],k,null,false,lw);
   {const Q=psLQ;psLQ=null;if(Q.length&&muZ==null){const T=c.getTransform();c.save();c.setTransform(1,0,0,1,0,0);for(const q of Q){const L=psLbl(q[2],q[3]);c.drawImage(L.cv,Math.round(T.a*q[0]+T.e-L.ox),Math.round(T.d*q[1]+T.f-L.oy))}c.restore()}
    else if(Q.length){c.save();c.font='600 '+(12/S.zoom)+'px system-ui';c.lineWidth=3.5/S.zoom;c.strokeStyle='#fff';c.lineJoin='round';for(const q of Q)c.strokeText(q[2],q[0],q[1]);Q.sort((a,b)=>a[3]<b[3]?-1:a[3]>b[3]?1:0);let fc=null;for(const q of Q){if(q[3]!==fc){fc=q[3];c.fillStyle=fc}c.fillText(q[2],q[0],q[1])}c.restore()}}
-  drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);if(window.acDraw)acDraw(c);
+  drawMarks(c);drawNotes(c);if(window.drawPhotoPins)drawPhotoPins(c);
+  if(hk){const cv=psHC.cv;if(cv.width!==hud.width||cv.height!==hud.height){cv.width=hud.width;cv.height=hud.height}const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(hud,0,0);psHC.key=hk}else psHC.key=null}
+  if(window.acDraw)acDraw(c);
   if(S.tool==='zone')zonePrev(c);else if(S.pts.length){const it=S.items.find(i=>i.id===S.item);if(it){let p=S.pts.slice();if(S.hover)p.push(S.hover);shape(c,it.type,p,it.color,null,true,lw)}}
   if(S.hover&&!S.pts.length&&(S.tool==='route'||S.tool==='linear')){c.strokeStyle='#2a9d4a';c.lineWidth=2/S.zoom;c.beginPath();c.arc(S.hover.x,S.hover.y,8/S.zoom,0,7);c.stroke()}
   if(S.cal.length){c.strokeStyle='#e08a00';c.fillStyle='#e08a00';const p=S.cal.concat(S.hover&&S.cal.length<2?[S.hover]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.stroke();p.forEach(q=>{c.beginPath();c.arc(q.x,q.y,4/S.zoom,0,7);c.fill()})}
@@ -262,7 +272,7 @@ function snapPt(p){const n=S.pts.length?nearEnd(p):p;if(n!==p&&(S.tool==='route'
   if(S.tool==='route'&&$('#snap').checked&&S.pts.length){const l=S.pts[S.pts.length-1];return Math.abs(p.x-l.x)>=Math.abs(p.y-l.y)?{x:p.x,y:l.y}:{x:l.x,y:p.y}}return p;
 }
 ov.addEventListener('pointermove',e=>{if(S.tool==='pan'||e.pointerType==='touch')return;S.hover=snapPt(ptr(e));if(S.pts.length||S.cal.length||S.tool==='route'||S.tool==='linear'||S.tool==='zone')psFrame()});
-let psFq=0;function psFrame(){if(psFq)return;psFq=1;requestAnimationFrame(()=>{psFq=0;draw();if(S.pts.length&&S.hover)liveInfo(S.hover)})}window.psFrame=psFrame;
+let psFq=0;function psFrame(){if(psFq)return;psFq=1;requestAnimationFrame(()=>{psFq=0;psLive=1;try{draw()}finally{psLive=0}if(S.pts.length&&S.hover)liveInfo(S.hover)})}window.psFrame=psFrame;
 ov.addEventListener('click',e=>{
   if(Date.now()-lastG<350)return;
   if(S.moveNote){const n=S.notes.find(x=>x.id===S.moveNote);S.moveNote=null;if(n){const q=ptr(e),pin=notePin(n,S.page);if(pin){pin.u=q.x/S.base.w;pin.v=q.y/S.base.h}save();draw();msg('Pin moved.');openNote(n.id,false)}return}

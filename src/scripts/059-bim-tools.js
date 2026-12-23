@@ -61,7 +61,7 @@ function after(g,r){const ps=P(),T=ps.V&&ps.V.T;legend(r);if(!T)return;
  if(S.xray)g.traverse(o=>{if(o.isMesh&&o.userData&&o.userData.id&&o.userData.id!==ps.SEL&&o.material&&!Array.isArray(o.material)){o.material.transparent=true;o.material.opacity=.22;o.material.depthWrite=false}});
  const L=grid(r);if(L){const pos=[];L.forEach(l=>{if(l.ax==='x')pos.push(l.v,.4,-12,l.v,.4,r.l+12);else pos.push(-12,.4,l.v,r.w+12,.4,l.v)});const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   const ln=new T.LineSegments(ge,new T.LineDashedMaterial({color:0x1f4e79,dashSize:10,gapSize:6}));ln.computeLineDistances();ln.raycast=()=>{};ln.userData={k:'grid'};g.add(ln)}}
-window.psLabX=function(lb,r,V){const ps=P(),c=$$('r3c');if(!c||!V)return;const W=c.clientWidth,H=c.clientHeight,T=V.T;let h='';
+window.psLabX=function(lb,r,V){const ps=P(),c=$$('r3c');if(!c||!V)return;const W=V.cw||c.clientWidth,H=V.ch||c.clientHeight,T=V.T;let h='';
  const at=(x,y,z,t,cl)=>{const v=new T.Vector3(x,y,z).project(V.cam);if(v.z>1)return;const px=(v.x+1)/2*W,py=(1-v.y)/2*H;if(px<-40||py<-20||px>W+40||py>H+20)return;h+='<span class="'+cl+'" style="left:'+px+'px;top:'+py+'px">'+esc(t)+'</span>'};
  const L=grid(r);if(L)L.forEach(l=>{if(l.ax==='x')at(l.v,1,r.l+18,l.n,'bimgrid');else at(-18,1,l.v,l.n,'bimgrid')});
  if(S.tags)r.runs.forEach(run=>{const g=ps.route(run,r);if(!g)return;let acc=0,m=null;for(const sg of g.pl){const d=Math.hypot(sg[1][0]-sg[0][0],sg[1][1]-sg[0][1],sg[1][2]-sg[0][2]);if(acc+d>=g.len/2){const t=d?(g.len/2-acc)/d:0;m=[0,1,2].map(i=>sg[0][i]+(sg[1][i]-sg[0][i])*t);break}acc+=d}if(m)at(m[0],m[1]+3,m[2],tagOf(run,r)+' · '+(run.size||'3/4"')+' '+(run.t||'EMT'),'bimtag')});

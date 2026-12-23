@@ -25,7 +25,7 @@ function bar(){const b=$$('r3cad');if(!b)return;const t=P().TOOL;
   '<span class="xy" id="r3xy">Point at something to see where it is</span>'}
 function built(cv){bar();const host=cv.parentElement;if(!$$('r3ms')){const d=document.createElement('div');d.id='r3ms';host.appendChild(d)}
  const V=P().V;V.sc.onAfterRender=()=>overlay();if(S.ortho)lens(true,true);
- let q=0,lastEv=null;cv.addEventListener('pointermove',ev=>{lastEv=ev;if(q)return;q=requestAnimationFrame(()=>{q=0;hover(lastEv)})});
+ let q=0,lastEv=null;cv.addEventListener('pointermove',ev=>{lastEv=ev;/* not while turning or dragging: the readout is for pointing */if(ev.buttons)return;if(q)return;q=requestAnimationFrame(()=>{q=0;hover(lastEv)})});
  cv.addEventListener('pointerleave',()=>{const x=$$('r3xy');if(x)x.textContent='Point at something to see where it is'})}
 function ray(ev){const V=P().V,T=V.T,cv=$$('r3c'),b=cv.getBoundingClientRect(),rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1),V.cam);return rc}
 function hover(ev){const x=$$('r3xy');if(!x||!P().V)return;const V=P().V,T=V.T,rc=ray(ev),h=rc.intersectObjects(V.meshes,false)[0];let p=h?h.point:null,on='';
@@ -48,7 +48,7 @@ function after(g,r){const V=P().V,T=V.T;
  bar()}
 function dot(p,col){const V=P().V,T=V.T,m=new T.Mesh(new T.BoxGeometry(1.6,1.6,1.6),new T.MeshBasicMaterial({color:col,depthTest:false}));m.position.set(p[0],p[1],p[2]);m.renderOrder=999;m.raycast=()=>{};m.userData={k:'msr'};return m}
 function mline(g,a,b,col){const V=P().V,T=V.T,ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2]],3));const l=new T.Line(ge,new T.LineBasicMaterial({color:col,depthTest:false}));l.renderOrder=999;l.raycast=()=>{};l.userData={k:'msr'};g.add(l);g.add(dot(a,col));g.add(dot(b,col))}
-function scr(p){const V=P().V,T=V.T,cv=$$('r3c'),v=new T.Vector3(p[0],p[1],p[2]).project(V.cam);if(v.z>1)return null;return[(v.x+1)/2*cv.clientWidth,(1-v.y)/2*cv.clientHeight]}
+function scr(p){const V=P().V,T=V.T,cv=$$('r3c'),v=new T.Vector3(p[0],p[1],p[2]).project(V.cam);if(v.z>1)return null;return[(v.x+1)/2*(V.cw||cv.clientWidth),(1-v.y)/2*(V.ch||cv.clientHeight)]}
 function overlay(){const el=$$('r3ms');if(!el)return;let h='';const F=P().ftin;
  if(S.lay.msr)S.msr.forEach(m=>{const c=scr([(m.a[0]+m.b[0])/2,(m.a[1]+m.b[1])/2,(m.a[2]+m.b[2])/2]);if(c)h+='<span style="left:'+c[0]+'px;top:'+c[1]+'px">'+mtext(m)+'</span>'});
  if(S.lay.pins&&window.psRules&&psRules.pinList)psRules.pinList().forEach(p=>{const c=scr(p.p);if(c)h+='<span class="pin '+(p.st==='chk'?'chk':'')+'" data-cadpin="'+p.i+'" style="left:'+c[0]+'px;top:'+c[1]+'px">'+p.n+'</span>'});

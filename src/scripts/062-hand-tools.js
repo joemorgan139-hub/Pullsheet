@@ -32,7 +32,7 @@ window.psPenX=(g,pts,PEN,cyl)=>{const ps=P(),T=ps.V.T,L=pts[pts.length-1],s=sz()
  return true};
 function landList(){const ps=P(),rd=$$('penRd');if(!rd||ps.TOOL!=='pen')return;const t=target(),h=t?psLandBtns(t,ps.room()):'';let d=rd.parentNode.querySelector('.pnlandw');if(!d){d=document.createElement('div');d.className='pnlandw';rd.parentNode.insertBefore(d,rd)}if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h}}
 /* labels on the green targets */
-const pl0=window.psLabX;window.psLabX=function(lb,r,V){if(pl0)try{pl0(lb,r,V)}catch(e){}const ps=P();if(!H||!H.tg||ps.TOOL!=='pen'||!ps.PEN)return;const c=$$('r3c');if(!c)return;let h='';H.tg.forEach(x=>{const v=new V.T.Vector3(...x.at).project(V.cam);if(v.z>1)return;h+='<span class="lnlab" style="left:'+((v.x+1)/2*c.clientWidth)+'px;top:'+((1-v.y)/2*c.clientHeight-26)+'px">Land on '+ps.esc(x.k.n)+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
+const pl0=window.psLabX;window.psLabX=function(lb,r,V){if(pl0)try{pl0(lb,r,V)}catch(e){}const ps=P();if(!H||!H.tg||ps.TOOL!=='pen'||!ps.PEN)return;const c=$$('r3c');if(!c)return;let h='';H.tg.forEach(x=>{const v=new V.T.Vector3(...x.at).project(V.cam);if(v.z>1)return;h+='<span class="lnlab" style="left:'+((v.x+1)/2*(V.cw||c.clientWidth))+'px;top:'+((1-v.y)/2*(V.ch||c.clientHeight)-26)+'px">Land on '+ps.esc(x.k.n)+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
 /* bend angle while drawing: 90 = square arrows; 45/30/22.5/15/10 = arrows bent that much off the last piece */
 const ANGS=[90,45,30,22.5,15,10];
 function ang(){const a=+localStorage.getItem('ps3d:penang');return ANGS.includes(a)?a:90}

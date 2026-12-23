@@ -83,7 +83,7 @@ function after(g,r){const ps=P(),T=ps.V&&ps.V.T;if(!T)return;if(K.o&&ps.SEL!==K.
  r.objs.forEach(o=>(o.kos||[]).forEach(k=>{const q=ps.facePt(o,k.f,k.o,k.f==='top'||k.f==='bottom'?null:k.dn,k.f==='top'||k.f==='bottom'?k.d:null),rr=(HOLE[k.size]||1)/2,u=usedBy(r,k);
   const col=K.k===k.id?0xf0812f:u?0x2b8a3e:0x1d6fd6,m=new T.Mesh(new T.TorusGeometry(rr,Math.max(.08,rr*.14),8,28),new T.MeshBasicMaterial({color:col}));
   m.position.set(q.p[0]+q.d[0]*.06,q.p[1]+q.d[1]*.06,q.p[2]+q.d[2]*.06);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(q.d[0],q.d[1],q.d[2]));m.raycast=()=>{};m.userData={k:'ko'};g.add(m)}))}
-const prevLab=window.psLabX;window.psLabX=function(lb,r,V){if(prevLab)try{prevLab(lb,r,V)}catch(e){}const ps=P(),c=$$('r3c');if(!c||!V||!K.o)return;const o=ps.obj(K.o);if(!o)return;const Wc=c.clientWidth,H=c.clientHeight;let h='';
+const prevLab=window.psLabX;window.psLabX=function(lb,r,V){if(prevLab)try{prevLab(lb,r,V)}catch(e){}const ps=P(),c=$$('r3c');if(!c||!V||!K.o)return;const o=ps.obj(K.o);if(!o)return;const Wc=V.cw||c.clientWidth,H=V.ch||c.clientHeight;let h='';
  kos(o).forEach(k=>{const q=ps.facePt(o,k.f,k.o,k.f==='top'||k.f==='bottom'?null:k.dn,k.f==='top'||k.f==='bottom'?k.d:null),v=new V.T.Vector3(q.p[0]+q.d[0]*2,q.p[1]+q.d[1]*2+1.5,q.p[2]+q.d[2]*2).project(V.cam);if(v.z>1)return;
   h+='<span class="kolab'+(usedBy(r,k)?' used':'')+(K.k===k.id?' on':'')+'" style="left:'+((v.x+1)/2*Wc)+'px;top:'+((1-v.y)/2*H)+'px">'+esc(k.n)+'</span>'});if(h)lb.insertAdjacentHTML('beforeend',h)};
 /* ---------- taps ---------- */
