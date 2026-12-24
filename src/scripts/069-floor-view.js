@@ -128,7 +128,7 @@ function makeFloor(setId){const P=r3();if(!P)return null;const had=floorOf(setId
  x0=Math.floor(x0-24);z0=Math.floor(z0-24);x1=Math.ceil(x1+24);z1=Math.ceil(z1+24);/* 2 ft past the outside walls */
  const H=Math.max(...L.map(q=>+q.r.h||108)),s0=L[0].r.set,fr=P.newRoom('Whole floor: '+(s0.sheet||'Plan scan'),x1-x0,z1-z0,H);fr.doors=[];
  fr.set=Object.assign({},s0,{ox:x0,oz:z0});if(L[0].r.src)fr.src=JSON.parse(JSON.stringify(L[0].r.src));
- fr.flr={made:Date.now(),rooms:L.map(q=>{const pts=P.poly(q.r).map(p=>[p[0]+q.ox-x0,p[1]+q.oz-z0]);return{id:q.r.id,name:q.r.name,pts,cx:pts.reduce((a,p)=>a+p[0],0)/pts.length,cz:pts.reduce((a,p)=>a+p[1],0)/pts.length}})};
+ fr.flr={made:Date.now(),rooms:L.map(q=>{const pts=P.poly(q.r).map(p=>[p[0]+q.ox-x0,p[1]+q.oz-z0]);return{id:q.r.id,name:q.r.name,ceil:q.r.ceil>0?q.r.ceil:undefined,pts,cx:pts.reduce((a,p)=>a+p[0],0)/pts.length,cz:pts.reduce((a,p)=>a+p[1],0)/pts.length}})};
  const W=wallsFrom(L,x0,z0,H);fr.objs.push(...W);let ng=0,nr=0;
  L.forEach(q=>{const dx=q.ox-x0,dz=q.oz-z0;q.r.objs.forEach(o=>{o.x+=dx;o.z+=dz;fr.objs.push(o);ng++});q.r.runs.forEach(run=>{shiftRun(run,dx,dz);fr.runs.push(run);nr++});q.r.objs=[];q.r.runs=[];q.r.inFloor=fr.id});
  /* items that now touch a shared wall: line them up on its face */fr.objs.forEach(o=>{const Ty=P.TYPES[o.type]||{};if(Ty.struct||Ty.foreign||Ty.pad||Ty.rack)return;try{if(P.blockers(o,fr).some(w=>w.type==='wall')){const k=[o.x,o.z,o.rot];P.wallSnap(o,fr);if(P.blockers(o,fr).some(w=>w.type==='wall')){o.x=k[0];o.z=k[1];o.rot=k[2]}}}catch(e){}});

@@ -18,7 +18,7 @@ function bar(){let b=$$('scBar');if(!SC){if(b)b.remove();return}if(!b){b=documen
  else{const on=SC.rooms.filter(r=>r.on),nd=on.reduce((s,r)=>s+r.doors.length,0),ng=on.reduce((s,r)=>s+r.gear.length,0),ms=missed(),sel=SC.sel&&SC.rooms.includes(SC.sel)?SC.sel:null;
   h='<b>'+SC.rooms.length+' room'+(SC.rooms.length===1?'':'s')+' found</b><span class="sub">'+on.length+' picked · '+nd+' door'+(nd===1?'':'s')+(ng?' · '+ng+' gear tag'+(ng===1?'':'s'):'')+(SC.tags&&SC.tags.length?' · '+(SC.tags.length-ms.length)+' of '+SC.tags.length+' room numbers have a room':'')+'. Drag any white dot to move a room corner. Tap a room to rename it or leave it out.</span><label class="sub">Ceiling<input id="scH" value="'+e(SC.hgt||"10'")+'" style="width:70px"></label><span class="sp"></span><button data-sc="make" class="on"'+(on.length?'':' disabled')+'>Make '+on.length+' 3D room'+(on.length===1?'':'s')+'</button><button data-sc="again">Scan again</button><button data-sc="x">Cancel</button>'+
    '<div class="scrow">'+(SC.plugs&&SC.plugs.length?'<span class="sub"><b style="color:#7b2cbf">'+SC.plugs.filter(q=>q.on).length+' of '+SC.plugs.length+' plugs</b> go in the 3D rooms (tap a purple ring to leave one out)</span>':(SC.plugs?'<span class="sub">No plug symbols read. Count them first (Count from legend), then scan again.</span>':''))+(ms.length?'<span class="scmiss">No room found for: '+ms.slice(0,8).map(t=>e(t.s)).join(', ')+(ms.length>8?' and '+(ms.length-8)+' more':'')+'</span>':'')+(SC.ocr?(SC.ocrErr?'<span class="scmiss">'+e(SC.ocrErr)+'</span>':'<span class="sub">Word reader read '+(SC.ocrN||0)+' words.</span>'):(SC.fewText||!(SC.tags&&SC.tags.length)?'<button data-sc="ocr" title="Free, runs on this device. Downloads about 7 MB the first time.">Read room names from the picture</button>':''))+'<button data-sc="madd">Add a missed room</button><button data-sc="mwall">Fix walls</button><button data-sc="showw" class="'+(SC.showW?'on':'')+'">'+(SC.showW?'Hide walls':'Show walls')+'</button></div>'+
-   (sel?'<div class="scrow"><b>Room '+(SC.rooms.indexOf(sel)+1)+'</b><label class="sub">Name <input id="scNm" value="'+e(sel.name)+'" style="width:220px"></label><button data-sc="tog">'+(sel.on?'Leave it out':'Put it back')+'</button><button data-sc="usel">Close</button></div>':'')}
+   (sel?'<div class="scrow"><b>Room '+(SC.rooms.indexOf(sel)+1)+'</b><label class="sub">Name <input id="scNm" value="'+e(sel.name)+'" style="width:220px"></label><button data-sc="tog">'+(sel.on?'Leave it out':'Put it back')+'</button>'+(sel.cp!=null&&sel.poly.length>3?'<button data-sc="cdel" class="on">Delete this corner</button>':'')+'<button data-sc="usel">Close</button></div>':'')}
  b.innerHTML=h}
 function start(){if(!(S.doc||S.img)){msg('Open a drawing first.',true);return}if(!K()){msg('Set the scale for this sheet first, then scan it.',true);return}SC={key:S.key,page:S.page,K:K(),rooms:null,box:null,pick:false};bar();draw()}
 function stop(){SC=null;bar();draw()}
@@ -321,10 +321,25 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
    out.push(fill(c1)>=fill(c2)?c1:c2)}
   return square(out,1)}
  /* one room from a pixel region (local window): restore it up to the walls, outline it, find its doors */
+ /* 22s: small bumps where the outline goes around a symbol drawn on the wall (receptacle, switch, data): two corners on one
+    straight wall line, the walk between them no deeper than 30" and no wider than 36", and the ink in the bump is not solid
+    (a solid square there is a column, which stays). The wall then runs straight past it. */
+ function debump(P,x0,y0){let Q=P.map(p=>p.slice()),hit=true,guard=0;const sgA=A=>A.reduce((a,p,i)=>{const q=A[(i+1)%A.length],r0=a;return r0+p[0]*q[1]-q[0]*p[1]},0);
+  while(hit&&guard++<60&&Q.length>4){hit=false;const n=Q.length,S0=sgA(Q);
+   for(let i=0;i<n&&!hit;i++)for(let k=2;k<=10&&!hit&&k<n-2;k++){const j=(i+k)%n,A=Q[i],B=Q[j],pv=Q[(i-1+n)%n],nx=Q[(j+1)%n],e=ri(1.5);
+    const hz=Math.abs(A[1]-B[1])<=e&&Math.abs(pv[1]-A[1])<=e&&Math.abs(nx[1]-B[1])<=e,vt=Math.abs(A[0]-B[0])<=e&&Math.abs(pv[0]-A[0])<=e&&Math.abs(nx[0]-B[0])<=e;if(!hz&&!vt)continue;
+    const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L>ri(36)||L<ri(3))continue;const mid=[];for(let t=1;t<k;t++)mid.push(Q[(i+t)%n]);
+    const dep=Math.max(...mid.map(q=>hz?Math.abs(q[1]-A[1]):Math.abs(q[0]-A[0])));if(dep>ri(30)||dep<.5)continue;
+    /* only bumps into the room (cutting it in) */const R=Q.filter((q,t)=>{const o=(t-i+n)%n;return o===0||o>=k});if(Math.abs(sgA(R))<=Math.abs(S0))continue;
+    /* ink inside the bump: solid = column, keep it */const xs=[A[0],B[0]].concat(mid.map(q=>q[0])),ys=[A[1],B[1]].concat(mid.map(q=>q[1]));let tot=0,ink=0;
+    for(let y=Math.floor(Math.min(...ys));y<=Math.ceil(Math.max(...ys));y++)for(let x=Math.floor(Math.min(...xs));x<=Math.ceil(Math.max(...xs));x++){const X=x+x0,Y=y+y0;if(X<0||Y<0||X>=W||Y>=H)continue;tot++;if(Wm[Y*W+X])ink++}
+    if(tot&&ink/tot>.45&&dep>=ri(8)&&L>=ri(8))continue;/* small ones are never columns */
+    const keep=[];for(let t=0;t<n;t++){const o=(t-i+n)%n;if(o===0||o>=k)keep.push(Q[t])}if(hz){const yv=(A[1]+B[1])/2;A[1]=yv;B[1]=yv}else{const xv=(A[0]+B[0])/2;A[0]=xv;B[0]=xv}Q=keep;hit=true}}
+  /* straight-through corners left behind */Q=Q.filter((p,i)=>{const a=Q[(i-1+Q.length)%Q.length],b=Q[(i+1)%Q.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-6});return Q.length>=4?Q:P}
  function addRoom(M,w,h,x0,y0,s){const G=s>1?dil(M,w,h,s-1):M.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]&&!claimed[(y+y0)*W+x+x0]?1:0}
   /* keep the biggest piece (the dilation can poke through a gap) */
   const lb=label(G,w,h);let big=null;lb.comps.forEach(q=>{if(!big||q.area>big.area)big=q});if(!big)return null;for(let i=0;i<G.length;i++)G[i]=lb.L[i]===big.id?1:0;
-  let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;P=rect(P,G,w,h,ri(180));if(P.length<4)return null;
+  let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;P=rect(P,G,w,h,ri(180));if(P.length<4)return null;P=debump(P,x0,y0);
   const area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/(pxft*pxft);if(area<20)return null;
   const poly=P.map(p=>base(p[0]+x0,p[1]+y0));
   /* doors: along each wall of the room, spans with no wall just outside it */
@@ -422,8 +437,23 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
  /* the legend's own symbols are not plugs in a room */SC.plugs=SC.plugs.filter(q=>!LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1));
  if(!SC.plugs.length){SC.busy='Looking for plug symbols';bar();await tick();if(SC!==R0)return;try{const rp=await rasterPlugs(box,SC.K,tick);if(SC!==R0)return;rp.forEach(q=>{if(LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1))return;const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:w?w.s.toUpperCase():'',src:'pic'})})}catch(er){console.warn('plug pictures',er)}}
  addCounted();
+ try{plugBumps(rooms)}catch(er){console.warn('plug bumps',er)}
  SC.tags=tags.map(t=>({s:t.s,x:t.x,y:t.y}));SC.sel=null;SC.mode=null;
  if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;applyKeep();bar();draw();msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
+/* 22s: a receptacle (or other ring symbol) drawn on a wall makes the room outline step around it. Corners close to a
+   found plug are taken out and the wall runs straight past; where the two sides do not line up, one square corner is
+   put back on the side that gives the room its space back. Only small spots change, and only rooms nobody has dragged. */
+function plugBumps(rooms){const Z=SC.K*1.6,pl=(SC.plugs||[]).filter(q=>q.on!==false);if(!pl.length)return;
+ const area=P=>P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2;
+ rooms.forEach(r=>{if(r.dragged)return;let P=r.poly.map(p=>p.slice());const near=p=>pl.some(q=>Math.hypot(q.x-p[0],q.y-p[1])<Z);
+  for(let pass=0;pass<4;pass++){const n=P.length;if(n<5)break;const mk=P.map(near);if(!mk.some(Boolean)||mk.every(Boolean))break;
+   let s0=mk.findIndex((m,i)=>m&&!mk[(i-1+n)%n]);if(s0<0)break;let e=s0;while(mk[(e+1)%n]&&(e+1)%n!==s0)e=(e+1)%n;const cnt=((e-s0+n)%n)+1;if(cnt>10||n-cnt<4){break}
+   const a=P[(s0-1+n)%n],b=P[(e+1)%n],keep=[];for(let t=0;t<n;t++){const o=(t-s0+n)%n;if(o>=cnt)keep.push(P[t])}
+   /* where the run sat in the list: put the new corner (if any) between a and b */const ia=keep.indexOf(a),c1=[a[0],b[1]],c2=[b[0],a[1]],ax=Math.abs(a[0]-b[0])<1e-6||Math.abs(a[1]-b[1])<1e-6;
+   const tries=ax?[null]:[c1,c2],A0=Math.abs(area(P));let best=null;
+   tries.forEach(c=>{const Q=keep.slice();if(c)Q.splice(ia+1,0,c);const A1=Math.abs(area(Q));if(A1>=A0-1e-6&&A1-A0<=4*Z*Z&&(!best||A1>best.A))best={Q,A:A1}});
+   if(!best)break;P=best.Q.filter((p,i,Q)=>{const u=Q[(i-1+Q.length)%Q.length],v=Q[(i+1)%Q.length];return Math.hypot(p[0]-v[0],p[1]-v[1])>1e-6&&Math.abs((p[0]-u[0])*(v[1]-p[1])-(p[1]-u[1])*(v[0]-p[0]))>1e-6})}
+  if(P.length>=4&&P.length<r.poly.length){r.poly=P;r.area=Math.abs(area(P))/(SC.K*SC.K)}})}
 function make(){const r3=window.ps3D;if(!r3){msg('3D is not available here.',true);return}const Kp=SC.K,I=12/Kp;
  const hIn=(()=>{const v=String(($$('scH')||{}).value||"10'").trim();const f=parseLen(/^\d+(\.\d+)?$/.test(v)?v+"'":v);return f>0?f*12:120})();
  const made=[],bad=[],sheet=(()=>{try{return (S.pages&&S.pages[S.page-1]&&S.pages[S.page-1].name)||('Sheet '+S.page)}catch(er){return 'Sheet '+S.page}})(),setId=uid();
@@ -460,10 +490,11 @@ const prevDraw=window.acDraw;window.acDraw=function(c){if(prevDraw)prevDraw(c);i
   const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,t=(i+1)+'. '+r.name+(r.on?'':' (left out)');c.font='800 '+(13/z)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.lineWidth=4/z;c.strokeStyle='#fff';c.strokeText(t,cx,cy);c.fillStyle=r.on?'#1e6b30':'#6c757d';c.fillText(t,cx,cy)});
  /* corner dots on top: every room's corners can be dragged */
  if(!SC.mode)(SC.rooms||[]).forEach(r=>{if(r===SC.sel)return;c.fillStyle='#fff';c.strokeStyle=r.on?'#2b8a3e':'#868e96';c.lineWidth=2/z;r.poly.forEach(p=>{c.beginPath();c.arc(p[0],p[1],5/z,0,7);c.fill();c.stroke()})});
- if(SC.sel&&!SC.mode){SC.sel.poly.forEach((p,i)=>{c.fillStyle='#fff';c.strokeStyle='#b08900';c.lineWidth=3/z;c.beginPath();c.arc(p[0],p[1],9/z,0,7);c.fill();c.stroke();const n=SC.sel.poly[(i+1)%SC.sel.poly.length];c.fillStyle='#b08900';c.beginPath();c.arc((p[0]+n[0])/2,(p[1]+n[1])/2,4/z,0,7);c.fill()})}
+ if(SC.sel&&!SC.mode){SC.sel.poly.forEach((p,i)=>{const pk=SC.sel.cp===i;c.fillStyle=pk?'#e8590c':'#fff';c.strokeStyle=pk?'#a33f06':'#b08900';c.lineWidth=3/z;c.beginPath();c.arc(p[0],p[1],(pk?12:9)/z,0,7);c.fill();c.stroke();const n=SC.sel.poly[(i+1)%SC.sel.poly.length];c.fillStyle='#b08900';c.beginPath();c.arc((p[0]+n[0])/2,(p[1]+n[1])/2,4/z,0,7);c.fill()})}
  c.restore()};
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#scBar [data-sc]');if(!b||!SC)return;const a=b.dataset.sc;
  if(a==='x'){stop();msg('');return}if(a==='all'){SC.box=null;SC.pick=false;scan();return}if(a==='box'){SC.pick=!SC.pick;SC.box=null;bar();draw();if(SC.pick)msg('Tap two opposite corners around the floor plan.');return}
+ if(a==='cdel'){delCorner();return}
  if(a==='again'){SC.rooms=null;SC.box=null;SC.edits=[];SC.keep=[];SC.mode=null;bar();draw();return}
  if(a==='madd'){SC.mode='add';SC.sel=null;bar();draw();return}if(a==='mwall'||a==='merase'){SC.mode=a==='mwall'?'wall':'erase';SC.ept=null;SC.showW=true;bar();draw();return}if(a==='mdone'){SC.mode=null;SC.ept=null;bar();draw();return}
  if(a==='eundo'){(SC.edits||[]).pop();bar();draw();return}if(a==='rescan'){SC.mode=null;SC.ept=null;scan();return}if(a==='ocr'){SC.ocr=1;SC.ocrErr='';SC.mode=null;SC.ept=null;scan();return}if(a==='showw'){SC.showW=!SC.showW;bar();draw();return}
@@ -474,20 +505,24 @@ addEventListener('pointerdown',ev=>{if(!onPlan(ev)||ev.button>0)return;const q=p
  /* 22p: grab any room's corner straight away; that room becomes the picked one */
  if(!SC.sel||!SC.sel.poly.some(p=>Math.hypot(p[0]-q.x,p[1]-q.y)<tol)){let br=null,bd2=tol;SC.rooms.forEach(r=>r.poly.forEach(p=>{const d=Math.hypot(p[0]-q.x,p[1]-q.y);if(d<bd2){bd2=d;br=r}}));if(br&&br!==SC.sel){SC.sel=br;br._pt=null;bar()}}
  if(!SC.sel)return;const P=SC.sel.poly;let bi=-1,bd=tol;P.forEach((p,i)=>{const d=Math.hypot(p[0]-q.x,p[1]-q.y);if(d<bd){bd=d;bi=i}});
- let notch=null;if(bi<0){/* a wall's middle dot: square walls get a square notch (to go around a column), slanted walls get one more corner */P.forEach((p,i)=>{const n=P[(i+1)%P.length],m=[(p[0]+n[0])/2,(p[1]+n[1])/2],d=Math.hypot(m[0]-q.x,m[1]-q.y);if(d<bd){bd=d;bi=-2-i}});if(bi===-1)return;const i=-2-bi,a=P[i],n=P[(i+1)%P.length],L=Math.hypot(n[0]-a[0],n[1]-a[1]);
+ const bi0=bi;let notch=null;if(bi<0){/* a wall's middle dot: square walls get a square notch (to go around a column), slanted walls get one more corner */P.forEach((p,i)=>{const n=P[(i+1)%P.length],m=[(p[0]+n[0])/2,(p[1]+n[1])/2],d=Math.hypot(m[0]-q.x,m[1]-q.y);if(d<bd){bd=d;bi=-2-i}});if(bi===-1)return;const i=-2-bi,a=P[i],n=P[(i+1)%P.length],L=Math.hypot(n[0]-a[0],n[1]-a[1]);
   const hz=Math.abs(n[1]-a[1])<.5,vt=Math.abs(n[0]-a[0])<.5,pf=(typeof ppf==='function'&&ppf()>0)?ppf():(12/SC.K||1),w=Math.min(2*pf,L*.4)/2;
   if((hz||vt)&&L>4*w){const ux=(n[0]-a[0])/L,uy=(n[1]-a[1])/L,m=[(a[0]+n[0])/2,(a[1]+n[1])/2],p1=[m[0]-ux*w,m[1]-uy*w],p2=[m[0]+ux*w,m[1]+uy*w];P.splice(i+1,0,p1,[p1[0],p1[1]],[p2[0],p2[1]],p2);notch={a:i+2,b:i+3,base:[p1.slice(),p2.slice()],nx:-uy,ny:ux,q0:[q.x,q.y]};bi=i+2}
   else{P.splice(i+1,0,[(a[0]+n[0])/2,(a[1]+n[1])/2]);bi=i+1}}
- CD={i:bi,id:ev.pointerId,moved:0,notch,free:ev.shiftKey};ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();draw()},true);
+ CD={i:bi,id:ev.pointerId,moved:0,notch,free:ev.shiftKey,corner:bi0>=0};ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();draw()},true);
 addEventListener('pointermove',ev=>{if(!CD||ev.pointerId!==CD.id)return;const q=ptr(ev),P=SC.sel.poly;let x=q.x,y=q.y;const pv=P[(CD.i+P.length-1)%P.length],nx=P[(CD.i+1)%P.length],sn=8/S.zoom;
  if(CD.notch){const N=CD.notch,d=(q.x-N.q0[0])*N.nx+(q.y-N.q0[1])*N.ny;P[N.a]=[N.base[0][0]+N.nx*d,N.base[0][1]+N.ny*d];P[N.b]=[N.base[1][0]+N.nx*d,N.base[1][1]+N.ny*d]}
  else if(!CD.free&&!ev.shiftKey){/* 22p: corners stay square: the two walls that meet here move with it (hold Shift to move just the corner) */const o=P[CD.i],e=.5;
   [pv,nx].forEach(k=>{if(Math.abs(k[0]-o[0])<e&&Math.abs(k[1]-o[1])>=e)k[0]=x;else if(Math.abs(k[1]-o[1])<e&&Math.abs(k[0]-o[0])>=e)k[1]=y});P[CD.i]=[x,y]}
  else{/* snap square to the neighbours */[pv,nx].forEach(o=>{if(Math.abs(o[0]-x)<sn)x=o[0];if(Math.abs(o[1]-y)<sn)y=o[1]});P[CD.i]=[x,y]}CD.moved++;SC.sel.dragged=1;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();draw()},true);
-addEventListener('pointerup',ev=>{if(!CD||ev.pointerId!==CD.id)return;const P=SC.sel.poly;if(CD.notch){const N=CD.notch;if(Math.hypot(P[N.a][0]-N.base[0][0],P[N.a][1]-N.base[0][1])<1)P.splice(N.a-1,4)}SC.sel.area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/Math.pow(12/SC.K,2)/144;CD=null;SC.noTap=Date.now();ev.stopPropagation();ev.stopImmediatePropagation();bar();draw()},true);
+addEventListener('pointerup',ev=>{if(!CD||ev.pointerId!==CD.id)return;const P=SC.sel.poly;/* tap on a corner (no drag) picks it so it can be deleted */if(!CD.moved&&!CD.notch&&CD.corner)SC.sel.cp=SC.sel.cp===CD.i?null:CD.i;else SC.sel.cp=null;if(CD.notch){const N=CD.notch;if(Math.hypot(P[N.a][0]-N.base[0][0],P[N.a][1]-N.base[0][1])<1)P.splice(N.a-1,4)}SC.sel.area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/Math.pow(12/SC.K,2)/144;CD=null;SC.noTap=Date.now();ev.stopPropagation();ev.stopImmediatePropagation();bar();draw()},true);
+function delCorner(){const r=SC&&SC.sel;if(!r||r.cp==null||r.poly.length<=3)return;const P=r.poly;P.splice(r.cp,1);
+ /* a corner left in a straight line (or on top of the next one) goes too */for(let k=0;k<P.length&&P.length>3;){const a=P[(k+P.length-1)%P.length],b=P[k],c=P[(k+1)%P.length],cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]),L=Math.hypot(b[0]-a[0],b[1]-a[1])*Math.hypot(c[0]-b[0],c[1]-b[1])||1;if(Math.abs(cr)/L<.02||Math.hypot(c[0]-b[0],c[1]-b[1])<1)P.splice(k,1);else k++}
+ r.cp=null;r.dragged=1;r.area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/(SC.K*SC.K);bar();draw()}
+addEventListener('keydown',ev=>{if(!SC||!SC.sel||SC.sel.cp==null||document.getElementById('r3v')||document.getElementById('flv'))return;if((ev.key==='Delete'||ev.key==='Backspace')&&!(ev.target.closest&&ev.target.closest('input,textarea,select'))){ev.preventDefault();ev.stopPropagation();delCorner()}},true);
 document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='scNm'&&SC&&SC.sel){SC.sel.name=ev.target.value.slice(0,60);SC.sel.renamed=1;keep(SC.sel);draw()}});
 addEventListener('keydown',ev=>{if(SC&&ev.key==='Escape'&&!(ev.target.closest&&ev.target.closest('input'))){stop();msg('')}});
 function btn(){const t=$$('tr3B');if(!t||$$('scB'))return;const b=document.createElement('button');b.id='scB';b.textContent='Scan the plan for 3D';b.style.cssText=t.style.cssText;t.after(b);b.onclick=start}
 btn();addEventListener('load',btn);
-window.psScan3D={start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf,rasterPlugs}};
+window.psScan3D={delCorner,start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf,rasterPlugs,plugBumps}};
 })();
