@@ -983,7 +983,7 @@ window.addEventListener('pullsheet-sync',()=>{const r0=+sessionStorage.getItem('
 <script type="text/x-ps-defer">
 var LOG=window.LOG=[];try{const o=JSON.parse(localStorage.getItem('takeoff:log')||'[]');if(o.length){LOG=o.slice(-120);LOG.push('---- PAGE RELOADED ----')}}catch(e){}window.dbg=function(){try{const t=new Date().toTimeString().slice(0,8);const m=[].slice.call(arguments).map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,3).join(' | '):(typeof a==='object'?JSON.stringify(a):String(a))).join(' ');LOG.push(t+'  '+m);if(LOG.length>300)LOG.shift();clearTimeout(dbg.t);dbg.t=setTimeout(dbg.flush,400)}catch(e){}};
 window.dbg.flush=function(){try{localStorage.setItem('takeoff:log',JSON.stringify(LOG))}catch(e){}};addEventListener('pagehide',()=>dbg.flush());
-dbg('build 2026-12-22r');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
+dbg('build 2026-12-22s');(function(){try{const l=window.LOG||[];for(let i=l.length-1;i>=0;i--){const m=/build (\d{4}-\d\d-\d\d[a-z]*)/.exec(l[i]);if(m){window.PSBUILD=m[1];break}}}catch(e){}})();addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,input,a,label');if(b)dbg('tap',b.id||b.dataset&&Object.keys(b.dataset)[0]||(b.textContent||'').trim().slice(0,24))},true);
 dbg('start',navigator.userAgent,'| proto',location.protocol,'| online',navigator.onLine,'| dpr',window.devicePixelRatio,'| screen',screen.width+'x'+screen.height);
 {let kn=0;addEventListener('keydown',e=>{if(kn++<8)dbg('keydown',e.key,'in',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:''),'defaultPrevented='+e.defaultPrevented)},true);addEventListener('focusin',e=>dbg('focus',(e.target.tagName||'')+(e.target.id?'#'+e.target.id:'')),true)}
 /* hardware-key fallback: the native iPad wrapper calls this only when the page never got a real keydown */
@@ -10226,7 +10226,7 @@ function check(r){const out=[];const add=(st,o,art,t,x)=>out.push(Object.assign(
  r.runs.forEach((run,i)=>{const g=route(run,r);if(!g)return;const nm='Run '+(i+1)+' ('+(run.size||'3/4"')+' '+(run.t||'EMT')+')',o={id:run.id,name:nm,type:'jbox'};const deg=Math.round(g.degs.reduce((a,b)=>a+b,0)+(+run.xb||0));
   (window.psSecDeg?psSecDeg(run,g,deg):[{deg,lab:''}]).forEach(S=>{const deg=S.deg,L=S.lab||'';add(deg>360?'bad':'ok',o,CT[run.t||'EMT'].art,L+(deg>360?deg+'° of bends: more than 360° between pull points. Add a pull box.':deg+'° of bends (360° or less between pull points).'),{meas:deg+'°',req:'360° or less',unit:''})});
   {const C=CT[run.t||'EMT'],mn=((run.t||'EMT')==='PVC'||C.flex?OTH_R:STD_R)[run.size||'3/4"']||4,fm=bendMode(run)==='field';if(g.bends){const lo=Math.min(...g.rads);if(fm&&radOf(run)<mn-.05)add('bad',o,C.ba,'Bend radius '+IN(radOf(run))+'" is under the '+mn+'" minimum for '+(run.size||'3/4"')+' (Chapter 9, Table 2).',{meas:IN(radOf(run)),req:mn});else if(g.tight)add('chk',o,C.ba,'Bends are too close together for a '+IN(radOf(run))+'" radius (tightest drawn is '+IN(lo)+'"). Leave more straight between them.');else add('ok',o,C.ba,'Bend radius '+IN(radOf(run))+'", '+(fm?'bent in the field':'factory elbows')+'.')}}
-  supCheck(run,g,o,add);
+  supCheck(run,g,o,add);if(window.psCeil)try{psCeil.check(r,run,g,o,add)}catch(x){}
   r.objs.filter(p=>TYPES[p.type]&&TYPES[p.type].struct).forEach(p=>{const B=bb(p);let thru=false;for(let i=1;i<g.pts.length&&!thru;i++){const a=g.pts[i-1],c=g.pts[i],n=Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2])/2);for(let k=0;k<=n;k++){const t=n?k/n:0,x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t,z=a[2]+(c[2]-a[2])*t;if(x>B.x0+.1&&x<B.x1-.1&&y>B.y0+.1&&y<B.y1-.1&&z>B.z0+.1&&z<B.z1-.1){thru=true;break}}}
    if(thru)add('chk',o,p.type==='wall'?'300.21':'—',p.type==='wall'?'Goes through "'+(p.name||'Wall')+'". Sleeve or core it, and firestop it if the wall is fire rated.':'Goes through "'+(p.name||TYPES[p.type].n)+'". Change the run height or draw a path around it, or get an OK to core or sleeve it.')});
   const W=(run.wires||[]).filter(w=>+w.n>0&&FC_THHN[w.s]);const FT=(run.t||'EMT')==='EMT'?FC_EMT:(window.psFillT||{})[run.t||'EMT'];if(W.length&&FT){const n=W.reduce((t,w)=>t+(+w.n),0),A=W.reduce((t,w)=>t+(+w.n)*FC_THHN[w.s],0),pct=n===1?53:n===2?31:40,c=FT.find(x=>x[0]===(run.size||'3/4"'));if(c){const f=A/c[1]*100;add(f<=pct+1e-6?'ok':'bad',o,'Ch. 9 Table 1','Fill '+f.toFixed(1)+'% of '+pct+'% allowed ('+n+' THHN).',{meas:f.toFixed(1)+'%',req:pct+'% or less'})}}
@@ -10306,6 +10306,7 @@ function scene(){if(!V)return;const T=V.T,g=V.grp,r=room();while(g.children.leng
  r.runs.forEach(run=>{const gm=route(run,r);if(!gm)return;const rad=(OD[run.size||'3/4"']||1)/2,col=(SEL===run.id||(run.bk&&selBk()===run.bk))?'#f0812f':((window.psRunCol&&psRunCol(run,r))||CT[run.t||'EMT'].col),M=mat(col);
   gm.pl.forEach(sg=>{const a=new T.Vector3(...sg[0]),b=new T.Vector3(...sg[1]),L=a.distanceTo(b);if(L<.01)return;const c=new T.Mesh(V.uc||(V.uc=(()=>{const q=new T.CylinderGeometry(1,1,1,14);q.userData.keep=1;return q})()),M);c.scale.set(rad,L+(sg[2]?rad*.1:0),rad);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());c.userData={run:run.id};g.add(c);V.meshes.push(c)});
   (run.sup||[]).forEach(s=>supMesh(gm,run,s,r,g,rad))});
+ if(window.psCeil)try{psCeil.draw(g,r,T)}catch(x){console.warn('ceiling',x)}
  if(TOOL==='outline'||TOOL==='path'){const DY=TOOL==='path'?PATHY:1,S=Math.max(r.w,r.l)*3,gh=new T.GridHelper(S,Math.round(S/12),0xd3d8dd,0xd3d8dd);gh.position.set(r.w/2,.05,r.l/2);gh.raycast=()=>{};g.add(gh);
   DRAW.forEach((p,i)=>{const s=boxMesh(6,2,6,'#e8590c',1,false);s.position.set(p[0],DY,p[1]);s.raycast=()=>{};g.add(s);if(i){const q=DRAW[i-1],dx=p[0]-q[0],dz=p[1]-q[1],L=Math.hypot(dx,dz),m=boxMesh(L,1.5,2.5,'#e8590c',1,false);m.position.set((p[0]+q[0])/2,DY,(p[1]+q[1])/2);m.rotation.y=Math.atan2(-dz,dx);m.raycast=()=>{};g.add(m)}})}
  if(TOOL==='pen'&&PEN)penDraw(g);
@@ -10370,7 +10371,7 @@ const fld=(l,inp)=>'<label class="sub r3f">'+l+inp+'</label>';
 const tin=(k,v,ph)=>'<input data-r3f="'+k+'" value="'+e(v)+'"'+(ph?' placeholder="'+e(ph)+'"':'')+'>';
 const sel=(k,v,opts)=>'<select data-r3f="'+k+'">'+opts.map(([a,b])=>'<option value="'+e(a)+'"'+(String(v)===String(a)?' selected':'')+'>'+e(b)+'</option>').join('')+'</select>';
 function side(){const p=$$('r3p');if(!p)return;const r=room();document.querySelectorAll('#r3v [data-r3s]').forEach(b=>b.classList.toggle('on',b.dataset.r3s===SIDE));let h='';
- if(SIDE==='room'){h='<h3>Room</h3>'+fld('Name',tin('r.name',r.name))+(r.pts?'<div class="r3row">'+fld('Ceiling height',tin('r.h',ftin(r.h)))+'</div><p class="sub">Overall '+ftin(r.w)+' × '+ftin(r.l)+', '+r.pts.length+' corners.</p>':'<div class="r3row">'+fld('Width (across)',tin('r.w',ftin(r.w)))+fld('Length (deep)',tin('r.l',ftin(r.l)))+fld('Ceiling height',tin('r.h',ftin(r.h)))+'</div>')+shapeHtml(r)+
+ if(SIDE==='room'){h='<h3>Room</h3>'+fld('Name',tin('r.name',r.name))+(r.pts?'<div class="r3row">'+(window.psCeil?psCeil.fields(r):fld('Ceiling height',tin('r.h',ftin(r.h))))+'</div><p class="sub">Overall '+ftin(r.w)+' × '+ftin(r.l)+', '+r.pts.length+' corners.</p>':'<div class="r3row">'+fld('Width (across)',tin('r.w',ftin(r.w)))+fld('Length (deep)',tin('r.l',ftin(r.l)))+(window.psCeil?'':fld('Ceiling height',tin('r.h',ftin(r.h))))+'</div>'+(window.psCeil?'<div class="r3row">'+psCeil.fields(r)+'</div>':''))+shapeHtml(r)+
   fld('Walls',sel('r.wall',r.wall,[['c2','Concrete, block or tile (grounded)'],['c1','Drywall or insulated']]))+'<p class="sub">Type sizes in feet, like 12 or 12\'-6" (add " for inches, like 150"). Walls set the working space condition when equipment faces a wall.</p>'+
   '<h3>Doors</h3>'+r.doors.map((d,i)=>'<div class="r3card"><b>Door '+(i+1)+'</b><div class="r3row">'+(r.pts?fld('Wall',sel('d.'+i+'.e',d.e,edges(r).map(E=>[E.i,'Wall '+(E.i+1)+' ('+ftin(E.len)+')']))):fld('Wall',sel('d.'+i+'.wall',d.wall,[['N','Back'],['S','Front'],['W','Left'],['E','Right']])))+fld(r.pts?'From corner '+((+d.e||0)+1):'From corner',tin('d.'+i+'.at',ftin(d.at)))+fld('Width',tin('d.'+i+'.w',ftin(d.w)))+'</div><div class="r3row">'+fld('Swings',sel('d.'+i+'.swing',d.swing,[['out','Out of the room'],['in','Into the room']]))+'<label class="sub r3chk"><input type="checkbox" data-r3f="d.'+i+'.panic"'+(d.panic?' checked':'')+'> Panic hardware</label><button data-r3a="ddel" data-i="'+i+'">Remove</button></div></div>').join('')+'<button data-r3a="door">+ Add a door</button>'}
  else if(SIDE==='sel'){const o=obj(SEL),run=r.runs.find(x=>x.id===SEL);
@@ -10471,7 +10472,7 @@ document.addEventListener('change',ev=>{if(!$$('r3v'))return;const t=ev.target;i
 addEventListener('keydown',ev=>{if(!$$('r3v'))return;if(ev.target.closest&&ev.target.closest('input,select,textarea'))return;if(ev.key==='Escape'){if(TOOL==='pen'){penCancel()}else if(TOOL){TOOL=null;PICK=null;DRAW=[];tip('');scene();side()}else close()}if((ev.key==='Delete'||ev.key==='Backspace')&&SEL){const r=room(),o=obj(SEL);snap();if(o){objGone(o,r);r.objs=r.objs.filter(x=>x!==o);r.runs=r.runs.filter(x=>x.a!==o.id&&x.b!==o.id)}else r.runs=r.runs.filter(x=>x.id!==SEL);SEL=null;save();scene();side()}});
 /* aim the camera at one part of the room (inches) */
 function focus(x0,z0,x1,z1){if(!V)return;const w=Math.max(60,x1-x0),l=Math.max(60,z1-z0);V.vk='3d';V.tgt.set((x0+x1)/2,24,(z0+z1)/2);V.yaw=-.5;V.pit=.8;V.dist=Math.min(V.dmax||1e6,Math.max(w,l)*1.7+180);draw3();labels()}
-window.ps3D={focus,wallFaces,earcut2,routePts,bankGeo,offsetPath,facePt,faceEntries,lineup,padOn,padOff,joinTo,penStart,penAdd,penEnd,penDone,penType,penCancel,concrete,banks,get PEN(){return PEN},get KD(){return KD},select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene,pathAt,bb,foot,ceilAt,bankCL,STD_R,OTH_R,undo,redo,snap,save,room,obj,draw3,tip,get TOOL(){return TOOL},set TOOL(v){TOOL=v},get PICK(){return PICK},FACES,OUTF,set PICK(v){PICK=v},autoSupRun:(run,t)=>{const g=route(run,room());if(g)autoSup(run,g,t)},get SEL(){return SEL},set SEL(v){SEL=v},get SIDE(){return SIDE},set SIDE(v){SIDE=v},get UNDO(){return UNDO},get REDO(){return REDO},ftin,parseIn,ftNum,IN,esc:e,OD,CT,SIZES,fld,tin,sel,front,axes,bankOf,members,stdR,bendMode,boxOff,SIDEF,uid};
+window.ps3D={inPoly,focus,wallFaces,earcut2,routePts,bankGeo,offsetPath,facePt,faceEntries,lineup,padOn,padOff,joinTo,penStart,penAdd,penEnd,penDone,penType,penCancel,concrete,banks,get PEN(){return PEN},get KD(){return KD},select(id){SEL=id;SIDE='sel';scene();side()},attachDoors,wallSnap,bendPath,pathAt,autoSup,supMax,radOf,finishPath,poly,edges,setShape,boxIn,blockers,rooms,newRoom,open,close,check,mats,route,condOf,depthFor,wsBox,TYPES,get V(){return V},view,addObj,side,scene,pathAt,bb,foot,ceilAt,bankCL,STD_R,OTH_R,undo,redo,snap,save,room,obj,draw3,tip,get TOOL(){return TOOL},set TOOL(v){TOOL=v},get PICK(){return PICK},FACES,OUTF,set PICK(v){PICK=v},autoSupRun:(run,t)=>{const g=route(run,room());if(g)autoSup(run,g,t)},get SEL(){return SEL},set SEL(v){SEL=v},get SIDE(){return SIDE},set SIDE(v){SIDE=v},get UNDO(){return UNDO},get REDO(){return REDO},ftin,parseIn,ftNum,IN,esc:e,OD,CT,SIZES,fld,tin,sel,front,axes,bankOf,members,stdR,bendMode,boxOff,SIDEF,uid};
 })();
 </script>
 <script type="text/x-ps-defer">/* ===== Company: members, invite codes, roles, company projects (enforced on the server with row-level security) ===== */
@@ -13092,10 +13093,10 @@ function level(run,r,changed){const ps=P(),A=ps.obj(run.a),B=run.b&&ps.obj(run.b
   y=en=>O[en].y+O[en].h-(run[en+'dn']!=null?+run[en+'dn']:6),fits=(o,h)=>h>=o.y+ln/2+1-1e-6&&h<=o.y+o.h-ln/2-1+1e-6,keep=changed||'a',oth=keep==='a'?'b':'a';
  let h=y(keep);if(fits(O[oth],h)){run[oth+'dn']=R4(O[oth].y+O[oth].h-h);return true}h=y(oth);if(fits(O[keep],h)){run[keep+'dn']=R4(O[keep].y+O[keep].h-h);return true}return false}
 function setLow(run,r,changed){const lv=level(run,r,changed);fixFaces(run,r,changed);let E=lowE(run,r);if(E==null)return;const dn=(run.af==='bottom'||run.bf==='bottom')?-1:1;if(E>0&&!lv){const ps=P(),ln=LN(run),oth=r.runs.filter(x=>x!==run&&x.id!==run.id&&!x.bk&&[x.a,x.b].some(id=>id&&(id===run.a||id===run.b))).map(x=>{const g=ps.route(x,r);return g?[g.E,LN(x)]:null}).filter(Boolean);for(let k=0;k<40&&oth.some(([e,l])=>Math.abs(e-E)<(l+ln)/2+.25-1e-6);k++)E=Math.round((E+.25*dn)*4)/4;E=Math.min(E,r.h-2)}if(E===-12&&(run.af||'top')==='bottom'&&(run.bf||'top')==='bottom')delete run.e;else run.e=E;run.ea=1}
-function hgtCard(run,r){const ps=P(),g=ps.route(run,r),E=g?g.E:run.e,B=(k,l,on)=>'<button data-ezh="'+k+'"'+(on?' class="on"':'')+'>'+l+'</button>',mode=run.ea?'low':E<=0?'under':E>=r.h-14?'ceil':'typed';
- return '<div class="r3card" style="cursor:default"><b>Height of the run</b><p class="sub">Where the conduit runs between the two ends. It does not have to go to the ceiling.</p><div class="r3row" style="flex-wrap:wrap">'+B('low','Just above the boxes',mode==='low')+B('ceil','Near the ceiling',mode==='ceil')+B('under','Under the floor',mode==='under')+'<label class="sub r3f">Height above the floor<input data-ezhf="1" value="'+ps.esc(E!=null?ps.ftin(E):'')+'"></label></div></div>'}
+function hgtCard(run,r){const ps=P(),g=ps.route(run,r),E=g?g.E:run.e,B=(k,l,on)=>'<button data-ezh="'+k+'"'+(on?' class="on"':'')+'>'+l+'</button>',cl=window.psCeil?psCeil.forRun(run,r):null,mode=run.ea?'low':E<=0?'under':E>=r.h-14?'ceil':cl!=null&&E>cl?'above':'typed';
+ return '<div class="r3card" style="cursor:default"><b>Height of the run</b><p class="sub">Where the conduit runs between the two ends. It does not have to go to the ceiling.</p><div class="r3row" style="flex-wrap:wrap">'+B('low','Just above the boxes',mode==='low')+(cl!=null?B('above','Above the ceiling',mode==='above'):'')+B('ceil',cl!=null?'Up at the deck':'Near the ceiling',mode==='ceil')+B('under','Under the floor',mode==='under')+'<label class="sub r3f">Height above the floor<input data-ezhf="1" value="'+ps.esc(E!=null?ps.ftin(E):'')+'"></label></div></div>'}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ezh]');if(!b||!$$('r3v'))return;ev.preventDefault();const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;const k=b.dataset.ezh;ps.snap();
- if(k==='low')setLow(run,r);else{delete run.ea;if(k==='ceil')run.e=r.h-12;else if(k==='under')run.e=-12}if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()},true);
+ if(k==='low')setLow(run,r);else{delete run.ea;if(k==='ceil')run.e=r.h-12;else if(k==='above'){const cl=window.psCeil&&psCeil.forRun(run,r);if(cl!=null)run.e=Math.round(Math.min(r.h-6,cl+Math.max(6,(r.h-cl)/2))*4)/4}else if(k==='under')run.e=-12}if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()},true);
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!$$('r3v'))return;const ps=P(),r=ps.room(),run=r&&r.runs.find(x=>x.id===ps.SEL);if(!run)return;
  if(t.dataset.r3f==='u.e'){delete run.ea;return}if((t.dataset.r3f==='u.af'||t.dataset.r3f==='u.bf')&&run.ea){const en=t.dataset.r3f==='u.af'?'a':'b';setTimeout(()=>{setLow(run,r,en);if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()},0);return}
  if(t.dataset.ezhf){ev.stopImmediatePropagation();const x=ps.parseIn(ps.ftNum(t.value),null);if(x==null){ps.side();return}ps.snap();delete run.ea;run.e=Math.round(x*4)/4;if(run.supt&&(run.sup||[]).length)ps.autoSupRun(run,run.supt);ps.save();ps.scene();ps.side()}},true);
@@ -13822,12 +13823,14 @@ addEventListener('pointermove',ev=>{if(!DR||ev.pointerId!==DR.id)return;ev.stopP
   let ang=Math.atan2(q.z-A[2],q.x-A[0]);const step=PEN.free?Math.PI/12:Math.PI/2;ang=Math.round(ang/step)*step;const nb=[A[0]+Math.cos(ang)*len,B[1],A[2]+Math.sin(ang)*len].map(r2);PEN.pts[n-1]=nb;write();
   say('Turned to '+Math.round(((-ang*180/Math.PI)%360+360)%360)+'°'+(PEN.free?'':' (90s only: tap Any angle for 15° steps)'));ps.scene()}},true);
 function end(ev){if(!DR||ev.pointerId!==DR.id)return;ev.stopPropagation();const ps=P(),PEN=ps.PEN,h=DR.h,moved=DR.moved;DR=null;if(ev.pointerType==='touch')HOV=null;if(!PEN)return;if(h.t==='land'){if(!moved)land(h.o,h.k);return}
+ /* 22s: tap a corner dot (no drag) = delete that point; the pipe goes straight from the point before to the point after */
+ if(h.t==='corner'&&!moved){const j=h.i-1;if(j>=0&&j<PEN.pts.length-1){PEN.pts.splice(j,1);write();ps.tip('Point removed: the pipe now goes straight to the next point.');setTimeout(()=>ps.tip(''),3000)}ps.scene();ps.side();return}
  if(h.t==='pull'&&PEN.cur){const LK=lockNear(PEN.cur);ps.penAdd(PEN.cur);PEN.cur=null;if(LK){H&&(H.L=PEN.pts[PEN.pts.length-1],H.pts=[H.pts[0]].concat(PEN.pts));land(LK.o,LK.k);ps.tip('Locked on '+LK.k.n+' of '+(LK.o.name||'the box')+'.');setTimeout(()=>ps.tip(''),3000);ps.scene();ps.side();return}}else if(!moved&&h.t==='pull'){const el=$$('penLen'),x=el&&ps.parseIn(ps.ftNum(el.value),null);if(x>0){ps.penAdd(vA(H.L,vM(h.a.v,x)).map(v=>Math.round(v*1000)/1000))}else ps.tip('Press the arrow and pull, or type a length first.')}
  ps.scene();ps.side()}
 addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
 /* the drawing card: say what the arrows do */
 const css=document.createElement('style');css.textContent='#r3v .lnlab{position:absolute;transform:translate(-50%,-100%);background:#2b8a3e;color:#fff;font:700 13px system-ui;padding:3px 8px;border-radius:8px;white-space:nowrap;pointer-events:none}#r3v .pnland{border-color:#2b8a3e;background:#ebfbee}#r3v .pnland .lb{border-color:#2b8a3e;color:#1b5e20;font-weight:700;min-height:48px}#r3v .pnhelp{background:#fff7ed;border:1px solid #f0812f;border-radius:10px;padding:6px 10px;margin:6px 0;font-size:14px}';document.head.appendChild(css);
-const help='<details class="pnhelp"><summary><b>How to draw</b> (arrows, ring, dots, green targets)</summary><p style="margin:6px 0 0"><b>Arrows:</b> press one at the end of the pipe and pull that way. <b>Ring:</b> pull it around to turn the last piece. <b>Dots:</b> pull a corner to make that piece longer or shorter. Tap an arrow after typing a length to go that far. <b>Finish:</b> tap a green target (or its button below) and the run lines up and lands on it. To turn the view: right-drag or Alt-drag, or the turn buttons.</p></details>';
+const help='<details class="pnhelp"><summary><b>How to draw</b> (arrows, ring, dots, green targets)</summary><p style="margin:6px 0 0"><b>Arrows:</b> press one at the end of the pipe and pull that way. <b>Ring:</b> pull it around to turn the last piece. <b>Dots:</b> pull a corner to make that piece longer or shorter, or tap one to delete that point. Tap an arrow after typing a length to go that far. <b>Finish:</b> tap a green target (or its button below) and the run lines up and lands on it. To turn the view: right-drag or Alt-drag, or the turn buttons.</p></details>';
 new MutationObserver(()=>{const ps=P();if(!ps||ps.TOOL!=='pen')return;const rd=$$('penRd');if(rd&&!rd.parentNode.querySelector('.pnhelp'))rd.insertAdjacentHTML('beforebegin',help);if(rd)[...rd.parentNode.querySelectorAll(':scope > p.sub')].forEach(x=>{if(/Drag from anywhere/.test(x.textContent))x.style.display='none'})}).observe(document.documentElement,{childList:true,subtree:true});
 /* look underneath the picked gear */
 window.psLookUnder=o=>{const ps=P(),V=ps.V;if(!V||!o)return;V.tgt.set(o.x,o.y,o.z);V.pit=-.55;V.dist=Math.max(40,Math.min(160,Math.max(o.w,o.h,o.d)*2.2));ps.draw3()};
@@ -14100,7 +14103,7 @@ function bar(){let b=$$('scBar');if(!SC){if(b)b.remove();return}if(!b){b=documen
  else{const on=SC.rooms.filter(r=>r.on),nd=on.reduce((s,r)=>s+r.doors.length,0),ng=on.reduce((s,r)=>s+r.gear.length,0),ms=missed(),sel=SC.sel&&SC.rooms.includes(SC.sel)?SC.sel:null;
   h='<b>'+SC.rooms.length+' room'+(SC.rooms.length===1?'':'s')+' found</b><span class="sub">'+on.length+' picked · '+nd+' door'+(nd===1?'':'s')+(ng?' · '+ng+' gear tag'+(ng===1?'':'s'):'')+(SC.tags&&SC.tags.length?' · '+(SC.tags.length-ms.length)+' of '+SC.tags.length+' room numbers have a room':'')+'. Drag any white dot to move a room corner. Tap a room to rename it or leave it out.</span><label class="sub">Ceiling<input id="scH" value="'+e(SC.hgt||"10'")+'" style="width:70px"></label><span class="sp"></span><button data-sc="make" class="on"'+(on.length?'':' disabled')+'>Make '+on.length+' 3D room'+(on.length===1?'':'s')+'</button><button data-sc="again">Scan again</button><button data-sc="x">Cancel</button>'+
    '<div class="scrow">'+(SC.plugs&&SC.plugs.length?'<span class="sub"><b style="color:#7b2cbf">'+SC.plugs.filter(q=>q.on).length+' of '+SC.plugs.length+' plugs</b> go in the 3D rooms (tap a purple ring to leave one out)</span>':(SC.plugs?'<span class="sub">No plug symbols read. Count them first (Count from legend), then scan again.</span>':''))+(ms.length?'<span class="scmiss">No room found for: '+ms.slice(0,8).map(t=>e(t.s)).join(', ')+(ms.length>8?' and '+(ms.length-8)+' more':'')+'</span>':'')+(SC.ocr?(SC.ocrErr?'<span class="scmiss">'+e(SC.ocrErr)+'</span>':'<span class="sub">Word reader read '+(SC.ocrN||0)+' words.</span>'):(SC.fewText||!(SC.tags&&SC.tags.length)?'<button data-sc="ocr" title="Free, runs on this device. Downloads about 7 MB the first time.">Read room names from the picture</button>':''))+'<button data-sc="madd">Add a missed room</button><button data-sc="mwall">Fix walls</button><button data-sc="showw" class="'+(SC.showW?'on':'')+'">'+(SC.showW?'Hide walls':'Show walls')+'</button></div>'+
-   (sel?'<div class="scrow"><b>Room '+(SC.rooms.indexOf(sel)+1)+'</b><label class="sub">Name <input id="scNm" value="'+e(sel.name)+'" style="width:220px"></label><button data-sc="tog">'+(sel.on?'Leave it out':'Put it back')+'</button><button data-sc="usel">Close</button></div>':'')}
+   (sel?'<div class="scrow"><b>Room '+(SC.rooms.indexOf(sel)+1)+'</b><label class="sub">Name <input id="scNm" value="'+e(sel.name)+'" style="width:220px"></label><button data-sc="tog">'+(sel.on?'Leave it out':'Put it back')+'</button>'+(sel.cp!=null&&sel.poly.length>3?'<button data-sc="cdel" class="on">Delete this corner</button>':'')+'<button data-sc="usel">Close</button></div>':'')}
  b.innerHTML=h}
 function start(){if(!(S.doc||S.img)){msg('Open a drawing first.',true);return}if(!K()){msg('Set the scale for this sheet first, then scan it.',true);return}SC={key:S.key,page:S.page,K:K(),rooms:null,box:null,pick:false};bar();draw()}
 function stop(){SC=null;bar();draw()}
@@ -14403,10 +14406,25 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
    out.push(fill(c1)>=fill(c2)?c1:c2)}
   return square(out,1)}
  /* one room from a pixel region (local window): restore it up to the walls, outline it, find its doors */
+ /* 22s: small bumps where the outline goes around a symbol drawn on the wall (receptacle, switch, data): two corners on one
+    straight wall line, the walk between them no deeper than 30" and no wider than 36", and the ink in the bump is not solid
+    (a solid square there is a column, which stays). The wall then runs straight past it. */
+ function debump(P,x0,y0){let Q=P.map(p=>p.slice()),hit=true,guard=0;const sgA=A=>A.reduce((a,p,i)=>{const q=A[(i+1)%A.length],r0=a;return r0+p[0]*q[1]-q[0]*p[1]},0);
+  while(hit&&guard++<60&&Q.length>4){hit=false;const n=Q.length,S0=sgA(Q);
+   for(let i=0;i<n&&!hit;i++)for(let k=2;k<=10&&!hit&&k<n-2;k++){const j=(i+k)%n,A=Q[i],B=Q[j],pv=Q[(i-1+n)%n],nx=Q[(j+1)%n],e=ri(1.5);
+    const hz=Math.abs(A[1]-B[1])<=e&&Math.abs(pv[1]-A[1])<=e&&Math.abs(nx[1]-B[1])<=e,vt=Math.abs(A[0]-B[0])<=e&&Math.abs(pv[0]-A[0])<=e&&Math.abs(nx[0]-B[0])<=e;if(!hz&&!vt)continue;
+    const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L>ri(36)||L<ri(3))continue;const mid=[];for(let t=1;t<k;t++)mid.push(Q[(i+t)%n]);
+    const dep=Math.max(...mid.map(q=>hz?Math.abs(q[1]-A[1]):Math.abs(q[0]-A[0])));if(dep>ri(30)||dep<.5)continue;
+    /* only bumps into the room (cutting it in) */const R=Q.filter((q,t)=>{const o=(t-i+n)%n;return o===0||o>=k});if(Math.abs(sgA(R))<=Math.abs(S0))continue;
+    /* ink inside the bump: solid = column, keep it */const xs=[A[0],B[0]].concat(mid.map(q=>q[0])),ys=[A[1],B[1]].concat(mid.map(q=>q[1]));let tot=0,ink=0;
+    for(let y=Math.floor(Math.min(...ys));y<=Math.ceil(Math.max(...ys));y++)for(let x=Math.floor(Math.min(...xs));x<=Math.ceil(Math.max(...xs));x++){const X=x+x0,Y=y+y0;if(X<0||Y<0||X>=W||Y>=H)continue;tot++;if(Wm[Y*W+X])ink++}
+    if(tot&&ink/tot>.45&&dep>=ri(8)&&L>=ri(8))continue;/* small ones are never columns */
+    const keep=[];for(let t=0;t<n;t++){const o=(t-i+n)%n;if(o===0||o>=k)keep.push(Q[t])}if(hz){const yv=(A[1]+B[1])/2;A[1]=yv;B[1]=yv}else{const xv=(A[0]+B[0])/2;A[0]=xv;B[0]=xv}Q=keep;hit=true}}
+  /* straight-through corners left behind */Q=Q.filter((p,i)=>{const a=Q[(i-1+Q.length)%Q.length],b=Q[(i+1)%Q.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-6});return Q.length>=4?Q:P}
  function addRoom(M,w,h,x0,y0,s){const G=s>1?dil(M,w,h,s-1):M.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]&&!claimed[(y+y0)*W+x+x0]?1:0}
   /* keep the biggest piece (the dilation can poke through a gap) */
   const lb=label(G,w,h);let big=null;lb.comps.forEach(q=>{if(!big||q.area>big.area)big=q});if(!big)return null;for(let i=0;i<G.length;i++)G[i]=lb.L[i]===big.id?1:0;
-  let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;P=rect(P,G,w,h,ri(180));if(P.length<4)return null;
+  let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;P=rect(P,G,w,h,ri(180));if(P.length<4)return null;P=debump(P,x0,y0);
   const area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/(pxft*pxft);if(area<20)return null;
   const poly=P.map(p=>base(p[0]+x0,p[1]+y0));
   /* doors: along each wall of the room, spans with no wall just outside it */
@@ -14504,8 +14522,23 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
  /* the legend's own symbols are not plugs in a room */SC.plugs=SC.plugs.filter(q=>!LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1));
  if(!SC.plugs.length){SC.busy='Looking for plug symbols';bar();await tick();if(SC!==R0)return;try{const rp=await rasterPlugs(box,SC.K,tick);if(SC!==R0)return;rp.forEach(q=>{if(LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1))return;const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:w?w.s.toUpperCase():'',src:'pic'})})}catch(er){console.warn('plug pictures',er)}}
  addCounted();
+ try{plugBumps(rooms)}catch(er){console.warn('plug bumps',er)}
  SC.tags=tags.map(t=>({s:t.s,x:t.x,y:t.y}));SC.sel=null;SC.mode=null;
  if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;applyKeep();bar();draw();msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
+/* 22s: a receptacle (or other ring symbol) drawn on a wall makes the room outline step around it. Corners close to a
+   found plug are taken out and the wall runs straight past; where the two sides do not line up, one square corner is
+   put back on the side that gives the room its space back. Only small spots change, and only rooms nobody has dragged. */
+function plugBumps(rooms){const Z=SC.K*1.6,pl=(SC.plugs||[]).filter(q=>q.on!==false);if(!pl.length)return;
+ const area=P=>P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2;
+ rooms.forEach(r=>{if(r.dragged)return;let P=r.poly.map(p=>p.slice());const near=p=>pl.some(q=>Math.hypot(q.x-p[0],q.y-p[1])<Z);
+  for(let pass=0;pass<4;pass++){const n=P.length;if(n<5)break;const mk=P.map(near);if(!mk.some(Boolean)||mk.every(Boolean))break;
+   let s0=mk.findIndex((m,i)=>m&&!mk[(i-1+n)%n]);if(s0<0)break;let e=s0;while(mk[(e+1)%n]&&(e+1)%n!==s0)e=(e+1)%n;const cnt=((e-s0+n)%n)+1;if(cnt>10||n-cnt<4){break}
+   const a=P[(s0-1+n)%n],b=P[(e+1)%n],keep=[];for(let t=0;t<n;t++){const o=(t-s0+n)%n;if(o>=cnt)keep.push(P[t])}
+   /* where the run sat in the list: put the new corner (if any) between a and b */const ia=keep.indexOf(a),c1=[a[0],b[1]],c2=[b[0],a[1]],ax=Math.abs(a[0]-b[0])<1e-6||Math.abs(a[1]-b[1])<1e-6;
+   const tries=ax?[null]:[c1,c2],A0=Math.abs(area(P));let best=null;
+   tries.forEach(c=>{const Q=keep.slice();if(c)Q.splice(ia+1,0,c);const A1=Math.abs(area(Q));if(A1>=A0-1e-6&&A1-A0<=4*Z*Z&&(!best||A1>best.A))best={Q,A:A1}});
+   if(!best)break;P=best.Q.filter((p,i,Q)=>{const u=Q[(i-1+Q.length)%Q.length],v=Q[(i+1)%Q.length];return Math.hypot(p[0]-v[0],p[1]-v[1])>1e-6&&Math.abs((p[0]-u[0])*(v[1]-p[1])-(p[1]-u[1])*(v[0]-p[0]))>1e-6})}
+  if(P.length>=4&&P.length<r.poly.length){r.poly=P;r.area=Math.abs(area(P))/(SC.K*SC.K)}})}
 function make(){const r3=window.ps3D;if(!r3){msg('3D is not available here.',true);return}const Kp=SC.K,I=12/Kp;
  const hIn=(()=>{const v=String(($$('scH')||{}).value||"10'").trim();const f=parseLen(/^\d+(\.\d+)?$/.test(v)?v+"'":v);return f>0?f*12:120})();
  const made=[],bad=[],sheet=(()=>{try{return (S.pages&&S.pages[S.page-1]&&S.pages[S.page-1].name)||('Sheet '+S.page)}catch(er){return 'Sheet '+S.page}})(),setId=uid();
@@ -14542,10 +14575,11 @@ const prevDraw=window.acDraw;window.acDraw=function(c){if(prevDraw)prevDraw(c);i
   const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,t=(i+1)+'. '+r.name+(r.on?'':' (left out)');c.font='800 '+(13/z)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.lineWidth=4/z;c.strokeStyle='#fff';c.strokeText(t,cx,cy);c.fillStyle=r.on?'#1e6b30':'#6c757d';c.fillText(t,cx,cy)});
  /* corner dots on top: every room's corners can be dragged */
  if(!SC.mode)(SC.rooms||[]).forEach(r=>{if(r===SC.sel)return;c.fillStyle='#fff';c.strokeStyle=r.on?'#2b8a3e':'#868e96';c.lineWidth=2/z;r.poly.forEach(p=>{c.beginPath();c.arc(p[0],p[1],5/z,0,7);c.fill();c.stroke()})});
- if(SC.sel&&!SC.mode){SC.sel.poly.forEach((p,i)=>{c.fillStyle='#fff';c.strokeStyle='#b08900';c.lineWidth=3/z;c.beginPath();c.arc(p[0],p[1],9/z,0,7);c.fill();c.stroke();const n=SC.sel.poly[(i+1)%SC.sel.poly.length];c.fillStyle='#b08900';c.beginPath();c.arc((p[0]+n[0])/2,(p[1]+n[1])/2,4/z,0,7);c.fill()})}
+ if(SC.sel&&!SC.mode){SC.sel.poly.forEach((p,i)=>{const pk=SC.sel.cp===i;c.fillStyle=pk?'#e8590c':'#fff';c.strokeStyle=pk?'#a33f06':'#b08900';c.lineWidth=3/z;c.beginPath();c.arc(p[0],p[1],(pk?12:9)/z,0,7);c.fill();c.stroke();const n=SC.sel.poly[(i+1)%SC.sel.poly.length];c.fillStyle='#b08900';c.beginPath();c.arc((p[0]+n[0])/2,(p[1]+n[1])/2,4/z,0,7);c.fill()})}
  c.restore()};
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#scBar [data-sc]');if(!b||!SC)return;const a=b.dataset.sc;
  if(a==='x'){stop();msg('');return}if(a==='all'){SC.box=null;SC.pick=false;scan();return}if(a==='box'){SC.pick=!SC.pick;SC.box=null;bar();draw();if(SC.pick)msg('Tap two opposite corners around the floor plan.');return}
+ if(a==='cdel'){delCorner();return}
  if(a==='again'){SC.rooms=null;SC.box=null;SC.edits=[];SC.keep=[];SC.mode=null;bar();draw();return}
  if(a==='madd'){SC.mode='add';SC.sel=null;bar();draw();return}if(a==='mwall'||a==='merase'){SC.mode=a==='mwall'?'wall':'erase';SC.ept=null;SC.showW=true;bar();draw();return}if(a==='mdone'){SC.mode=null;SC.ept=null;bar();draw();return}
  if(a==='eundo'){(SC.edits||[]).pop();bar();draw();return}if(a==='rescan'){SC.mode=null;SC.ept=null;scan();return}if(a==='ocr'){SC.ocr=1;SC.ocrErr='';SC.mode=null;SC.ept=null;scan();return}if(a==='showw'){SC.showW=!SC.showW;bar();draw();return}
@@ -14556,22 +14590,26 @@ addEventListener('pointerdown',ev=>{if(!onPlan(ev)||ev.button>0)return;const q=p
  /* 22p: grab any room's corner straight away; that room becomes the picked one */
  if(!SC.sel||!SC.sel.poly.some(p=>Math.hypot(p[0]-q.x,p[1]-q.y)<tol)){let br=null,bd2=tol;SC.rooms.forEach(r=>r.poly.forEach(p=>{const d=Math.hypot(p[0]-q.x,p[1]-q.y);if(d<bd2){bd2=d;br=r}}));if(br&&br!==SC.sel){SC.sel=br;br._pt=null;bar()}}
  if(!SC.sel)return;const P=SC.sel.poly;let bi=-1,bd=tol;P.forEach((p,i)=>{const d=Math.hypot(p[0]-q.x,p[1]-q.y);if(d<bd){bd=d;bi=i}});
- let notch=null;if(bi<0){/* a wall's middle dot: square walls get a square notch (to go around a column), slanted walls get one more corner */P.forEach((p,i)=>{const n=P[(i+1)%P.length],m=[(p[0]+n[0])/2,(p[1]+n[1])/2],d=Math.hypot(m[0]-q.x,m[1]-q.y);if(d<bd){bd=d;bi=-2-i}});if(bi===-1)return;const i=-2-bi,a=P[i],n=P[(i+1)%P.length],L=Math.hypot(n[0]-a[0],n[1]-a[1]);
+ const bi0=bi;let notch=null;if(bi<0){/* a wall's middle dot: square walls get a square notch (to go around a column), slanted walls get one more corner */P.forEach((p,i)=>{const n=P[(i+1)%P.length],m=[(p[0]+n[0])/2,(p[1]+n[1])/2],d=Math.hypot(m[0]-q.x,m[1]-q.y);if(d<bd){bd=d;bi=-2-i}});if(bi===-1)return;const i=-2-bi,a=P[i],n=P[(i+1)%P.length],L=Math.hypot(n[0]-a[0],n[1]-a[1]);
   const hz=Math.abs(n[1]-a[1])<.5,vt=Math.abs(n[0]-a[0])<.5,pf=(typeof ppf==='function'&&ppf()>0)?ppf():(12/SC.K||1),w=Math.min(2*pf,L*.4)/2;
   if((hz||vt)&&L>4*w){const ux=(n[0]-a[0])/L,uy=(n[1]-a[1])/L,m=[(a[0]+n[0])/2,(a[1]+n[1])/2],p1=[m[0]-ux*w,m[1]-uy*w],p2=[m[0]+ux*w,m[1]+uy*w];P.splice(i+1,0,p1,[p1[0],p1[1]],[p2[0],p2[1]],p2);notch={a:i+2,b:i+3,base:[p1.slice(),p2.slice()],nx:-uy,ny:ux,q0:[q.x,q.y]};bi=i+2}
   else{P.splice(i+1,0,[(a[0]+n[0])/2,(a[1]+n[1])/2]);bi=i+1}}
- CD={i:bi,id:ev.pointerId,moved:0,notch,free:ev.shiftKey};ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();draw()},true);
+ CD={i:bi,id:ev.pointerId,moved:0,notch,free:ev.shiftKey,corner:bi0>=0};ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();draw()},true);
 addEventListener('pointermove',ev=>{if(!CD||ev.pointerId!==CD.id)return;const q=ptr(ev),P=SC.sel.poly;let x=q.x,y=q.y;const pv=P[(CD.i+P.length-1)%P.length],nx=P[(CD.i+1)%P.length],sn=8/S.zoom;
  if(CD.notch){const N=CD.notch,d=(q.x-N.q0[0])*N.nx+(q.y-N.q0[1])*N.ny;P[N.a]=[N.base[0][0]+N.nx*d,N.base[0][1]+N.ny*d];P[N.b]=[N.base[1][0]+N.nx*d,N.base[1][1]+N.ny*d]}
  else if(!CD.free&&!ev.shiftKey){/* 22p: corners stay square: the two walls that meet here move with it (hold Shift to move just the corner) */const o=P[CD.i],e=.5;
   [pv,nx].forEach(k=>{if(Math.abs(k[0]-o[0])<e&&Math.abs(k[1]-o[1])>=e)k[0]=x;else if(Math.abs(k[1]-o[1])<e&&Math.abs(k[0]-o[0])>=e)k[1]=y});P[CD.i]=[x,y]}
  else{/* snap square to the neighbours */[pv,nx].forEach(o=>{if(Math.abs(o[0]-x)<sn)x=o[0];if(Math.abs(o[1]-y)<sn)y=o[1]});P[CD.i]=[x,y]}CD.moved++;SC.sel.dragged=1;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();draw()},true);
-addEventListener('pointerup',ev=>{if(!CD||ev.pointerId!==CD.id)return;const P=SC.sel.poly;if(CD.notch){const N=CD.notch;if(Math.hypot(P[N.a][0]-N.base[0][0],P[N.a][1]-N.base[0][1])<1)P.splice(N.a-1,4)}SC.sel.area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/Math.pow(12/SC.K,2)/144;CD=null;SC.noTap=Date.now();ev.stopPropagation();ev.stopImmediatePropagation();bar();draw()},true);
+addEventListener('pointerup',ev=>{if(!CD||ev.pointerId!==CD.id)return;const P=SC.sel.poly;/* tap on a corner (no drag) picks it so it can be deleted */if(!CD.moved&&!CD.notch&&CD.corner)SC.sel.cp=SC.sel.cp===CD.i?null:CD.i;else SC.sel.cp=null;if(CD.notch){const N=CD.notch;if(Math.hypot(P[N.a][0]-N.base[0][0],P[N.a][1]-N.base[0][1])<1)P.splice(N.a-1,4)}SC.sel.area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/Math.pow(12/SC.K,2)/144;CD=null;SC.noTap=Date.now();ev.stopPropagation();ev.stopImmediatePropagation();bar();draw()},true);
+function delCorner(){const r=SC&&SC.sel;if(!r||r.cp==null||r.poly.length<=3)return;const P=r.poly;P.splice(r.cp,1);
+ /* a corner left in a straight line (or on top of the next one) goes too */for(let k=0;k<P.length&&P.length>3;){const a=P[(k+P.length-1)%P.length],b=P[k],c=P[(k+1)%P.length],cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]),L=Math.hypot(b[0]-a[0],b[1]-a[1])*Math.hypot(c[0]-b[0],c[1]-b[1])||1;if(Math.abs(cr)/L<.02||Math.hypot(c[0]-b[0],c[1]-b[1])<1)P.splice(k,1);else k++}
+ r.cp=null;r.dragged=1;r.area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/(SC.K*SC.K);bar();draw()}
+addEventListener('keydown',ev=>{if(!SC||!SC.sel||SC.sel.cp==null||document.getElementById('r3v')||document.getElementById('flv'))return;if((ev.key==='Delete'||ev.key==='Backspace')&&!(ev.target.closest&&ev.target.closest('input,textarea,select'))){ev.preventDefault();ev.stopPropagation();delCorner()}},true);
 document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='scNm'&&SC&&SC.sel){SC.sel.name=ev.target.value.slice(0,60);SC.sel.renamed=1;keep(SC.sel);draw()}});
 addEventListener('keydown',ev=>{if(SC&&ev.key==='Escape'&&!(ev.target.closest&&ev.target.closest('input'))){stop();msg('')}});
 function btn(){const t=$$('tr3B');if(!t||$$('scB'))return;const b=document.createElement('button');b.id='scB';b.textContent='Scan the plan for 3D';b.style.cssText=t.style.cssText;t.after(b);b.onclick=start}
 btn();addEventListener('load',btn);
-window.psScan3D={start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf,rasterPlugs}};
+window.psScan3D={delCorner,start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf,rasterPlugs,plugBumps}};
 })();
 </script>
 <script type="text/x-ps-defer">/* 068 (beta09t): devices, boxes and panels can sit IN the wall (flush) as well as on it (surface).
@@ -14725,7 +14763,7 @@ function makeFloor(setId){const P=r3();if(!P)return null;const had=floorOf(setId
  x0=Math.floor(x0-24);z0=Math.floor(z0-24);x1=Math.ceil(x1+24);z1=Math.ceil(z1+24);/* 2 ft past the outside walls */
  const H=Math.max(...L.map(q=>+q.r.h||108)),s0=L[0].r.set,fr=P.newRoom('Whole floor: '+(s0.sheet||'Plan scan'),x1-x0,z1-z0,H);fr.doors=[];
  fr.set=Object.assign({},s0,{ox:x0,oz:z0});if(L[0].r.src)fr.src=JSON.parse(JSON.stringify(L[0].r.src));
- fr.flr={made:Date.now(),rooms:L.map(q=>{const pts=P.poly(q.r).map(p=>[p[0]+q.ox-x0,p[1]+q.oz-z0]);return{id:q.r.id,name:q.r.name,pts,cx:pts.reduce((a,p)=>a+p[0],0)/pts.length,cz:pts.reduce((a,p)=>a+p[1],0)/pts.length}})};
+ fr.flr={made:Date.now(),rooms:L.map(q=>{const pts=P.poly(q.r).map(p=>[p[0]+q.ox-x0,p[1]+q.oz-z0]);return{id:q.r.id,name:q.r.name,ceil:q.r.ceil>0?q.r.ceil:undefined,pts,cx:pts.reduce((a,p)=>a+p[0],0)/pts.length,cz:pts.reduce((a,p)=>a+p[1],0)/pts.length}})};
  const W=wallsFrom(L,x0,z0,H);fr.objs.push(...W);let ng=0,nr=0;
  L.forEach(q=>{const dx=q.ox-x0,dz=q.oz-z0;q.r.objs.forEach(o=>{o.x+=dx;o.z+=dz;fr.objs.push(o);ng++});q.r.runs.forEach(run=>{shiftRun(run,dx,dz);fr.runs.push(run);nr++});q.r.objs=[];q.r.runs=[];q.r.inFloor=fr.id});
  /* items that now touch a shared wall: line them up on its face */fr.objs.forEach(o=>{const Ty=P.TYPES[o.type]||{};if(Ty.struct||Ty.foreign||Ty.pad||Ty.rack)return;try{if(P.blockers(o,fr).some(w=>w.type==='wall')){const k=[o.x,o.z,o.rot];P.wallSnap(o,fr);if(P.blockers(o,fr).some(w=>w.type==='wall')){o.x=k[0];o.z=k[1];o.rot=k[2]}}}catch(e){}});
@@ -14817,6 +14855,60 @@ async function room(r,g,T,redraw){if(!on()||!r||!r.src)return null;const sp=room
  const m=mesh(T,P,sp[0],sp[1],.1,.85);g.add(m);redraw&&redraw();return m}
 function toggle(){localStorage.setItem('ps3d:under',on()?'0':'1');return on()}
 window.psUnder={keep,forSet,floor,room,mesh,on,toggle,roomSpot,cache};
+})();
+</script>
+<script type="text/x-ps-defer">/* 072 Ceiling and deck in 3D rooms. Original code for Pullsheet.
+   r.h is the deck (the structure overhead, as before). r.ceil = height of a finished (drop) ceiling; none = open ceiling.
+   On a whole floor each room can have its own: r.flr.rooms[i].ceil = inches, 'open', or missing (same as the floor).
+   Conduit can run above a finished ceiling up to the deck; hangers still go to the deck. */
+(function(){
+const $$=id=>document.getElementById(id),P=()=>window.ps3D,esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const on=()=>localStorage.getItem('ps3d:ceilshow')!=='0';
+function fin(v,r){return v>0&&v<r.h-.5?+v:null}
+/* finished ceiling height at a spot, or null when the ceiling is open there */
+function at(r,x,z){if(!r)return null;if(r.flr&&r.flr.rooms){const ps=P(),q=r.flr.rooms.find(q=>ps.inPoly(x,z,q.pts));if(q&&q.ceil!==undefined&&q.ceil!==null&&q.ceil!=='')return q.ceil==='open'?null:fin(+q.ceil,r)}return fin(+r.ceil,r)}
+/* any finished ceiling in the room */
+function any(r){return !!(fin(+r.ceil,r)||(r.flr&&r.flr.rooms&&r.flr.rooms.some(q=>q.ceil!=='open'&&fin(+q.ceil,r))))}
+/* ceiling over a run: where its two ends are, the lower one */
+function forRun(run,r){const ps=P(),A=ps.obj(run.a),B=run.b&&ps.obj(run.b);const c=[A,B].filter(Boolean).map(o=>at(r,o.x,o.z)).filter(v=>v!=null);return c.length?Math.min(...c):null}
+const IN=v=>{const ps=P();return ps&&ps.ftin?ps.ftin(v):Math.round(v)+'"'};
+const lab=(l,inp)=>'<label class="sub r3f">'+l+inp+'</label>';
+function fields(r){const c=fin(+r.ceil,r),B=(k,l,o)=>'<button data-ceil="'+k+'"'+(o?' class="on"':'')+'>'+l+'</button>';
+ let h='<div class="r3card" style="cursor:default;flex:1 1 100%"><b>Ceiling</b><div class="r3row" style="flex-wrap:wrap">'+B('open','Open ceiling',!c)+B('fin','Drop or finished ceiling',!!c)+'</div><div class="r3row">'+
+  (c?lab('Ceiling height','<input data-ceilf="ceil" value="'+esc(IN(c))+'">'):'')+lab(c?'Deck height (structure above)':'Deck height (open to structure)','<input data-r3f="r.h" value="'+esc(IN(r.h))+'">')+'</div>'+
+  '<p class="sub">'+(c?'Conduit can run above the ceiling, up to the deck ('+IN(r.h-c)+' of space). Hangers go to the deck.':'Everything is open up to the deck. Pick Drop or finished ceiling to run conduit above a ceiling.')+'</p>';
+ if(r.flr&&r.flr.rooms&&r.flr.rooms.length){h+='<details class="r3sec"><summary>Ceilings by room</summary><p class="sub">Leave blank to use the setting above. Type a height like 9\' or the word open.</p>'+r.flr.rooms.map((q,i)=>'<div class="r3row" style="align-items:center"><span style="flex:1">'+esc(q.name)+'</span><input data-ceilr="'+i+'" style="width:110px" placeholder="same" value="'+esc(q.ceil==='open'?'open':q.ceil>0?IN(+q.ceil):'')+'"></div>').join('')+'</details>'}
+ return h+'</div>'}
+function redraw(){const ps=P();if(!ps)return;ps.save&&ps.save();ps.scene();ps.side()}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ceil]');if(!b||!$$('r3v'))return;const ps=P(),r=ps.room();if(!r)return;ps.snap();
+ if(b.dataset.ceil==='open')delete r.ceil;else if(!fin(+r.ceil,r)){if(r.h<84){r.h=120}r.ceil=Math.max(72,Math.min(108,Math.round((r.h-24)/6)*6))}redraw()},true);
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!$$('r3v'))return;const ps=P(),r=ps&&ps.room();if(!r)return;
+ if(t.dataset.ceilf==='ceil'){ev.stopImmediatePropagation();const x=ps.parseIn(ps.ftNum(t.value),null);if(x==null||x<60||x>r.h-2){ps.tip&&0;if(typeof msg==='function')msg('Type a ceiling height under the deck ('+IN(r.h)+'), like 9\'.',true);ps.side();return}ps.snap();r.ceil=Math.round(x*4)/4;redraw()}
+ else if(t.dataset.ceilr!=null){ev.stopImmediatePropagation();const q=r.flr&&r.flr.rooms[+t.dataset.ceilr];if(!q)return;const v=t.value.trim();ps.snap();
+  if(!v)delete q.ceil;else if(/^open/i.test(v))q.ceil='open';else{const x=ps.parseIn(ps.ftNum(v),null);if(x==null||x<60||x>r.h-2){if(typeof msg==='function')msg('Type a height under the deck ('+IN(r.h)+'), or the word open.',true);ps.side();return}q.ceil=Math.round(x*4)/4}redraw()}},true);
+/* scan lines across a polygon at z: x spans inside */
+function spans(Pp,z){const xs=[];for(let i=0,j=Pp.length-1;i<Pp.length;j=i++){const a=Pp[i],b=Pp[j];if((a[1]>z)!==(b[1]>z))xs.push(a[0]+(z-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((a,b)=>a-b);const o=[];for(let i=0;i+1<xs.length;i+=2)o.push([xs[i],xs[i+1]]);return o}
+function draw(g,r,T){if(!on())return;const ps=P(),regs=[];
+ if(r.flr&&r.flr.rooms)r.flr.rooms.forEach(q=>{/* the room's own setting, else the floor's */const v=q.ceil==='open'?null:(q.ceil>0?fin(+q.ceil,r):fin(+r.ceil,r));if(v)regs.push([q.pts,v])});
+ else{const c=fin(+r.ceil,r);if(c)regs.push([ps.poly(r),c])}
+ if(!regs.length)return;const M=new T.MeshBasicMaterial({color:'#dfe5ec',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide}),LM=new T.LineBasicMaterial({color:0x9aa7b4,transparent:true,opacity:.55});
+ regs.forEach(([Pp,c])=>{const tri=ps.earcut2(Pp),pos=[];tri.forEach(i=>pos.push(Pp[i][0],c,Pp[i][1]));const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));const m=new T.Mesh(ge,M);m.raycast=()=>{};m.renderOrder=2;m.userData={k:'ceil'};g.add(m);
+  /* 2 ft ceiling grid */const ln=[],xs=Pp.map(p=>p[0]),zs=Pp.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+  for(let z=Math.ceil(z0/24)*24;z<z1;z+=24)spans(Pp,z).forEach(([a,b])=>ln.push(a,c,z,b,c,z));
+  const PT=Pp.map(p=>[p[1],p[0]]);for(let x=Math.ceil(x0/24)*24;x<x1;x+=24)spans(PT,x).forEach(([a,b])=>ln.push(x,c,a,x,c,b));
+  Pp.forEach((p,i)=>{const q=Pp[(i+1)%Pp.length];ln.push(p[0],c,p[1],q[0],c,q[1])});
+  if(ln.length){const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(ln,3));const l=new T.LineSegments(lg,LM);l.raycast=()=>{};l.userData={k:'ceil'};g.add(l)}})}
+/* code check for a run that goes above a finished ceiling */
+function check(r,run,g,o,add){if(!any(r)||!g||!g.pts)return;let up=false;for(let i=0;i<g.pts.length&&!up;i++){const p=g.pts[i],c=at(r,p[0],p[2]);if(c!=null&&p[1]>c+.5)up=true}
+ if(!up)return;const t=run.t||'EMT';
+ if(/^(PVC|ENT|LFMC|LFNC)/.test(t))add('chk',o,'300.22(C)','Runs above the ceiling. If that space is used for return air (a plenum), '+t+' is not allowed there. Use EMT, RMC or MC.');
+ add('info',o,'300.11(B)','Runs above the ceiling: support it from the building structure (deck), not from the ceiling grid or its wires.')}
+/* the Height of the run card: "Above the ceiling" when there is one */
+window.psCeil={at,any,forRun,fields,draw,check,on,toggle(){localStorage.setItem('ps3d:ceilshow',on()?'0':'1');return on()}};
+/* top bar: show or hide the ceiling */
+setInterval(()=>{const v=$$('r3v'),ps=P();if(!v||!ps)return;const r=ps.room(),top=v.querySelector('.r3top');if(!top)return;const ex=top.querySelector('[data-ceilv]'),want=!!(r&&any(r));
+ if(!want){if(ex)ex.remove();return}if(ex)return;const b=document.createElement('button');b.dataset.ceilv='1';b.textContent='Ceiling';b.title='Show or hide the ceiling';b.classList.toggle('on',on());const nm=top.querySelector('.r3nm');(nm&&nm.nextSibling)?top.insertBefore(b,nm.nextSibling):top.appendChild(b)},400);
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ceilv]');if(!b)return;b.classList.toggle('on',psCeil.toggle());const ps=P();ps&&ps.scene()});
 })();
 </script>
 </body>
