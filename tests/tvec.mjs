@@ -1,10 +1,10 @@
 // 22u: drawn-line sheets read walls, doors, rooms and plugs from the page's own lines (psVec); scale check; notes not rooms (mouse + iPad touch)
 import {chromium} from 'playwright-core';import fs from 'fs';
 const F=process.argv[2];const P4='/tmp/pdf4/node_modules/pdfjs-dist/';
-const {execSync}=await import('child_process');fs.mkdirSync('/tmp/pdfperf',{recursive:true});execSync('python3 '+new URL('./mk_vec.py',import.meta.url).pathname+' /tmp/pdfperf/vec.pdf');
+const {execSync}=await import('child_process');fs.mkdirSync('/tmp/pdfperf',{recursive:true});execSync('python3 '+new URL('./mk_vec.py',import.meta.url).pathname+' /tmp/pdfperf/vec.pdf');execSync('python3 '+new URL('./mk_vec.py',import.meta.url).pathname+' /tmp/pdfperf/vec_np.pdf noplugs');
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 let pass=0,fail=0;const ok=(n,v,x)=>{if(v){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,700))}};
-async function page(touch,sc){const c=await b.newContext(touch?{viewport:{width:1180,height:820},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:860}});
+async function page(touch,sc,pdf){const c=await b.newContext(touch?{viewport:{width:1180,height:820},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:860}});
  await c.addInitScript(()=>{localStorage.setItem('pullsheet:tour',JSON.stringify({done:1,news:'2026-12-99zz'}));localStorage.setItem('psmode','office');localStorage.setItem('pslay:tools','1')});
  const js={'Content-Type':'text/javascript','Access-Control-Allow-Origin':'*'};
  await c.route(/^https:\/\/(cdnjs|cdn\.jsdelivr)/,r=>{const u=r.request().url();let m;if((m=u.match(/pdf\.js\/4\.10\.38\/(pdf(?:\.worker)?\.min\.mjs)$/)))return r.fulfill({path:P4+'build/'+m[1],headers:js});if((m=u.match(/standard_fonts\/(.*)$/)))return r.fulfill({path:P4+'standard_fonts/'+m[1],headers:{'Access-Control-Allow-Origin':'*'}});return r.abort()});
@@ -12,7 +12,7 @@ async function page(touch,sc){const c=await b.newContext(touch?{viewport:{width:
  await c.route('http://localhost:9911/**',r=>r.fulfill({path:F,contentType:'text/html'}));
  const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto('http://localhost:9911/i.html');await p.waitForFunction(()=>window.ps3D&&window.psScan3D&&window.psVec&&window.pdfjsLib,null,{timeout:30000});
- const data=fs.readFileSync('/tmp/pdfperf/vec.pdf').toString('base64');
+ const data=fs.readFileSync(pdf||'/tmp/pdfperf/vec.pdf').toString('base64');
  await p.evaluate(async d=>{const bin=Uint8Array.from(atob(d),c=>c.charCodeAt(0));await openDrawing(new File([bin],'plan.pdf',{type:'application/pdf'}))},data);await p.waitForTimeout(1500);
  await p.evaluate(s=>{S.scales[S.page]=s;save()},sc||9);return{p,errs}}
 const W=(p,t=150)=>p.waitForTimeout(t);
@@ -39,6 +39,10 @@ const info=()=>{const SC=psScan3D.SC,K=SC.K,ft=v=>(v-270)/K;return{vec:SC.vec,ro
 /* ---------- turned off: picture method ---------- */
 {const {p,errs}=await page(false);await p.evaluate(()=>localStorage.setItem('psscan:vec','0'));await p.click('#scB');await W(p,200);await p.click('#scBar [data-sc="all"]');await done(p);
  ok('psscan:vec=0 keeps the picture method',await p.evaluate(()=>!psScan3D.SC.vec&&psScan3D.SC.rooms.length>=5));ok('no page errors (picture)',errs.length===0,errs);await p.context().close()}
+/* ---------- drawn sheet with no plugs (lighting plan): no slow picture search ---------- */
+{const {p,errs}=await page(false,9,'/tmp/pdfperf/vec_np.pdf');await p.evaluate(()=>{window.psScanDbg={}});const t0=Date.now();await p.click('#scB');await W(p,200);await p.click('#scBar [data-sc="all"]');await done(p);const secs=(Date.now()-t0)/1000;
+ const r=await p.evaluate(()=>({pics:psScanDbg.pics,plugs:psScan3D.SC.plugs.length,vec:!!psScan3D.SC.vec}));ok('drawn sheet with no plugs: no picture search, no false plugs',r.vec&&r.pics===0&&r.plugs===0,{r,secs});
+ ok('no page errors (no plugs)',errs.length===0,errs);await p.context().close()}
 /* ---------- iPad touch ---------- */
 {const {p,errs}=await page(true);const ev=(f,a)=>p.evaluate(f,a);
  const tap=async sel=>{for(let k=0;k<4;k++){try{await W(p,120);const l=p.locator(sel).first();await l.scrollIntoViewIfNeeded({timeout:3000});const bb=await l.boundingBox();await p.touchscreen.tap(bb.x+bb.width/2,bb.y+bb.height/2);await W(p,250);return}catch(e){if(k===3)throw new Error('tap '+sel+': '+e.message)}}};

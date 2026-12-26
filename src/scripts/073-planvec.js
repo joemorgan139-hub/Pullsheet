@@ -2,7 +2,7 @@
    Plain functions, no DOM: runs in the browser and in node. Units: page points at scale 1 (rotated view), K = points per foot. */
 (function(root){
 /* ---- 1. read the drawing steps: lines, door arcs, circles, with dash, line width and layer ---- */
-function read(ol,OPS,vpT,groupName){const O=OPS,F=ol.fnArray,A=ol.argsArray,L=[],C=[],AR=[],Q=[],AA=[];
+function read(ol,OPS,vpT,groupName){const O=OPS,F=ol.fnArray,A=ol.argsArray,L=[],C=[],AR=[],Q=[],AA=[],IM=[];
  const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
  let M=vpT.slice(),lw=1,dash=0,col=0;const lum=a=>{if(typeof a[0]==='string'){const n=parseInt(a[0].slice(1),16);return((n>>16)*77+((n>>8)&255)*150+(n&255)*29)>>8}return Math.round(a[0]*.3+a[1]*.59+a[2]*.11)};const st=[];let subs=[],cur=null;const T=(x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]],sc=()=>Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]));
  const lay=[];let hid=0;const names=[],nid=new Map(),lid=()=>{for(let i=lay.length-1;i>=0;i--)if(lay[i]&&lay[i].n!=null)return lay[i].n;return -1};
@@ -15,6 +15,7 @@ function read(ol,OPS,vpT,groupName){const O=OPS,F=ol.fnArray,A=ol.argsArray,L=[]
   if(f===O.save)st.push([M.slice(),lw,dash,col]);else if(f===O.restore){if(st.length)[M,lw,dash,col]=st.pop()}else if(f===O.transform)M=mul(M,a);
   else if(f===O.setLineWidth)lw=a[0];else if(f===O.setStrokeRGBColor)col=lum(a);else if(f===O.setDash)dash=a[0]&&a[0].length&&a[0].some(v=>v>0)?1:0;
   else if(f===O.paintFormXObjectBegin){st.push([M.slice(),lw,dash,col]);if(a&&a[0])M=mul(M,a[0])}else if(f===O.paintFormXObjectEnd){if(st.length)[M,lw,dash,col]=st.pop()}
+  else if(f===O.paintImageXObject||f===O.paintInlineImageXObject||f===O.paintImageMaskXObject||f===O.paintImageXObjectRepeat){if(!hid){const P=[T(0,0),T(1,0),T(0,1),T(1,1)],x=P.map(q=>q[0]),y=P.map(q=>q[1]);IM.push([Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)])}}
   else if(f===O.beginMarkedContentProps){let g=null;if(a&&a[0]==='OC'&&a[1]&&groupName){const q=groupName(a[1]);if(q){if(!nid.has(q.name)){nid.set(q.name,names.length);names.push(q.name)}g={n:nid.get(q.name),h:q.hidden}}}lay.push(g);if(g&&g.h)hid++}
   else if(f===O.beginMarkedContent)lay.push(null);else if(f===O.endMarkedContent){const g=lay.pop();if(g&&g.h)hid--}
   else if(f===O.constructPath){const ops=a[0],xy=a[1];let j=0;for(const o of ops){
@@ -26,7 +27,7 @@ function read(ol,OPS,vpT,groupName){const O=OPS,F=ol.fnArray,A=ol.argsArray,L=[]
     else if(o===O.closePath){if(cur&&cur.p.length>1){const a0=cur.p[0];cur.p.push(a0.slice());end()}}}}
   else if(STROKE.has(f))paint(false);else if(FILL.has(f))paint(true);else if(f===O.endPath){end();subs=[]}}
  const am=new Map();for(const a of AA){let g=null;const kx=Math.round(a[0]/2),ky=Math.round(a[1]/2);for(let i=-1;i<=1&&!g;i++)for(let j=-1;j<=1&&!g;j++)for(const q of am.get((kx+i)*100003+ky+j)||[])if(Math.hypot(q[0]-a[0],q[1]-a[1])<q[2]*.08+.1&&Math.abs(q[2]-a[2])<q[2]*.06+.05){g=q;break}if(g)g[3]+=a[3];else{const k=kx*100003+ky;let v=am.get(k);if(!v)am.set(k,v=[]);v.push(a.slice())}}am.forEach(v=>v.forEach(q=>{if(q[3]>300)C.push([q[0],q[1],q[2],0,q[4]])}));
- return{L,C,A:AR,Q,names}}
+ return{L,C,A:AR,Q,names,I:IM}}
 /* a closed square or diamond: center, half width, turn (degrees 0-90), long/short ratio */
 function box4(P){let p=P;const e=p[p.length-1];if(Math.hypot(e[0]-p[0][0],e[1]-p[0][1])<.3)p=p.slice(0,-1);if(p.length!==4)return null;const s=[0,1,2,3].map(i=>[p[(i+1)%4][0]-p[i][0],p[(i+1)%4][1]-p[i][1]]),l=s.map(v=>Math.hypot(v[0],v[1]));if(Math.min(...l)<2||Math.max(...l)>60)return null;if(Math.abs(s[0][0]*s[1][0]+s[0][1]*s[1][1])>l[0]*l[1]*.12||Math.abs(l[0]-l[2])>l[0]*.1||Math.abs(l[1]-l[3])>l[1]*.1)return null;let a=Math.atan2(s[0][1],s[0][0])*180/Math.PI%90;if(a<0)a+=90;return[(p[0][0]+p[1][0]+p[2][0]+p[3][0])/4,(p[0][1]+p[1][1]+p[2][1]+p[3][1])/4,(l[0]+l[1])/4,a,Math.max(l[0],l[1])/Math.min(l[0],l[1])]}
 /* a round line made of straight pieces turns a little at every point (a box turns 90 degrees at a corner) */
@@ -237,4 +238,7 @@ function plugs(D,K,texts,opt){opt=opt||{};const pt=opt.pt||1,lo=2.2*pt,hi=8*pt,f
 function doorScale(D,K){const c=K*.5,E=new Map(),key=(x,y)=>Math.floor(x/c)*100003+Math.floor(y/c);for(const l of D.L){const d=Math.hypot(l[0]-l[2],l[1]-l[3]);if(l[6]||d<K*.8||d>K*9)continue;for(const e of [0,2]){const k=key(l[e],l[e+1]);let a=E.get(k);if(!a)E.set(k,a=[]);a.push(l)}}
  const leaf=q=>{const cx=Math.floor(q[0]/c),cy=Math.floor(q[1]/c),tol=q[2]*.14;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const l of E.get((cx+i)*100003+cy+j)||[]){const s=Math.hypot(l[0]-q[0],l[1]-q[1])<Math.hypot(l[2]-q[0],l[3]-q[1]),n=s?[l[0],l[1]]:[l[2],l[3]],f=s?[l[2],l[3]]:[l[0],l[1]];if(Math.hypot(n[0]-q[0],n[1]-q[1])>tol)continue;if(Math.hypot(f[0]-q[3],f[1]-q[4])<tol||Math.hypot(f[0]-q[5],f[1]-q[6])<tol)return true}return false};
  const a=D.A.concat(looseArcs(D.L,K)).filter(q=>q[8]>=38&&q[8]<=100&&q[2]>K*.8&&q[2]<K*8&&leaf(q)).map(q=>q[2]/K*12).sort((x,y)=>x-y);if(a.length<6)return{n:a.length,mid:0,ok:true};const mid=a[a.length>>1];return{n:a.length,mid:Math.round(mid),ok:mid>=25&&mid<=46}}
-const api={casework,plugs,doorScale,roomNums,read,find,bands,circ,looseArcs,layerFlags};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.psVec=api})(typeof window!=='undefined'?window:globalThis);
+/* where on the sheet a picture could still hide plugs: picture pieces inside the border, joined when they touch, at least 8 ft each way.
+   Empty list = everything on the plan is drawn lines, so no slow picture search is needed even when plugs() finds none (lighting plans have none). */
+function pictures(D,K,frame){const f=frame||[-1e9,-1e9,1e9,1e9],B=(D.I||[]).map(b=>[Math.max(b[0],f[0]),Math.max(b[1],f[1]),Math.min(b[2],f[2]),Math.min(b[3],f[3])]).filter(b=>b[2]-b[0]>0&&b[3]-b[1]>0);if(B.length>4000)return[f];let ch=true;while(ch){ch=false;for(let i=0;i<B.length&&!ch;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a[0]<=b[2]+2&&b[0]<=a[2]+2&&a[1]<=b[3]+2&&b[1]<=a[3]+2){B[i]=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];B.splice(j,1);ch=true;break}}}return B.filter(b=>b[2]-b[0]>8*K&&b[3]-b[1]>8*K)}
+const api={pictures,casework,plugs,doorScale,roomNums,read,find,bands,circ,looseArcs,layerFlags};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.psVec=api})(typeof window!=='undefined'?window:globalThis);

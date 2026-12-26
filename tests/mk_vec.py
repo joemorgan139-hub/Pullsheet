@@ -43,6 +43,10 @@ for x in (30,60):wall((x,0),(x,20),ti);wall((x,26),(x,48),ti)
 for i,(x,y,n) in enumerate([(15,9,'OFFICE'),(45,9,'STORAGE'),(75,9,'CLASSROOM'),(15,37,'WORK ROOM'),(45,37,'READING'),(78,37,'MUSIC'),(45,23,'CORRIDOR')]):
     txt(n,x,y);txt(str(101+i),x,y+1.6)
 # receptacles on walls (legs into the wall)
+NOPL=len(sys.argv)>2 and sys.argv[2]=='noplugs'
+_plug=plug
+def plug(x,y,ang):
+    if not NOPL:_plug(x,y,ang)
 for x in (8,22):plug(x,.9,-math.pi/2)
 for x in (38,52):plug(x,47.1,math.pi/2)
 plug(.9,10,math.pi);plug(.9,36,math.pi)
