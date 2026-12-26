@@ -189,7 +189,7 @@ function split(M,w,h,x0,y0,sealed2,W,reach,minBig,minA){const B=new Uint8Array(w
 const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 const GEAR=[[/^(MDP|MSB|SWBD|SB|MDB)([-\s]?[A-Z0-9]{1,4})?$/i,'swbd'],[/^(MCC)([-\s]?[A-Z0-9]{1,4})?$/i,'mcc'],[/^(T|TX|XFMR|TR|XF)[-\s]?\d{1,3}[A-Z]?$/i,'xfmr'],[/^(DS|DISC|FDS|NFDS)[-\s]?[A-Z0-9]{1,4}$/i,'disc'],[/^(LP|PP|RP|HP|DP|LDP|HDP|PNL|EP|ELP|CP|EM|L|H|P)[-\s]?[A-Z0-9]{1,4}$/i,'panel']];
 /* words that can be part of a room name: not circuit tags (2LB-33, LP1-2,4), mounting heights (+60"), notes or device marks */
-function isName(s){s=s.trim();if(!s||s.length>30)return false;if(/^\d*[A-Z]{1,4}\d*-[\d,\s]+[A-Z]?$/i.test(s))return false;if(/^[+\-]?\d+(\s*("|'|AFF|IN))/i.test(s))return false;if(/^[\d\W]+$/.test(s)&&!/^\d{2,4}$/.test(s))return false;if(/^(GFI|GFCI|WP|USB|EX|EM|TYP|NL|IG|AFF|UON|NTS)$/i.test(s))return false;if(s.length<=2&&!/^\d{2}$/.test(s))return false;return true}
+function isName(s){s=s.trim();if(!s||s.length>30)return false;if(/^\d*[A-Z]{1,4}\d*-[\d,\s]+[A-Z]?$/i.test(s))return false;if(/^[+\-]?\d+(\s*("|'|AFF|IN))/i.test(s))return false;if(/^[\d\W]+$/.test(s)&&!/^\d{2,4}$/.test(s))return false;if(/^(GFI|GFCI|WP|USB|EX|EM|TYP|NL|IG|AFF|UON|NTS)$/i.test(s))return false;if(s.length<=2&&!/^\d{2}$/.test(s))return false;/* 22u: plan notes are not room names (CONNECT LIGHTING FIXTURE TO SWITCH, WIRE UP TO ...) */if(/^(connect|provide|install|route|extend|wire|run|mount|see|refer|verify|coordinate|feed|relocate|remove|reconnect|furnish|to|from|above|below)\b/i.test(s)||s.split(/\s+/).length>=3&&/\b(to|from|above|below|with|into)\b/i.test(s))return false;return true}
 /* room numbers: 101, A224, B-102, A206-A ... A number counts when a room name sits just above it, or when it looks like the named ones (same letters, same size) */
 const TAGRE=/^[A-Z]{0,2}[-.]?\d{2,4}[A-Z]?(-[A-Z0-9]{1,2})?$/i;
 function roomTags(texts){const T2=(texts||[]).map(t=>({s:t.s.trim(),x:(t.x0+t.x1)/2,y:(t.y0+t.y1)/2,h:t.y1-t.y0}));
@@ -359,16 +359,29 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
   doors.forEach(d=>{delete d.t;delete d.i});
   const r={poly,area,doors,gear:[],cols:[],name:'',on:true,cx:x0+w/2,cy:y0+h/2,_m:{G,w,h,x0,y0}};rooms.push(r);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(G[y*w+x])claimed[(y+y0)*W+x+x0]=1;return r}
  function unclaim(m){for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.G[y*m.w+x])claimed[(y+m.y0)*W+x+m.x0]=0}
+ /* 22u: drawn-line sheets: read walls, doors and rooms from the page's own lines (073 psVec). Picture sheets, hand-fixed walls,
+    or a poor result (under half the doors and room numbers land on a room) keep the picture method above. */
+ let VEC=null;SC.vscale=null;if(S.doc&&window.psVec&&!(SC.edits&&SC.edits.length)&&localStorage.getItem('psscan:vec')!=='0'){SC.busy='Reading the drawn lines';bar();await tick();if(SC!==R0)return;
+  try{const T0=performance.now(),pg=await S.doc.getPage(S.page),vp=pg.getViewport({scale:1}),ol=await pg.getOperatorList();let oc=null;try{oc=await S.doc.getOptionalContentConfig()}catch(er){}
+   const gn=q=>{try{if(!oc||!q)return null;if(q.type==='OCG'){const g=oc.getGroup(q.id);return g?{name:g.name,hidden:!oc.isVisible(q)}:null}if(q.type==='OCMD')return{name:(q.ids||[]).map(i=>(oc.getGroup(i)||{}).name).join('+'),hidden:!oc.isVisible(q)}}catch(er){}return null};
+   const D=psVec.read(ol,pdfjsLib.OPS,vp.transform,gn);
+   if(D.L.length>=300){const nums=psVec.roomNums(texts),r=psVec.find(D,SC.K,vp.width,vp.height,texts,{tags:nums});
+    const inB=(x,y)=>x>=box.x0&&x<=box.x1&&y>=box.y0&&y<=box.y1;
+    VEC={D,r,nums,cover:r.dbg&&r.dbg.cover!=null?r.dbg.cover:0,rooms:r.rooms.filter(q=>{let cx=0,cy=0;q.poly.forEach(p=>{cx+=p[0];cy+=p[1]});return inB(cx/q.poly.length,cy/q.poly.length)}),ms:Math.round(performance.now()-T0)};
+    try{VEC.scale=SC.vscale=psVec.doorScale(D,SC.K)}catch(er){}}
+  }catch(er){console.warn('planvec',er);VEC=null}
+  if(window.psScanDbg)psScanDbg.vec=VEC&&{cover:VEC.cover,rooms:VEC.rooms.length,ms:VEC.ms,scale:VEC.scale};
+  if(VEC&&(!VEC.rooms.length||VEC.cover<.5))VEC=null}
  /* the building: the box around the main runs of walls. Title blocks, key plans and blown-up detail plans sit outside it */
  let bx0=0,by0=0,bx1=W-1,by1=H-1;
  /* outside the building: open space reachable from the sheet edge even with 6 ft openings closed */
  const T1=performance.now();
  /* first look: does the outside flood well into the building? Then free-standing lockers and benches come out of the walls too */
- if(R.ISL){const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);
+ if(R.ISL&&!VEC){const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);
   let x0b=W,y0b=H,x1b=0,y1b=0,oin=0,bin=0;const lw=label(Wm,W,H);let mA=0;lw.comps.forEach(c=>{if(c.area>mA)mA=c.area});lw.comps.forEach(c=>{if(c.area<mA*.2)return;x0b=Math.min(x0b,c.x0);y0b=Math.min(y0b,c.y0);x1b=Math.max(x1b,c.x1);y1b=Math.max(y1b,c.y1)});
   for(let y=y0b;y<=y1b;y+=3)for(let x=x0b;x<=x1b;x+=3){bin++;if(O2[y*W+x]&&!Wm[y*W+x])oin++}if(bin&&oin/bin>=.18)for(let i=0;i<Wm.length;i++)if(R.ISL[i])Wm[i]=0}
  if(window.psScanDbg)psScanDbg.pre=performance.now()-T1;const T2=performance.now();
- const S2=ri(42),sealed2=dil(Wm,W,H,S2),out=new Uint8Array(W*H);{const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);/* old way first: the sheet edge floods in with 6 ft openings closed */let oin=0,bin=0;
+ const S2=ri(42),sealed2=VEC?null:dil(Wm,W,H,S2),out=new Uint8Array(W*H);if(!VEC){const so=ri(36),s6=dil(Wm,W,H,so),F6=new Uint8Array(W*H);for(let i=0;i<F6.length;i++)F6[i]=s6[i]?0:1;const lb=label(F6,W,H),ed=new Uint8Array(lb.comps.length+1);lb.comps.forEach(c=>{if(c.edge)ed[c.id]=1});const O=new Uint8Array(W*H);for(let i=0;i<O.length;i++)O[i]=ed[lb.L[i]]?1:0;const O2=dil(O,W,H,so-1);/* old way first: the sheet edge floods in with 6 ft openings closed */let oin=0,bin=0;
   for(let i=0;i<O2.length;i++)out[i]=O2[i]&&!Wm[i]?1:0;
   const T3=performance.now();  {let x0b=W,y0b=H,x1b=0,y1b=0;const lw=label(Wm,W,H);let mA=0;lw.comps.forEach(c=>{if(c.area>mA)mA=c.area});lw.comps.forEach(c=>{if(c.area<mA*.2)return;x0b=Math.min(x0b,c.x0);y0b=Math.min(y0b,c.y0);x1b=Math.max(x1b,c.x1);y1b=Math.max(y1b,c.y1)});
    for(let y=y0b;y<=y1b;y+=3)for(let x=x0b;x<=x1b;x+=3){bin++;if(out[y*W+x])oin++}}
@@ -389,7 +402,7 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
  if(window.psScanDbg)psScanDbg.outt=performance.now()-T2;
  /* pass 1 seals openings up to ~44" (doors); pass 2 seals up to ~84" (double doors, wide openings) for what is left.
     A pass-1 space that is really several rooms joined by wide openings is split where the 84" sealing pulls it apart. */
- for(const s of [ri(22),S2]){const sealed=s===S2?sealed2:dil(Wm,W,H,s),F=new Uint8Array(W*H);for(let i=0;i<F.length;i++)F[i]=sealed[i]||claimed[i]||out[i]?0:1;
+ for(const s of (VEC?[]:[ri(22),S2])){const sealed=s===S2?sealed2:dil(Wm,W,H,s),F=new Uint8Array(W*H);for(let i=0;i<F.length;i++)F[i]=sealed[i]||claimed[i]||out[i]?0:1;
  const {L,comps}=label(F,W,H),minA=(16*144)*pi*pi;/* at least ~16 sq ft once shrunk */
  for(const c of comps){if(c.edge||c.area<minA)continue;{const cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2;if(cx<bx0||cx>bx1||cy<by0||cy>by1)continue}if((c.x1-c.x0+1)*(c.y1-c.y0+1)>W*H*.9)continue;
   const pad=s+2,x0=Math.max(0,c.x0-pad),y0=Math.max(0,c.y0-pad),x1=Math.min(W-1,c.x1+pad),y1=Math.min(H-1,c.y1+pad),w=x1-x0+1,h=y1-y0+1,M0=new Uint8Array(w*h);
@@ -398,7 +411,7 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
   for(const M of parts)addRoom(M,w,h,x0,y0,s)}}
 /* room tags: every room number on the sheet should end up in a room. A room holding two numbers is split; a number in no room is filled from where it sits */
  const tags=roomTags(texts).map(t=>Object.assign(t,{px:Math.round((t.x-box.x0)*k),py:Math.round((t.y-box.y0)*k)})).filter(t=>t.px>=0&&t.py>=0&&t.px<W&&t.py<H);
- if(tags.length){SC.busy='Checking room numbers';bar();await tick();if(SC!==R0)return;
+ if(tags.length&&!VEC){SC.busy='Checking room numbers';bar();await tick();if(SC!==R0)return;
   for(const r of rooms.slice()){const sd=[];tags.filter(t=>inPoly(t.x,t.y,r.poly)).forEach(t=>{if(!sd.some(u=>Math.hypot(u.px-t.px,u.py-t.py)<ri(72)))sd.push(t)});if(sd.length<2)continue;
    const m=r._m,parts=splitBy(m,sd);if(!parts||parts.length<2)continue;unclaim(m);rooms.splice(rooms.indexOf(r),1);parts.forEach(G=>addRoom(G,m.w,m.h,m.x0,m.y0,0))}
   for(const t of tags){if(rooms.some(r=>inPoly(t.x,t.y,r.poly)))continue;growAt(t.px,t.py,t)}}
@@ -432,11 +445,21 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
   const near=top?wd.filter(t=>Math.abs(t.y-top.y)<top.h*2.6&&Math.abs(t.x-top.x)<top.h*14&&Math.abs(t.h-top.h)<top.h*.35).sort((a,b)=>a.y-b.y||a.x-b.x):[];const nn=top?num.filter(t=>Math.hypot(t.x-top.x,t.y-top.y)<top.h*6).sort((a,b)=>Math.hypot(a.x-top.x,a.y-top.y)-Math.hypot(b.x-top.x,b.y-top.y))[0]:null;
   const parts=[];near.forEach(t=>{if(!parts.includes(t.s))parts.push(t.s)});if(nn)parts.push(nn.s);r.name=parts.join(' ').replace(/\s+/g,' ').trim().slice(0,40)||('Room '+((i==null?rooms.indexOf(r):i)+1))}
  rooms.forEach(nameRoom);
+ if(VEC){const pxr=rooms.slice();pxr.forEach(r=>{if(r._m)unclaim(r._m)});rooms.length=0;
+  /* room numbers: psVec.roomNums also reads 1 and 2 digit numbers and skips sheet note numbers */
+  tags.length=0;VEC.nums.forEach(t=>{const tx=tin.find(u=>u.s===t.s&&Math.hypot(u.x-t.x,u.y-t.y)<SC.K)||{h:SC.K*.8};tags.push({s:t.s,x:t.x,y:t.y,h:tx.h,px:Math.round((t.x-box.x0)*k),py:Math.round((t.y-box.y0)*k)})});
+  VEC.rooms.forEach(q=>{const P=q.poly.map(p=>[p[0],p[1]]);if(P.length<3)return;let cx=0,cy=0;P.forEach(p=>{cx+=p[0];cy+=p[1]});cx/=P.length;cy/=P.length;
+   const doors=[];(q.doors||[]).forEach(d=>{if(d.ext)return;doors.push({x:d.x,y:d.y,w:Math.max(24,Math.min(96,Math.round((+d.w||36)/2)*2)),sw:d.swing?2:0})});
+   rooms.push({poly:P,area:q.area,doors,gear:[],cols:[],name:'',on:true,cx:(cx-box.x0)*k,cy:(cy-box.y0)*k,vec:1})});
+  /* mark their space taken, so Add a missed room does not fill over them */rooms.forEach(r=>{const xs=r.poly.map(p=>(p[0]-box.x0)*k),ys=r.poly.map(p=>(p[1]-box.y0)*k);for(let y=Math.max(0,Math.floor(Math.min(...ys)));y<=Math.min(H-1,Math.ceil(Math.max(...ys)));y++)for(let x=Math.max(0,Math.floor(Math.min(...xs)));x<=Math.min(W-1,Math.ceil(Math.max(...xs)));x++)if(inPoly(box.x0+(x+.5)/k,box.y0+(y+.5)/k,r.poly))claimed[y*W+x]=1});
+  rooms.forEach(nameRoom);rooms.sort((a,b)=>a.cy-b.cy||a.cx-b.cx);SC.vec={cover:VEC.cover,ms:VEC.ms,scale:VEC.scale}}else SC.vec=null;
  /* columns: small solid square blobs inside rooms */
  {const lb=label(T,W,H);lb.comps.forEach(c=>{const w=c.x1-c.x0+1,h=c.y1-c.y0+1;if(w<ri(8)||h<ri(8)||w>ri(30)||h>ri(30)||Math.abs(w-h)>Math.max(w,h)*.35||c.area<w*h*.7)return;let onWall=0,ink=0;for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++){if(Wm[y*W+x])onWall++;if(R.D[y*W+x])ink++}if(onWall>c.area*.3||ink<w*h*.7)return;/* solid ink, not lines closed up */
   const bp=base((c.x0+c.x1+1)/2,(c.y0+c.y1+1)/2),r=rooms.find(q=>inPoly(bp[0],bp[1],q.poly));if(r)r.cols.push({x:bp[0],y:bp[1],s:Math.round(Math.max(w,h)/pi)})})}
  rooms.sort((a,b)=>a.cy-b.cy||a.cx-b.cx);
  SC.plugs=(R.cap?findPlugs(R.cap,pi).map(q=>{const bp=base(q.x,q.y);const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-bp[0],t.y-bp[1])<SC.K*2.5);return Object.assign(q,{x:bp[0],y:bp[1],on:true,note:w?w.s.toUpperCase():''})}):[]);
+ if(VEC){try{const fr=VEC.r.frame,inB=(x,y)=>x>=box.x0&&x<=box.x1&&y>=box.y0&&y<=box.y1;const vp=psVec.plugs(VEC.D,SC.K,texts,{frame:fr}).filter(q=>inB(q.x,q.y));if(window.psScanDbg)psScanDbg.vecPl=vp.length;
+  if(vp.length||!SC.plugs.length)SC.plugs=vp.map(q=>{const w=q.tag?null:tin.find(t=>/^(GFI|GFCI|GF|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);return{x:q.x,y:q.y,kind:q.k||'duplex',on:true,note:(q.tag||(w?w.s:'')).toUpperCase(),src:'vec'}})}catch(er){console.warn('planvec plugs',er)}}
  {SC.busy='Reading the legend';bar();await tick();if(SC!==R0)return;try{const lp=await legendPlugs(texts,box,SC.K);if(SC!==R0)return;lp.forEach(q=>{if(SC.plugs.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<SC.K*1.5))return;const w=q.note?null:tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:q.note||(w?w.s.toUpperCase():''),src:'legend'})})}catch(er){console.warn('legend plugs',er)}}
  /* the legend's own symbols are not plugs in a room */SC.plugs=SC.plugs.filter(q=>!LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1));
  if(!SC.plugs.length){SC.busy='Looking for plug symbols';bar();await tick();if(SC!==R0)return;try{const rp=await rasterPlugs(box,SC.K,tick);if(SC!==R0)return;rp.forEach(q=>{if(LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1))return;const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:w?w.s.toUpperCase():'',src:'pic'})})}catch(er){console.warn('plug pictures',er)}}
@@ -444,7 +467,7 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
  try{plugBumps(rooms)}catch(er){console.warn('plug bumps',er)}
  try{slantFit(rooms)}catch(er){console.warn('slant walls',er)}
  SC.tags=tags.map(t=>({s:t.s,x:t.x,y:t.y}));SC.sel=null;SC.mode=null;
- if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;applyKeep();bar();draw();msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
+ if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;applyKeep();bar();draw();/* 22u: most doors are about 3 ft; when they measure far off, the sheet scale is likely wrong */{const ds=SC.vscale;if(ds&&ds.ok===false&&ds.n>=5&&ds.mid>0){msg('Check the sheet scale: doors measure about '+Math.round(ds.mid)+'" wide at this scale, most doors are about 36". Use Set scale, then Scan again.',true);return}}msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
 /* 22s: a receptacle (or other ring symbol) drawn on a wall makes the room outline step around it. Corners close to a
    found plug are taken out and the wall runs straight past; where the two sides do not line up, one square corner is
    put back on the side that gives the room its space back. Only small spots change, and only rooms nobody has dragged. */
