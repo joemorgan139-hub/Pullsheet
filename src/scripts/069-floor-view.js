@@ -37,7 +37,7 @@ function open(id,pick){close();const P=r3(),T=window.THREE3;if(!P||!T){if(typeof
   const hw=Math.min(r.h||108,48),/* walls cut at 4 ft so you can see into every room */E=P.edges(r);
   E.forEach(e=>{const gaps=(r.doors||[]).filter(dr=>r.pts?(+dr.e||0)===e.i:['N','E','S','W'][e.i]===dr.wall).map(dr=>{const w=+dr.w||36;let a=+dr.at||0;if(!r.pts&&(dr.wall==='S'||dr.wall==='W'))a=e.len-a-w;return[Math.max(0,a),Math.min(e.len,a+w)]}).sort((a,b)=>a[0]-b[0]);
    let s=0;const seg=(a,b,y0,y1)=>{if(b-a<.5||y1-y0<.5)return;const m=box(b-a,y1-y0,4,'#c9d2dc',.9,'#8d99a6'),c=(a+b)/2;m.position.set(e.ax+e.ux*c,(y0+y1)/2,e.az+e.uz*c);m.rotation.y=Math.atan2(-e.uz,e.ux);g.add(m)};
-   gaps.forEach(([a,b])=>{seg(s,a,0,hw);s=Math.max(s,b)});seg(s,e.len,0,hw)});
+   gaps.forEach(([a,b])=>{seg(s,a,0,hw);s=Math.max(s,b);/* 22t: the door itself, thin and brown, so doors read as doors */if(b-a>12){const dm=box(b-a-2,Math.min(84,(r.h||108)-2),1.5,'#9c6b3f',.9,'#6b4423'),c=(a+b)/2;dm.position.set(e.ax+e.ux*c,Math.min(84,(r.h||108)-2)/2,e.az+e.uz*c);dm.rotation.y=Math.atan2(-e.uz,e.ux);dm.userData.k='fdoor';g.add(dm)}});seg(s,e.len,0,hw)});
   /* gear */
   (r.objs||[]).forEach(o=>{const Ty=P.TYPES[o.type]||{};if(Ty.foreign)return;const col=o.type==='col'?'#9aa3ad':Ty.live?'#2f6fb3':Ty.struct?'#8b949e':'#6c8ebf';const m=box(o.w,o.h,o.d,col,1,'#33404d');m.position.set(o.x,(+o.y||0)+o.h/2,o.z);m.rotation.y=(o.rot||0)*Math.PI/180;g.add(m)});
   /* conduit */
@@ -129,7 +129,8 @@ function makeFloor(setId){const P=r3();if(!P)return null;const had=floorOf(setId
  const H=Math.max(...L.map(q=>+q.r.h||108)),s0=L[0].r.set,fr=P.newRoom('Whole floor: '+(s0.sheet||'Plan scan'),x1-x0,z1-z0,H);fr.doors=[];
  fr.set=Object.assign({},s0,{ox:x0,oz:z0});if(L[0].r.src)fr.src=JSON.parse(JSON.stringify(L[0].r.src));
  fr.flr={made:Date.now(),rooms:L.map(q=>{const pts=P.poly(q.r).map(p=>[p[0]+q.ox-x0,p[1]+q.oz-z0]);return{id:q.r.id,name:q.r.name,ceil:q.r.ceil>0?q.r.ceil:undefined,pts,cx:pts.reduce((a,p)=>a+p[0],0)/pts.length,cz:pts.reduce((a,p)=>a+p[1],0)/pts.length}})};
- const W=wallsFrom(L,x0,z0,H);fr.objs.push(...W);let ng=0,nr=0;
+ const W=wallsFrom(L,x0,z0,H);fr.objs.push(...W);
+ /* 22t: the room doors, placed on the floor (one per opening) */fr.flr.doors=[];L.forEach(q=>P.edges(q.r).forEach(e=>gapsOf(q.r,e).forEach(([a,b])=>{if(b-a<12)return;const c=(a+b)/2,x=e.ax+e.ux*c+q.ox-x0,z=e.az+e.uz*c+q.oz-z0;if(fr.flr.doors.some(d=>Math.hypot(d.x-x,d.z-z)<24))return;fr.flr.doors.push({x:Math.round(x*4)/4,z:Math.round(z*4)/4,w:Math.round(b-a),rot:Math.round(Math.atan2(-e.uz,e.ux)*1800/Math.PI)/10})})));let ng=0,nr=0;
  L.forEach(q=>{const dx=q.ox-x0,dz=q.oz-z0;q.r.objs.forEach(o=>{o.x+=dx;o.z+=dz;fr.objs.push(o);ng++});q.r.runs.forEach(run=>{shiftRun(run,dx,dz);fr.runs.push(run);nr++});q.r.objs=[];q.r.runs=[];q.r.inFloor=fr.id});
  /* items that now touch a shared wall: line them up on its face */fr.objs.forEach(o=>{const Ty=P.TYPES[o.type]||{};if(Ty.struct||Ty.foreign||Ty.pad||Ty.rack)return;try{if(P.blockers(o,fr).some(w=>w.type==='wall')){const k=[o.x,o.z,o.rot];P.wallSnap(o,fr);if(P.blockers(o,fr).some(w=>w.type==='wall')){o.x=k[0];o.z=k[1];o.rot=k[2]}}}catch(e){}});
  if(typeof pmSave==='function')pmSave();fr._made={walls:W.length,gear:ng,runs:nr};return fr}

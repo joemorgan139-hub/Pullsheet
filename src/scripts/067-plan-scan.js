@@ -169,8 +169,10 @@ function outline(M,W,H){let s=-1;for(let i=0;i<W*H;i++)if(M[i]){s=i;break}if(s<0
 function simplify(P,tol){if(P.length<4)return P;const keep=new Uint8Array(P.length);keep[0]=1;keep[P.length-1]=1;const st=[[0,P.length-1]];
  while(st.length){const [a,b]=st.pop();let md=0,mi=-1;const [ax,ay]=P[a],[bx,by]=P[b],L=Math.hypot(bx-ax,by-ay)||1;for(let i=a+1;i<b;i++){const d=Math.abs((bx-ax)*(ay-P[i][1])-(ax-P[i][0])*(by-ay))/L;if(d>md){md=d;mi=i}}if(md>tol){keep[mi]=1;st.push([a,mi],[mi,b])}}
  return P.filter((_,i)=>keep[i])}
+/* 22t: long edges keep their angle unless they are within ~3 degrees of square; short ones (tracing noise) snap within ~11 */
+let SQL=60;function sqTol(L){return L>SQL?.055:.2}
 function square(P,minE){/* axis-snap each edge, drop short jogs and straight-through corners */let Q=P.map(p=>p.slice());
- for(let it=0;it<3;it++){const n=Q.length;for(let i=0;i<n;i++){const a=Q[i],b=Q[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1];if(Math.abs(dy)<=Math.abs(dx)*.2){const m=(a[1]+b[1])/2;a[1]=m;b[1]=m}else if(Math.abs(dx)<=Math.abs(dy)*.2){const m=(a[0]+b[0])/2;a[0]=m;b[0]=m}}
+ for(let it=0;it<3;it++){const n=Q.length;for(let i=0;i<n;i++){const a=Q[i],b=Q[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],tl=sqTol(Math.hypot(dx,dy));if(Math.abs(dy)<=Math.abs(dx)*tl){const m=(a[1]+b[1])/2;a[1]=m;b[1]=m}else if(Math.abs(dx)<=Math.abs(dy)*tl){const m=(a[0]+b[0])/2;a[0]=m;b[0]=m}}
   Q=Q.filter((p,i)=>{const q=Q[(i+1)%Q.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>=minE});
   Q=Q.filter((p,i)=>{const a=Q[(i-1+Q.length)%Q.length],b=Q[(i+1)%Q.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-6})}
  return Q}
@@ -315,8 +317,9 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
    if(L>=ri(44)){const h=L/2;best=Math.max(best,Math.min(arcInk(A[0],A[1],ux,uy,sx,sy,h),arcInk(B[0],B[1],-ux,-uy,sx,sy,h)))}}
   if(window.psScanDbg)(psScanDbg.sw=psScanDbg.sw||[]).push(Math.round(best*100));return best>=.55?1:0}
  /* rooms are drawn square: a short slanted edge left by the tracing is a corner cut off; put the corner back on the side the room fills */
- function rect(P,G,w,h,maxL){const n=P.length;let sl=0,tot=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);tot+=L;if(a[0]!==b[0]&&a[1]!==b[1])sl+=L}if(!sl||sl>tot*.4)return P;
-  const out=[];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];out.push(a);if(a[0]===b[0]||a[1]===b[1]||Math.hypot(b[0]-a[0],b[1]-a[1])>maxL)continue;
+ function inkAlong(a,b,x0,y0){let k=0;const n=12;for(let t=1;t<=n;t++){const f=t/(n+1),X=a[0]+(b[0]-a[0])*f+x0,Y=a[1]+(b[1]-a[1])*f+y0;let hit=false;for(let dy=-ri(10);dy<=ri(10)&&!hit;dy+=1)for(let dx=-ri(10);dx<=ri(10)&&!hit;dx+=2){const xx=Math.round(X+dx),yy=Math.round(Y+dy);if(xx>=0&&yy>=0&&xx<W&&yy<H&&Wm[yy*W+xx])hit=true}if(hit)k++}return k/n}
+ function rect(P,G,w,h,maxL,x0,y0){const n=P.length;let sl=0,tot=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);tot+=L;if(a[0]!==b[0]&&a[1]!==b[1])sl+=L}if(!sl||sl>tot*.4)return P;
+  const out=[];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];out.push(a);if(a[0]===b[0]||a[1]===b[1]||Math.hypot(b[0]-a[0],b[1]-a[1])>maxL)continue;if(x0!=null&&Math.hypot(b[0]-a[0],b[1]-a[1])>ri(30)&&inkAlong(a,b,x0,y0)>=.75)continue;/* 22t: a wall drawn on the slant stays slanted */
    const c1=[b[0],a[1]],c2=[a[0],b[1]],fill=c=>{let k=0,m=0;for(let t=1;t<6;t++)for(let u=1;u<6-t;u++){const X=Math.round(c[0]+(a[0]-c[0])*t/6+(b[0]-c[0])*u/6),Y=Math.round(c[1]+(a[1]-c[1])*t/6+(b[1]-c[1])*u/6);m++;if(X>=0&&Y>=0&&X<w&&Y<h&&G[Y*w+X])k++}return m?k/m:0};
    out.push(fill(c1)>=fill(c2)?c1:c2)}
   return square(out,1)}
@@ -327,19 +330,20 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
  function debump(P,x0,y0){let Q=P.map(p=>p.slice()),hit=true,guard=0;const sgA=A=>A.reduce((a,p,i)=>{const q=A[(i+1)%A.length],r0=a;return r0+p[0]*q[1]-q[0]*p[1]},0);
   while(hit&&guard++<60&&Q.length>4){hit=false;const n=Q.length,S0=sgA(Q);
    for(let i=0;i<n&&!hit;i++)for(let k=2;k<=10&&!hit&&k<n-2;k++){const j=(i+k)%n,A=Q[i],B=Q[j],pv=Q[(i-1+n)%n],nx=Q[(j+1)%n],e=ri(1.5);
-    const hz=Math.abs(A[1]-B[1])<=e&&Math.abs(pv[1]-A[1])<=e&&Math.abs(nx[1]-B[1])<=e,vt=Math.abs(A[0]-B[0])<=e&&Math.abs(pv[0]-A[0])<=e&&Math.abs(nx[0]-B[0])<=e;if(!hz&&!vt)continue;
+    /* 22t: any angle: the wall before A, A, B and the wall after B lie on one line */const lu=Math.hypot(A[0]-pv[0],A[1]-pv[1]);if(lu<ri(6))continue;const ux=(A[0]-pv[0])/lu,uy=(A[1]-pv[1])/lu,off=q=>Math.abs((q[0]-pv[0])*uy-(q[1]-pv[1])*ux);
+    const hz=Math.abs(uy)<1e-6,vt=Math.abs(ux)<1e-6;if(off(B)>e||off(nx)>e+ri(1))continue;{const lv=Math.hypot(nx[0]-B[0],nx[1]-B[1]);if(lv<1||((nx[0]-B[0])*ux+(nx[1]-B[1])*uy)/lv<.99)continue}
     const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L>ri(36)||L<ri(3))continue;const mid=[];for(let t=1;t<k;t++)mid.push(Q[(i+t)%n]);
-    const dep=Math.max(...mid.map(q=>hz?Math.abs(q[1]-A[1]):Math.abs(q[0]-A[0])));if(dep>ri(30)||dep<.5)continue;
+    const dep=Math.max(...mid.map(off));if(dep>ri(30)||dep<.5)continue;
     /* only bumps into the room (cutting it in) */const R=Q.filter((q,t)=>{const o=(t-i+n)%n;return o===0||o>=k});if(Math.abs(sgA(R))<=Math.abs(S0))continue;
     /* ink inside the bump: solid = column, keep it */const xs=[A[0],B[0]].concat(mid.map(q=>q[0])),ys=[A[1],B[1]].concat(mid.map(q=>q[1]));let tot=0,ink=0;
     for(let y=Math.floor(Math.min(...ys));y<=Math.ceil(Math.max(...ys));y++)for(let x=Math.floor(Math.min(...xs));x<=Math.ceil(Math.max(...xs));x++){const X=x+x0,Y=y+y0;if(X<0||Y<0||X>=W||Y>=H)continue;tot++;if(Wm[Y*W+X])ink++}
     if(tot&&ink/tot>.45&&dep>=ri(8)&&L>=ri(8))continue;/* small ones are never columns */
-    const keep=[];for(let t=0;t<n;t++){const o=(t-i+n)%n;if(o===0||o>=k)keep.push(Q[t])}if(hz){const yv=(A[1]+B[1])/2;A[1]=yv;B[1]=yv}else{const xv=(A[0]+B[0])/2;A[0]=xv;B[0]=xv}Q=keep;hit=true}}
+    const keep=[];for(let t=0;t<n;t++){const o=(t-i+n)%n;if(o===0||o>=k)keep.push(Q[t])}if(hz){const yv=(A[1]+B[1])/2;A[1]=yv;B[1]=yv}else if(vt){const xv=(A[0]+B[0])/2;A[0]=xv;B[0]=xv}Q=keep;hit=true}}
   /* straight-through corners left behind */Q=Q.filter((p,i)=>{const a=Q[(i-1+Q.length)%Q.length],b=Q[(i+1)%Q.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-6});return Q.length>=4?Q:P}
  function addRoom(M,w,h,x0,y0,s){const G=s>1?dil(M,w,h,s-1):M.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=y*w+x;G[q]=G[q]&&!Wm[(y+y0)*W+x+x0]&&!claimed[(y+y0)*W+x+x0]?1:0}
   /* keep the biggest piece (the dilation can poke through a gap) */
   const lb=label(G,w,h);let big=null;lb.comps.forEach(q=>{if(!big||q.area>big.area)big=q});if(!big)return null;for(let i=0;i<G.length;i++)G[i]=lb.L[i]===big.id?1:0;
-  let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;P=rect(P,G,w,h,ri(180));if(P.length<4)return null;P=debump(P,x0,y0);
+  SQL=ri(60);let P=outline(G,w,h);if(!P||P.length<4)return null;P=square(simplify(P,ri(2.5)),ri(4));if(P.length<4)return null;P=rect(P,G,w,h,ri(180),x0,y0);if(P.length<4)return null;P=debump(P,x0,y0);
   const area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2)/(pxft*pxft);if(area<20)return null;
   const poly=P.map(p=>base(p[0]+x0,p[1]+y0));
   /* doors: along each wall of the room, spans with no wall just outside it */
@@ -438,6 +442,7 @@ async function scan(){const R0=SC;SC.busy='Drawing the sheet';SC.rooms=null;bar(
  if(!SC.plugs.length){SC.busy='Looking for plug symbols';bar();await tick();if(SC!==R0)return;try{const rp=await rasterPlugs(box,SC.K,tick);if(SC!==R0)return;rp.forEach(q=>{if(LGU.some(L=>q.x>=L.x0&&q.x<=L.x1&&q.y>=L.y0&&q.y<=L.y1))return;const w=tin.find(t=>/^(GFI|GFCI|WP|USB|EM|IG)$/i.test(t.s)&&Math.hypot(t.x-q.x,t.y-q.y)<SC.K*2.5);SC.plugs.push({x:q.x,y:q.y,kind:q.kind,an:q.an,on:true,note:w?w.s.toUpperCase():'',src:'pic'})})}catch(er){console.warn('plug pictures',er)}}
  addCounted();
  try{plugBumps(rooms)}catch(er){console.warn('plug bumps',er)}
+ try{slantFit(rooms)}catch(er){console.warn('slant walls',er)}
  SC.tags=tags.map(t=>({s:t.s,x:t.x,y:t.y}));SC.sel=null;SC.mode=null;
  if(SC!==R0)return;SC.busy=null;SC.rooms=rooms;applyKeep();bar();draw();msg(rooms.length?rooms.length+' room'+(rooms.length===1?'':'s')+' found. Check them on the plan, then Make 3D rooms.':'No closed rooms found. Try boxing just the floor plan, or trace the room by hand.',!rooms.length)}
 /* 22s: a receptacle (or other ring symbol) drawn on a wall makes the room outline step around it. Corners close to a
@@ -450,18 +455,47 @@ function plugBumps(rooms){const Z=SC.K*1.6,pl=(SC.plugs||[]).filter(q=>q.on!==fa
    let s0=mk.findIndex((m,i)=>m&&!mk[(i-1+n)%n]);if(s0<0)break;let e=s0;while(mk[(e+1)%n]&&(e+1)%n!==s0)e=(e+1)%n;const cnt=((e-s0+n)%n)+1;if(cnt>10||n-cnt<4){break}
    const a=P[(s0-1+n)%n],b=P[(e+1)%n],keep=[];for(let t=0;t<n;t++){const o=(t-s0+n)%n;if(o>=cnt)keep.push(P[t])}
    /* where the run sat in the list: put the new corner (if any) between a and b */const ia=keep.indexOf(a),c1=[a[0],b[1]],c2=[b[0],a[1]],ax=Math.abs(a[0]-b[0])<1e-6||Math.abs(a[1]-b[1])<1e-6;
-   const tries=ax?[null]:[c1,c2],A0=Math.abs(area(P));let best=null;
+   const pre=keep[(ia-1+keep.length)%keep.length],du=[a[0]-pre[0],a[1]-pre[1]],dv=[b[0]-a[0],b[1]-a[1]],lin=Math.hypot(...du)>1e-6&&Math.hypot(...dv)>1e-6&&(du[0]*dv[0]+du[1]*dv[1])/Math.hypot(...du)/Math.hypot(...dv)>.985;/* 22t: on a slanted wall the wall just goes straight on */
+   const tries=ax||lin?[null]:[c1,c2],A0=Math.abs(area(P));let best=null;
    tries.forEach(c=>{const Q=keep.slice();if(c)Q.splice(ia+1,0,c);const A1=Math.abs(area(Q));if(A1>=A0-1e-6&&A1-A0<=4*Z*Z&&(!best||A1>best.A))best={Q,A:A1}});
    if(!best)break;P=best.Q.filter((p,i,Q)=>{const u=Q[(i-1+Q.length)%Q.length],v=Q[(i+1)%Q.length];return Math.hypot(p[0]-v[0],p[1]-v[1])>1e-6&&Math.abs((p[0]-u[0])*(v[1]-p[1])-(p[1]-u[1])*(v[0]-p[0]))>1e-6})}
   if(P.length>=4&&P.length<r.poly.length){r.poly=P;r.area=Math.abs(area(P))/(SC.K*SC.K)}})}
+/* 22t: walls at an angle. A long slanted edge is a real wall; the little steps after it (where the outline went around a
+   symbol or the tracing squared a piece) are taken out: the wall line runs on until the next long edge. If that edge lies on
+   the same line, the two join; otherwise the corner goes where the two wall lines meet. Small changes only. */
+function slantFit(rooms){const K=SC.K,NEAR=K*2.5,LONG=K*4,area=P=>P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0)/2;
+ const slanted=(dx,dy)=>{const a=Math.abs(Math.atan2(dy,dx))%(Math.PI/2);return a>.06&&a<Math.PI/2-.06};
+ rooms.forEach(r=>{if(r.dragged)return;let P=r.poly.map(p=>p.slice());
+  for(let guard=0;guard<20;guard++){const n=P.length;if(n<4)break;let done=false;
+   for(let i=0;i<n&&!done;i++){const a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<LONG||!slanted(dx,dy))continue;const ux=dx/L,uy=dy/L,off=q=>(q[0]-a[0])*uy-(q[1]-a[1])*ux;
+    /* walk on from b over short edges that stay near the line */let j=(i+1)%n,m=0;const mid=[];
+    while(m<8){const q=P[j],q2=P[(j+1)%n],FL=Math.hypot(q2[0]-q[0],q2[1]-q[1]);if(FL>K*8||Math.abs(off(q2))>NEAR)break;const nj=(j+1)%n;if(nj===i)break;mid.push(nj);j=nj;m++}
+    if(m>=8||!mid.length)continue;const q=P[j],q2=P[(j+1)%n],Fx=q2[0]-q[0],Fy=q2[1]-q[1],FL=Math.hypot(Fx,Fy),fx=Fx/FL,fy=Fy/FL;
+    let rep=null;if(Math.abs(fx*uy-fy*ux)<.09&&Math.abs(off(q2))<NEAR){rep=[]}/* same line: join */
+    else{const den=fx*uy-fy*ux;if(Math.abs(den)<1e-6)continue;/* point on F's line where off()=0 */const t=-off(q)/den,X=[q[0]+fx*t,q[1]+fy*t];if(Math.hypot(X[0]-q[0],X[1]-q[1])>NEAR*1.6)continue;rep=[X]}
+    /* drop b's followers mid (the last of them is q = P[j]); b stays on the line */const drop=new Set(mid);const Q=[];for(let t=0;t<n;t++){if(drop.has(t)){if(t===j)rep.forEach(x=>Q.push(x));continue}Q.push(P[t])}
+    const A0=Math.abs(area(P)),A1=Math.abs(area(Q));if(A1<A0-K*K*1.5||A1-A0>NEAR*Math.max(L,LONG)*1.5)continue;
+    P=Q.filter((p,t,Z)=>{const u=Z[(t-1+Z.length)%Z.length],v=Z[(t+1)%Z.length];return Math.hypot(p[0]-v[0],p[1]-v[1])>1e-6&&Math.abs((p[0]-u[0])*(v[1]-p[1])-(p[1]-u[1])*(v[0]-p[0]))>1e-3*Math.hypot(p[0]-u[0],p[1]-u[1])*Math.hypot(v[0]-p[0],v[1]-p[1])});done=true}
+   if(!done){/* the same walk backwards: reverse, run once more, reverse back */const R2=P.slice().reverse();let ch=false;
+    for(let i=0;i<R2.length&&!ch;i++){const a=R2[i],b=R2[(i+1)%R2.length],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<LONG||!slanted(dx,dy))continue;const ux=dx/L,uy=dy/L,off=q=>(q[0]-a[0])*uy-(q[1]-a[1])*ux,n2=R2.length;
+     let j=(i+1)%n2,m=0;const mid=[];while(m<8){const q=R2[j],q2=R2[(j+1)%n2],FL=Math.hypot(q2[0]-q[0],q2[1]-q[1]);if(FL>K*8||Math.abs(off(q2))>NEAR)break;const nj=(j+1)%n2;if(nj===i)break;mid.push(nj);j=nj;m++}
+     if(m>=8||!mid.length)continue;const q=R2[j],q2=R2[(j+1)%n2],FL=Math.hypot(q2[0]-q[0],q2[1]-q[1]),fx=(q2[0]-q[0])/FL,fy=(q2[1]-q[1])/FL;let rep;
+     if(Math.abs(fx*uy-fy*ux)<.09&&Math.abs(off(q2))<NEAR)rep=[];else{const den=fx*uy-fy*ux;if(Math.abs(den)<1e-6)continue;const t=-off(q)/den,X=[q[0]+fx*t,q[1]+fy*t];if(Math.hypot(X[0]-q[0],X[1]-q[1])>NEAR*1.6)continue;rep=[X]}
+     const drop=new Set(mid),Q=[];for(let t=0;t<n2;t++){if(drop.has(t)){if(t===j)rep.forEach(x=>Q.push(x));continue}Q.push(R2[t])}
+     const A0=Math.abs(area(R2)),A1=Math.abs(area(Q));if(A1<A0-K*K*1.5||A1-A0>NEAR*Math.max(L,LONG)*1.5)continue;P=Q.reverse();ch=true}
+    if(!ch)break}}
+  if(P.length>=4&&P.length<r.poly.length){r.poly=P;r.area=Math.abs(area(P))/(K*K)}})}
 function make(){const r3=window.ps3D;if(!r3){msg('3D is not available here.',true);return}const Kp=SC.K,I=12/Kp;
  const hIn=(()=>{const v=String(($$('scH')||{}).value||"10'").trim();const f=parseLen(/^\d+(\.\d+)?$/.test(v)?v+"'":v);return f>0?f*12:120})();
  const made=[],bad=[],sheet=(()=>{try{return (S.pages&&S.pages[S.page-1]&&S.pages[S.page-1].name)||('Sheet '+S.page)}catch(er){return 'Sheet '+S.page}})(),setId=uid();
+ /* 22t: each plug goes to the room it is in, or (drawn in the wall, outside the outline) the nearest room within 3 ft */
+ const own=new Map(),ON=SC.rooms.filter(q=>q.on),segD=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2));return Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y)};
+ (SC.plugs||[]).forEach(pl=>{if(!pl.on)return;let r=ON.find(q=>inPoly(pl.x,pl.y,q.poly));if(!r){let bd=SC.K*3;ON.forEach(q=>q.poly.forEach((a,i)=>{const d=segD(pl.x,pl.y,a,q.poly[(i+1)%q.poly.length]);if(d<bd){bd=d;r=q}}))}if(r)own.set(pl,r)});
  SC.rooms.filter(q=>q.on).forEach(q=>{const pts=q.poly.map(p=>[Math.round(p[0]*I),Math.round(p[1]*I)]),mx=Math.min(...pts.map(p=>p[0])),mz=Math.min(...pts.map(p=>p[1])),sh=([x,y])=>[x*I-mx,y*I-mz];
   const r=r3.newRoom(q.name,100,100,Math.round(hIn));r.doors=[];const er=r3.setShape(r,pts);if(er){PM.r3=r3.rooms().filter(x=>x!==r);bad.push(q.name);return}
   r.doors=q.doors.map(d=>({id:uid(),w:d.w,h:84,swing:'out',panic:false}));try{r3.attachDoors(r,q.doors.map(d=>{const p=sh([d.x,d.y]);return{x:p[0],z:p[1]}}))}catch(er2){r.doors=[]}
   const cnt={};q.gear.forEach(g=>{const Ty=r3.TYPES[g.t]||r3.TYPES.panel,p=sh([g.x,g.y]),o={id:uid(),type:g.t,name:g.n,w:Ty.w,d:Ty.d,h:Ty.h,y:Ty.y,x:p[0],z:p[1],rot:0,v:Ty.v,a:Ty.a,cond:'auto'};if(g.t==='panel'||g.t==='disc')o.handle=o.y+o.h-6;try{r3.wallSnap(o,r)}catch(er3){}r.objs.push(o);cnt[g.t]=(cnt[g.t]||0)+1});
-  /* receptacles: onto the nearest wall, 16" to center */(SC.plugs||[]).filter(pl=>pl.on&&inPoly(pl.x,pl.y,q.poly)).forEach((pl,i)=>{const Ty=r3.TYPES.recep;if(!Ty)return;const p=sh([pl.x,pl.y]);let best=null;r3.edges(r).forEach(E=>{let t=(p[0]-E.ax)*E.ux+(p[1]-E.az)*E.uz;t=Math.max(0,Math.min(E.len,t));const x=E.ax+E.ux*t,z=E.az+E.uz*t,d=Math.hypot(x-p[0],z-p[1]);if(!best||d<best.d)best={d,x,z,E}});
+  /* receptacles: onto the nearest wall, 16" to center */(SC.plugs||[]).filter(pl=>pl.on&&own.get(pl)===q).forEach((pl,i)=>{const Ty=r3.TYPES.recep;if(!Ty)return;const p=sh([pl.x,pl.y]);let best=null;r3.edges(r).forEach(E=>{let t=(p[0]-E.ax)*E.ux+(p[1]-E.az)*E.uz;t=Math.max(0,Math.min(E.len,t));const x=E.ax+E.ux*t,z=E.az+E.uz*t,d=Math.hypot(x-p[0],z-p[1]);if(!best||d<best.d)best={d,x,z,E}});
    const nm=(pl.kind==='quad'?'Quad receptacle':pl.kind==='single'?'Single receptacle':pl.kind==='special'?'Special receptacle':'Receptacle')+(pl.note?' '+pl.note:'')+' '+(i+1),o={id:uid(),type:'recep',name:nm,w:pl.kind==='quad'?8:Ty.w,d:Ty.d,h:Ty.h,y:Ty.y,x:p[0],z:p[1],rot:0,v:Ty.v,a:Ty.a,cond:'auto',scan:1};
    if(best){const E=best.E;/* step in from the wall, toward the room middle */const cx=r.w/2,cz=r.l/2,nx=E.uz,nz=-E.ux,s2=((cx-best.x)*nx+(cz-best.z)*nz)>0?1:-1;o.x=best.x+nx*s2*(o.d/2+.5);o.z=best.z+nz*s2*(o.d/2+.5);o.rot=Math.round(Math.atan2(-nx*s2,-nz*s2)*180/Math.PI/90)*90%360;if(o.rot<0)o.rot+=360}
    try{r3.wallSnap(o,r)}catch(er4){}r.objs.push(o);cnt.recep=(cnt.recep||0)+1});
@@ -524,5 +558,5 @@ document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='scNm'&&SC&&
 addEventListener('keydown',ev=>{if(SC&&ev.key==='Escape'&&!(ev.target.closest&&ev.target.closest('input'))){stop();msg('')}});
 function btn(){const t=$$('tr3B');if(!t||$$('scB'))return;const b=document.createElement('button');b.id='scB';b.textContent='Scan the plan for 3D';b.style.cssText=t.style.cssText;t.after(b);b.onclick=start}
 btn();addEventListener('load',btn);
-window.psScan3D={delCorner,start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf,rasterPlugs,plugBumps}};
+window.psScan3D={delCorner,start,stop,scan,make,bar,draw,get SC(){return SC},_t:{outline,simplify,square,walls,label,dil,ero,gearOf,rasterPlugs,plugBumps,slantFit}};
 })();

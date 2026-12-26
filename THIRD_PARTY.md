@@ -31,3 +31,5 @@ Beta07 (2026-12-19) adds no third-party code, fonts or symbol art. The 148 added
 beta09 (2026-12-19): no new third-party code or assets.
 
 2026-12-22 (build 22l): Tesseract.js added for on-device text recognition in the plan scan (room names on picture or line-drawn sheets). Free, Apache-2.0/MIT, nothing sent off the device; picked by the project coordinator, Joseph can say no.
+
+2026-12-22 (build 22t): resedit 3.1.1 and pe-library (both MIT) are used only on the build machine to put the Conduit Cowboy icon into the Windows exe. Not shipped in the app. The icon is our own drawing.
